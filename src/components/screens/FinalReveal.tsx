@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useGame } from '../../context/GameContext';
 import { CONFIG } from '../../data/gameConfig';
 
@@ -12,11 +12,11 @@ export function FinalReveal() {
   const [spinningValue, setSpinningValue] = useState(0);
   const [showEmoji, setShowEmoji] = useState(false);
 
-  // Assemble full code from both players
-  const fullCode = [
+  // Assemble full code from both players (memoized to prevent effect re-runs)
+  const fullCode = useMemo(() => [
     ...(state.maddy.revealedDigits || CONFIG.code.maddy),
     ...(state.austin.revealedDigits || CONFIG.code.austin),
-  ];
+  ], [state.maddy.revealedDigits, state.austin.revealedDigits]);
 
   // Animation sequence
   useEffect(() => {
@@ -140,8 +140,8 @@ export function FinalReveal() {
             animation: 'bounce 1s ease-in-out infinite, fadeIn 0.5s ease-out',
           }}
         >
-          <span role="img" aria-label="handshake and money bag">
-            FRIENDSHIP WINS
+          <span role="img" aria-label="celebration">
+            Merry Christmas
           </span>
         </div>
       )}
@@ -151,7 +151,7 @@ export function FinalReveal() {
         <div
           className="mt-8 font-terminal text-white-dim text-lg text-center animate-pulse"
         >
-          THE CODE HAS BEEN REVEALED
+          You may claim your prize!
         </div>
       )}
 

@@ -7,6 +7,7 @@ import { VictoryScreen } from './components/screens/VictoryScreen';
 import { DefeatScreen } from './components/screens/DefeatScreen';
 import { BonusRound } from './components/screens/BonusRound';
 import { FinalReveal } from './components/screens/FinalReveal';
+import { NavigationControls } from './components/NavigationControls';
 
 function ScreenRouter() {
   const { state } = useGame();
@@ -36,6 +37,7 @@ function ScreenRouter() {
 function App() {
   return (
     <GameProvider>
+      <NavigationControls />
       <ScreenRouter />
     </GameProvider>
   );

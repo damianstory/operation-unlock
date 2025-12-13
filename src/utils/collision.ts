@@ -1,4 +1,4 @@
-import { MAZE_LAYOUT, CELL_SIZE } from '../data/mazeLayout';
+import { MAZE_LAYOUT, CELL_SIZE, TUNNEL_ROW } from '../data/mazeLayout';
 import { Direction, Position } from '../types';
 
 /**
@@ -8,6 +8,11 @@ export function canMoveTo(pixelX: number, pixelY: number): boolean {
   // Convert pixel position to cell coordinates
   const cellX = Math.floor(pixelX / CELL_SIZE);
   const cellY = Math.floor(pixelY / CELL_SIZE);
+
+  // Special handling for tunnel wrap-around: allow movement past edges on tunnel row
+  if (cellY === TUNNEL_ROW && (cellX < 0 || cellX >= MAZE_LAYOUT[0].length)) {
+    return true; // Allow movement through tunnel edges
+  }
 
   // Check bounds
   if (cellX < 0 || cellX >= MAZE_LAYOUT[0].length) return false;

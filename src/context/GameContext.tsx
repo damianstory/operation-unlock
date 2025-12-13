@@ -17,6 +17,7 @@ interface GameContextType {
   setCurrentPlayer: (player: PlayerId | null) => void;
   startGame: (player: PlayerId) => void;
   returnToMenu: () => void;
+  resetGame: () => void;
   completeGame: (player: PlayerId, digits: number[]) => void;
   failGame: () => void;
   completeBonusRound: () => void;
@@ -76,6 +77,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const resetGame = () => {
+    setState(initialState);
+  };
+
   const completeGame = (player: PlayerId, digits: number[]) => {
     setState(prev => ({
       ...prev,
@@ -109,6 +114,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setCurrentPlayer,
       startGame,
       returnToMenu,
+      resetGame,
       completeGame,
       failGame,
       completeBonusRound,

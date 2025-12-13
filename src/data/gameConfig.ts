@@ -12,29 +12,29 @@ export const CONFIG = {
     size: 22,                 // player square size in pixels (reduced for easier corner navigation)
   },
 
-  // Enemy settings (for future phases)
+  // Enemy settings
   enemies: {
     maddy: {
       count: 2,
-      baseSpeed: 2.0,
-      maxSpeed: 3.5,
-      speedIncreaseRate: 0.02,
+      baseSpeed: 1.5,         // Slowed from 2.0
+      maxSpeed: 2.5,          // Slowed from 3.5
+      speedIncreaseRate: 0.015,
     },
     austin: {
       count: 3,
-      baseSpeed: 2.5,
-      maxSpeed: 4.0,
-      speedIncreaseRate: 0.025,
+      baseSpeed: 1.8,         // Slowed from 2.5
+      maxSpeed: 3.0,          // Slowed from 4.0
+      speedIncreaseRate: 0.02,
     },
   },
 
-  // Power-up settings (for future phases)
+  // Power-up settings
   powerUp: {
     durationMs: 5000,         // 5 seconds
   },
 
   // Lives
-  lives: 3,
+  lives: 5,                   // Increased from 3
 
   // Timing
   timing: {

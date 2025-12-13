@@ -6,7 +6,7 @@ export function MainMenu() {
   return (
     <div className="min-h-screen bg-bg-primary flex flex-col items-center justify-center gap-12">
       <h1 className="font-pixel text-gold-primary text-2xl md:text-4xl text-center leading-relaxed">
-        OPERATION<br />UNLOCK
+        OPERATION<br />💰 UNLOCK 💰
       </h1>
 
       <div className="flex flex-col md:flex-row gap-6">

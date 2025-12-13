@@ -7,7 +7,9 @@ import {
   MAZE_HEIGHT,
   PLAYER_START,
   TOTAL_COLLECTIBLES,
-  POWER_UP_POSITIONS,
+  COLLECTIBLE_GRID,
+  TUNNEL_ROW,
+  generatePowerUpPositions,
 } from '../../data/mazeLayout';
 import { CONFIG } from '../../data/gameConfig';
 import { canMoveEntityTo, getNextPosition, pixelToCell, cellToPixel, getCornerAssist } from '../../utils/collision';
@@ -20,6 +22,7 @@ import {
   getDistance,
   getValidSpawnPositions,
 } from '../../utils/enemyAI';
+import { SPRITE_CONFIG, preloadSprites, getImage, drawStar, drawMuscle } from '../../utils/sprites';
 import { Position, PlayerId, Enemy } from '../../types';
 
 interface GameCanvasProps {
@@ -61,37 +64,31 @@ export function GameCanvas({
   // Use refs for game state that changes every frame (avoids effect restarts)
   const playerPosRef = useRef<Position>(cellToPixel(PLAYER_START.x, PLAYER_START.y));
   const enemiesRef = useRef<Enemy[]>([]);
-  const collectiblesRef = useRef<boolean[][]>((() => {
-    const grid: boolean[][] = [];
-    for (let y = 0; y < MAZE_HEIGHT; y++) {
-      grid[y] = [];
-      for (let x = 0; x < MAZE_WIDTH; x++) {
-        grid[y][x] = MAZE_LAYOUT[y][x] === 0;
-      }
-    }
-    return grid;
-  })());
+  // Clone COLLECTIBLE_GRID for tracking which collectibles remain
+  const collectiblesRef = useRef<boolean[][]>(
+    COLLECTIBLE_GRID.map(row => [...row])
+  );
   const collectiblesRemainingRef = useRef(TOTAL_COLLECTIBLES);
   const livesRef = useRef(CONFIG.lives);
   const isInvincibleRef = useRef(false);
   const invincibilityEndRef = useRef<number>(0);
   const gameOverRef = useRef(false);
 
-  // Power-up state refs
-  const powerUpsRemainingRef = useRef<boolean[]>([true, true, true, true]);
+  // Power-up state refs (Maddy: 5, Austin: 6 power-ups)
+  const powerUpPositionsRef = useRef<Position[]>(generatePowerUpPositions(playerId));
+  const powerUpsRemainingRef = useRef<boolean[]>(
+    generatePowerUpPositions(playerId).map(() => true)
+  );
   const powerUpActiveRef = useRef<boolean>(false);
   const powerUpEndTimeRef = useRef<number>(0);
 
-  // Initialize collectibles grid
+  // Sprite loading state
+  const spritesLoadedRef = useRef(false);
+  const spriteConfigRef = useRef(SPRITE_CONFIG[playerId]);
+
+  // Initialize collectibles grid from sparse COLLECTIBLE_GRID
   useEffect(() => {
-    const grid: boolean[][] = [];
-    for (let y = 0; y < MAZE_HEIGHT; y++) {
-      grid[y] = [];
-      for (let x = 0; x < MAZE_WIDTH; x++) {
-        grid[y][x] = MAZE_LAYOUT[y][x] === 0;
-      }
-    }
-    collectiblesRef.current = grid;
+    collectiblesRef.current = COLLECTIBLE_GRID.map(row => [...row]);
     collectiblesRemainingRef.current = TOTAL_COLLECTIBLES;
     onCollectiblesChange(TOTAL_COLLECTIBLES, TOTAL_COLLECTIBLES);
   }, [onCollectiblesChange]);
@@ -107,12 +104,27 @@ export function GameCanvas({
     );
   }, [enemyConfig.count, enemyConfig.baseSpeed]);
 
-  // Reset power-ups on mount
+  // Reset power-ups on mount (Maddy: 5, Austin: 6 with random positions)
   useEffect(() => {
-    powerUpsRemainingRef.current = [true, true, true, true];
+    const positions = generatePowerUpPositions(playerId);
+    powerUpPositionsRef.current = positions;
+    powerUpsRemainingRef.current = positions.map(() => true);
     powerUpActiveRef.current = false;
     powerUpEndTimeRef.current = 0;
-  }, []);
+  }, [playerId]);
+
+  // Preload sprites
+  useEffect(() => {
+    spriteConfigRef.current = SPRITE_CONFIG[playerId];
+    preloadSprites(playerId)
+      .then(() => {
+        spritesLoadedRef.current = true;
+      })
+      .catch((err) => {
+        console.warn('[GameCanvas] Failed to load sprites, using fallback colors:', err);
+        spritesLoadedRef.current = false;
+      });
+  }, [playerId]);
 
   // Get keyboard input (returns a ref that updates directly)
   const playerDirectionRef = useKeyboard();
@@ -148,7 +160,7 @@ export function GameCanvas({
   const collectPowerUp = useCallback((pos: Position) => {
     const cell = pixelToCell(pos.x, pos.y);
 
-    POWER_UP_POSITIONS.forEach((powerUpPos, index) => {
+    powerUpPositionsRef.current.forEach((powerUpPos, index) => {
       if (
         powerUpsRemainingRef.current[index] &&
         cell.x === powerUpPos.x &&
@@ -227,6 +239,26 @@ export function GameCanvas({
         }
       }
 
+      // Tunnel wrap-around: check if player is on tunnel row and needs to wrap
+      const playerCell = pixelToCell(playerPosRef.current.x, playerPosRef.current.y);
+      if (playerCell.y === TUNNEL_ROW) {
+        const mazePixelWidth = MAZE_WIDTH * CELL_SIZE;
+        // Wrap from left to right
+        if (playerPosRef.current.x < CELL_SIZE / 2) {
+          playerPosRef.current = {
+            x: mazePixelWidth - CELL_SIZE / 2,
+            y: playerPosRef.current.y
+          };
+        }
+        // Wrap from right to left
+        else if (playerPosRef.current.x > mazePixelWidth - CELL_SIZE / 2) {
+          playerPosRef.current = {
+            x: CELL_SIZE / 2,
+            y: playerPosRef.current.y
+          };
+        }
+      }
+
       // Move enemies (pass power-up state for flee behavior)
       enemiesRef.current = enemiesRef.current.map(enemy =>
         moveEnemy(enemy, playerPosRef.current, CONFIG.player.size, powerUpActiveRef.current)
@@ -292,73 +324,140 @@ export function GameCanvas({
         }
       }
 
-      // Draw collectibles
-      ctx.fillStyle = colors.collectible;
+      // Draw collectibles (sprites at 24x24)
+      const collectibleConfig = spriteConfigRef.current.collectible;
+      const collectibleSheet = spritesLoadedRef.current ? getImage(collectibleConfig.sheet) : null;
+      const collectibleSize = 24;
+      const halfCollectible = collectibleSize / 2;
+
       for (let y = 0; y < MAZE_HEIGHT; y++) {
         for (let x = 0; x < MAZE_WIDTH; x++) {
           if (collectiblesRef.current[y][x]) {
             const centerX = x * CELL_SIZE + CELL_SIZE / 2;
             const centerY = y * CELL_SIZE + CELL_SIZE / 2;
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, 4, 0, Math.PI * 2);
-            ctx.fill();
+
+            if (collectibleSheet) {
+              ctx.drawImage(
+                collectibleSheet,
+                collectibleConfig.x, collectibleConfig.y, collectibleConfig.size, collectibleConfig.size,
+                centerX - halfCollectible, centerY - halfCollectible,
+                collectibleSize, collectibleSize
+              );
+            } else {
+              // Fallback to colored dot
+              ctx.fillStyle = colors.collectible;
+              ctx.beginPath();
+              ctx.arc(centerX, centerY, 4, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
         }
       }
 
-      // Draw power-ups (larger, pulsing)
-      const pulseScale = 1 + 0.3 * Math.sin(timestamp / 200);
-      POWER_UP_POSITIONS.forEach((pos, index) => {
+      // Draw power-ups (canvas-drawn stars/muscles with pulsing animation)
+      const pulseScale = 1 + 0.2 * Math.sin(timestamp / 200);
+      const powerUpConfig = spriteConfigRef.current.powerUp;
+
+      powerUpPositionsRef.current.forEach((pos, index) => {
         if (powerUpsRemainingRef.current[index]) {
           const centerX = pos.x * CELL_SIZE + CELL_SIZE / 2;
           const centerY = pos.y * CELL_SIZE + CELL_SIZE / 2;
+          const powerUpSize = 32 * pulseScale; // Base 32px with pulse
+          const halfPowerUp = powerUpSize / 2;
 
-          // Glow effect
-          ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+          // Glow effect behind power-up
+          const glowColor = powerUpConfig.color === '#FFD700'
+            ? 'rgba(255, 215, 0, 0.3)'   // Gold glow for Maddy
+            : 'rgba(107, 75, 163, 0.3)'; // Purple glow for Austin
+          ctx.fillStyle = glowColor;
           ctx.beginPath();
-          ctx.arc(centerX, centerY, 14 * pulseScale, 0, Math.PI * 2);
+          ctx.arc(centerX, centerY, halfPowerUp + 4, 0, Math.PI * 2);
           ctx.fill();
 
-          // Core
-          ctx.fillStyle = '#FFD700';
-          ctx.beginPath();
-          ctx.arc(centerX, centerY, 10 * pulseScale, 0, Math.PI * 2);
-          ctx.fill();
+          // Draw power-up shape based on player
+          if (powerUpConfig.shape === 'star') {
+            drawStar(ctx, centerX, centerY, powerUpSize, powerUpConfig.color);
+          } else {
+            drawMuscle(ctx, centerX, centerY, powerUpSize, powerUpConfig.color);
+          }
         }
       });
 
-      // Draw enemies (blue when fleeing, flashing when power-up almost expired)
-      const enemyColor = powerUpActiveRef.current
-        ? (timestamp > powerUpEndTimeRef.current - 1500 && Math.floor(timestamp / 150) % 2 === 0
-            ? colors.enemy
-            : '#4169E1')  // Royal blue when fleeing
-        : colors.enemy;
+      // Draw enemies (blue tint when fleeing, flashing when power-up almost expired)
+      const spriteSize = 32; // Render size (2x scale from 16x16)
+      const halfSprite = spriteSize / 2;
 
-      ctx.fillStyle = enemyColor;
       if (powerUpActiveRef.current) {
         ctx.globalAlpha = 0.8;
       }
-      const halfSize = CONFIG.player.size / 2;
-      enemiesRef.current.forEach(enemy => {
-        ctx.fillRect(
-          enemy.position.x - halfSize,
-          enemy.position.y - halfSize,
-          CONFIG.player.size,
-          CONFIG.player.size
-        );
+
+      enemiesRef.current.forEach((enemy, index) => {
+        const config = spriteConfigRef.current;
+        const enemySrc = config.enemies[index % config.enemies.length];
+        const enemyImg = spritesLoadedRef.current ? getImage(enemySrc) : null;
+
+        // Draw blue glow behind enemies when power-up is active (vulnerable state)
+        if (powerUpActiveRef.current) {
+          const isFlashing = timestamp > powerUpEndTimeRef.current - 1500 && Math.floor(timestamp / 150) % 2 === 0;
+
+          // Blue glow circle behind enemy
+          ctx.fillStyle = isFlashing ? 'rgba(255, 100, 100, 0.6)' : 'rgba(65, 105, 225, 0.7)';
+          ctx.beginPath();
+          ctx.arc(enemy.position.x, enemy.position.y, halfSprite + 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Inner glow
+          ctx.fillStyle = isFlashing ? 'rgba(255, 150, 150, 0.4)' : 'rgba(100, 149, 237, 0.5)';
+          ctx.beginPath();
+          ctx.arc(enemy.position.x, enemy.position.y, halfSprite + 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (enemyImg) {
+          ctx.drawImage(
+            enemyImg,
+            0, 0, 16, 16, // Source: full 16x16 sprite
+            enemy.position.x - halfSprite,
+            enemy.position.y - halfSprite,
+            spriteSize, spriteSize // Dest: 32x32 (2x scale)
+          );
+        } else {
+          // Fallback to colored rectangle
+          ctx.fillStyle = colors.enemy;
+          ctx.fillRect(
+            enemy.position.x - halfSprite,
+            enemy.position.y - halfSprite,
+            spriteSize,
+            spriteSize
+          );
+        }
       });
       ctx.globalAlpha = 1.0;
 
       // Draw player (flashing if invincible)
       const shouldDrawPlayer = !isInvincibleRef.current || Math.floor(timestamp / 100) % 2 === 0;
       if (shouldDrawPlayer) {
-        ctx.fillStyle = colors.player;
-        ctx.fillRect(
-          playerPosRef.current.x - halfSize,
-          playerPosRef.current.y - halfSize,
-          CONFIG.player.size,
-          CONFIG.player.size
-        );
+        const config = spriteConfigRef.current;
+        const playerImg = spritesLoadedRef.current ? getImage(config.player) : null;
+
+        if (playerImg) {
+          ctx.drawImage(
+            playerImg,
+            0, 0, 16, 16, // Source: full 16x16 sprite
+            playerPosRef.current.x - halfSprite,
+            playerPosRef.current.y - halfSprite,
+            spriteSize, spriteSize // Dest: 32x32 (2x scale)
+          );
+        } else {
+          // Fallback to colored rectangle
+          ctx.fillStyle = colors.player;
+          ctx.fillRect(
+            playerPosRef.current.x - halfSprite,
+            playerPosRef.current.y - halfSprite,
+            spriteSize,
+            spriteSize
+          );
+        }
       }
     };
 
