@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback } from 'react';
+import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { useKeyboard } from '../../hooks/useKeyboard';
 import {
   MAZE_LAYOUT,
@@ -17,7 +17,7 @@ import {
   checkEnemyCollision,
   updateEnemySpeeds,
 } from '../../utils/enemyAI';
-import { Position, Direction, PlayerId, Enemy } from '../../types';
+import { Position, PlayerId, Enemy } from '../../types';
 
 interface GameCanvasProps {
   playerId: PlayerId;
@@ -37,92 +37,66 @@ export function GameCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRef = useRef<number>();
 
-  // Player state
-  const [playerPos, setPlayerPos] = useState<Position>(() =>
-    cellToPixel(PLAYER_START.x, PLAYER_START.y)
-  );
-  const [playerDirection, setPlayerDirection] = useState<Direction>('none');
-
-  // Collectibles state - 2D array of booleans (true = collectible present)
-  const [collectibles, setCollectibles] = useState<boolean[][]>(() => {
-    const grid: boolean[][] = [];
-    for (let y = 0; y < MAZE_HEIGHT; y++) {
-      grid[y] = [];
-      for (let x = 0; x < MAZE_WIDTH; x++) {
-        // Place collectible on every path cell
-        grid[y][x] = MAZE_LAYOUT[y][x] === 0;
-      }
-    }
-    return grid;
-  });
-
-  const [collectiblesRemaining, setCollectiblesRemaining] = useState(TOTAL_COLLECTIBLES);
-
-  // Enemy state
-  const [enemies, setEnemies] = useState<Enemy[]>([]);
-
-  // Lives and invincibility
-  const [lives, setLives] = useState(CONFIG.lives);
-  const [isInvincible, setIsInvincible] = useState(false);
-  const invincibilityEndRef = useRef<number>(0);
-
-  // Game over flag to stop the loop
-  const gameOverRef = useRef(false);
-
   // Get enemy config for current player
   const enemyConfig = CONFIG.enemies[playerId];
 
-  // Get player-specific colors
-  const colors = {
+  // Get player-specific colors (memoized to prevent effect re-runs)
+  const colors = useMemo(() => ({
     wall: playerId === 'maddy' ? CONFIG.colors.wallMaddy : CONFIG.colors.wallAustin,
     collectible: playerId === 'maddy' ? CONFIG.colors.collectibleMaddy : CONFIG.colors.collectibleAustin,
     player: playerId === 'maddy' ? CONFIG.colors.playerMaddy : CONFIG.colors.playerAustin,
     enemy: playerId === 'maddy' ? CONFIG.colors.enemyMaddy : CONFIG.colors.enemyAustin,
     path: CONFIG.colors.path,
-  };
+  }), [playerId]);
 
-  // Get keyboard input
-  const keyDirection = useKeyboard();
-
-  // Update player direction when key is pressed
-  useEffect(() => {
-    if (keyDirection !== 'none') {
-      setPlayerDirection(keyDirection);
+  // Use refs for game state that changes every frame (avoids effect restarts)
+  const playerPosRef = useRef<Position>(cellToPixel(PLAYER_START.x, PLAYER_START.y));
+  const enemiesRef = useRef<Enemy[]>([]);
+  const collectiblesRef = useRef<boolean[][]>(() => {
+    const grid: boolean[][] = [];
+    for (let y = 0; y < MAZE_HEIGHT; y++) {
+      grid[y] = [];
+      for (let x = 0; x < MAZE_WIDTH; x++) {
+        grid[y][x] = MAZE_LAYOUT[y][x] === 0;
+      }
     }
-  }, [keyDirection]);
+    return grid;
+  });
+  const collectiblesRemainingRef = useRef(TOTAL_COLLECTIBLES);
+  const livesRef = useRef(CONFIG.lives);
+  const isInvincibleRef = useRef(false);
+  const invincibilityEndRef = useRef<number>(0);
+  const gameOverRef = useRef(false);
 
-  // Notify parent of collectibles change
+  // Initialize collectibles grid
   useEffect(() => {
-    onCollectiblesChange(collectiblesRemaining, TOTAL_COLLECTIBLES);
-  }, [collectiblesRemaining, onCollectiblesChange]);
+    const grid: boolean[][] = [];
+    for (let y = 0; y < MAZE_HEIGHT; y++) {
+      grid[y] = [];
+      for (let x = 0; x < MAZE_WIDTH; x++) {
+        grid[y][x] = MAZE_LAYOUT[y][x] === 0;
+      }
+    }
+    collectiblesRef.current = grid;
+    collectiblesRemainingRef.current = TOTAL_COLLECTIBLES;
+    onCollectiblesChange(TOTAL_COLLECTIBLES, TOTAL_COLLECTIBLES);
+  }, [onCollectiblesChange]);
 
-  // Initialize enemies on mount
+  // Initialize enemies
   useEffect(() => {
     const playerPixelPos = cellToPixel(PLAYER_START.x, PLAYER_START.y);
-    const initialEnemies = spawnEnemies(
+    enemiesRef.current = spawnEnemies(
       enemyConfig.count,
       playerPixelPos,
       enemyConfig.baseSpeed,
       CONFIG.player.size
     );
-    setEnemies(initialEnemies);
   }, [enemyConfig.count, enemyConfig.baseSpeed]);
 
-  // Update enemy speeds as collectibles are gathered
-  useEffect(() => {
-    const collected = TOTAL_COLLECTIBLES - collectiblesRemaining;
-    setEnemies(prev =>
-      updateEnemySpeeds(
-        prev,
-        enemyConfig.baseSpeed,
-        enemyConfig.maxSpeed,
-        enemyConfig.speedIncreaseRate,
-        collected
-      )
-    );
-  }, [collectiblesRemaining, enemyConfig.baseSpeed, enemyConfig.maxSpeed, enemyConfig.speedIncreaseRate]);
+  // Get keyboard input (returns a ref that updates directly)
+  const playerDirectionRef = useKeyboard();
 
-  // Collect item at current position
+  // Collect item at position
   const collectAtPosition = useCallback((pos: Position) => {
     const cell = pixelToCell(pos.x, pos.y);
     if (
@@ -130,41 +104,50 @@ export function GameCanvas({
       cell.x < MAZE_WIDTH &&
       cell.y >= 0 &&
       cell.y < MAZE_HEIGHT &&
-      collectibles[cell.y][cell.x]
+      collectiblesRef.current[cell.y][cell.x]
     ) {
-      setCollectibles(prev => {
-        const newGrid = prev.map(row => [...row]);
-        newGrid[cell.y][cell.x] = false;
-        return newGrid;
-      });
-      setCollectiblesRemaining(prev => prev - 1);
+      collectiblesRef.current[cell.y][cell.x] = false;
+      collectiblesRemainingRef.current -= 1;
+      onCollectiblesChange(collectiblesRemainingRef.current, TOTAL_COLLECTIBLES);
+
+      // Update enemy speeds based on progress
+      const collected = TOTAL_COLLECTIBLES - collectiblesRemainingRef.current;
+      enemiesRef.current = updateEnemySpeeds(
+        enemiesRef.current,
+        enemyConfig.baseSpeed,
+        enemyConfig.maxSpeed,
+        enemyConfig.speedIncreaseRate,
+        collected
+      );
     }
-  }, [collectibles]);
+  }, [onCollectiblesChange, enemyConfig.baseSpeed, enemyConfig.maxSpeed, enemyConfig.speedIncreaseRate]);
 
-  // Handle player hit by enemy
+  // Handle player hit
   const handlePlayerHit = useCallback(() => {
-    const newLives = lives - 1;
-    setLives(newLives);
-    onLivesChange(newLives);
+    livesRef.current -= 1;
+    onLivesChange(livesRef.current);
 
-    if (newLives <= 0) {
+    if (livesRef.current <= 0) {
       gameOverRef.current = true;
       onDefeat();
       return;
     }
 
-    // Start invincibility period (1 second)
-    setIsInvincible(true);
+    // Start invincibility (1 second)
+    isInvincibleRef.current = true;
     invincibilityEndRef.current = performance.now() + 1000;
 
-    // Reset player to start position
-    const startPos = cellToPixel(PLAYER_START.x, PLAYER_START.y);
-    setPlayerPos(startPos);
-    setPlayerDirection('none');
+    // Reset player to start
+    playerPosRef.current = cellToPixel(PLAYER_START.x, PLAYER_START.y);
+    playerDirectionRef.current = 'none';
 
-    // Scatter enemies away from player
-    setEnemies(prev => scatterEnemies(prev, startPos, CONFIG.player.size));
-  }, [lives, onLivesChange, onDefeat]);
+    // Scatter enemies
+    enemiesRef.current = scatterEnemies(
+      enemiesRef.current,
+      playerPosRef.current,
+      CONFIG.player.size
+    );
+  }, [onLivesChange, onDefeat]);
 
   // Game loop
   useEffect(() => {
@@ -174,77 +157,50 @@ export function GameCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let lastTime = 0;
-    // Store current state in refs for the game loop closure
-    let currentPlayerPos = playerPos;
-    let currentPlayerDirection = playerDirection;
-    let currentEnemies = enemies;
-    let currentCollectibles = collectibles;
-    let currentCollectiblesRemaining = collectiblesRemaining;
-    let currentIsInvincible = isInvincible;
-
     const gameLoop = (timestamp: number) => {
       if (gameOverRef.current) return;
 
-      const deltaTime = timestamp - lastTime;
-      lastTime = timestamp;
+      // Move player
+      const nextPos = getNextPosition(
+        playerPosRef.current,
+        playerDirectionRef.current,
+        CONFIG.player.speed
+      );
 
-      // Only update if enough time has passed (cap at 60fps)
-      if (deltaTime > 0) {
-        // Move player
-        const nextPos = getNextPosition(
-          currentPlayerPos,
-          currentPlayerDirection,
-          CONFIG.player.speed
-        );
+      if (canMoveEntityTo(nextPos.x, nextPos.y, CONFIG.player.size)) {
+        playerPosRef.current = nextPos;
+        collectAtPosition(nextPos);
+      }
 
-        if (canMoveEntityTo(nextPos.x, nextPos.y, CONFIG.player.size)) {
-          currentPlayerPos = nextPos;
-          setPlayerPos(nextPos);
-          // Check for collectible pickup
-          collectAtPosition(nextPos);
-        }
+      // Move enemies
+      enemiesRef.current = enemiesRef.current.map(enemy =>
+        moveEnemy(enemy, playerPosRef.current, CONFIG.player.size)
+      );
 
-        // Move enemies
-        currentEnemies = currentEnemies.map(enemy =>
-          moveEnemy(enemy, currentPlayerPos, CONFIG.player.size)
-        );
-        setEnemies(currentEnemies);
+      // Check collision (only if not invincible)
+      if (!isInvincibleRef.current && checkEnemyCollision(playerPosRef.current, enemiesRef.current, 20)) {
+        handlePlayerHit();
+      }
 
-        // Check collision (only if not invincible)
-        if (!currentIsInvincible && checkEnemyCollision(currentPlayerPos, currentEnemies, 20)) {
-          handlePlayerHit();
-          return; // Stop this frame, will restart after state update
-        }
+      // Check invincibility expiry
+      if (isInvincibleRef.current && timestamp > invincibilityEndRef.current) {
+        isInvincibleRef.current = false;
+      }
 
-        // Check invincibility expiry
-        if (currentIsInvincible && timestamp > invincibilityEndRef.current) {
-          currentIsInvincible = false;
-          setIsInvincible(false);
-        }
-
-        // Check win condition
-        if (currentCollectiblesRemaining === 0) {
-          gameOverRef.current = true;
-          onVictory();
-          return;
-        }
+      // Check win condition
+      if (collectiblesRemainingRef.current === 0) {
+        gameOverRef.current = true;
+        onVictory();
+        return;
       }
 
       // Render
-      render(ctx, currentPlayerPos, currentEnemies, currentCollectibles, currentIsInvincible, timestamp);
+      render(ctx, timestamp);
 
       animationFrameRef.current = requestAnimationFrame(gameLoop);
     };
 
-    const render = (
-      ctx: CanvasRenderingContext2D,
-      playerPosition: Position,
-      enemyList: Enemy[],
-      collectibleGrid: boolean[][],
-      invincible: boolean,
-      timestamp: number
-    ) => {
+    const render = (ctx: CanvasRenderingContext2D, timestamp: number) => {
       const width = MAZE_WIDTH * CELL_SIZE;
       const height = MAZE_HEIGHT * CELL_SIZE;
 
@@ -266,7 +222,7 @@ export function GameCanvas({
       ctx.fillStyle = colors.collectible;
       for (let y = 0; y < MAZE_HEIGHT; y++) {
         for (let x = 0; x < MAZE_WIDTH; x++) {
-          if (collectibleGrid[y][x]) {
+          if (collectiblesRef.current[y][x]) {
             const centerX = x * CELL_SIZE + CELL_SIZE / 2;
             const centerY = y * CELL_SIZE + CELL_SIZE / 2;
             ctx.beginPath();
@@ -279,7 +235,7 @@ export function GameCanvas({
       // Draw enemies
       ctx.fillStyle = colors.enemy;
       const halfSize = CONFIG.player.size / 2;
-      enemyList.forEach(enemy => {
+      enemiesRef.current.forEach(enemy => {
         ctx.fillRect(
           enemy.position.x - halfSize,
           enemy.position.y - halfSize,
@@ -289,20 +245,17 @@ export function GameCanvas({
       });
 
       // Draw player (flashing if invincible)
-      const shouldDrawPlayer = !invincible || Math.floor(timestamp / 100) % 2 === 0;
+      const shouldDrawPlayer = !isInvincibleRef.current || Math.floor(timestamp / 100) % 2 === 0;
       if (shouldDrawPlayer) {
         ctx.fillStyle = colors.player;
         ctx.fillRect(
-          playerPosition.x - halfSize,
-          playerPosition.y - halfSize,
+          playerPosRef.current.x - halfSize,
+          playerPosRef.current.y - halfSize,
           CONFIG.player.size,
           CONFIG.player.size
         );
       }
     };
-
-    // Initial render
-    render(ctx, playerPos, enemies, collectibles, isInvincible, 0);
 
     // Start game loop
     animationFrameRef.current = requestAnimationFrame(gameLoop);
@@ -312,18 +265,7 @@ export function GameCanvas({
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [
-    playerPos,
-    playerDirection,
-    collectibles,
-    collectAtPosition,
-    enemies,
-    isInvincible,
-    collectiblesRemaining,
-    colors,
-    handlePlayerHit,
-    onVictory,
-  ]);
+  }, [colors, collectAtPosition, handlePlayerHit, onVictory]);
 
   return (
     <canvas

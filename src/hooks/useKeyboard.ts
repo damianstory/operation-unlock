@@ -1,34 +1,56 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Direction } from '../types';
 
-export function useKeyboard(): Direction {
-  const [direction, setDirection] = useState<Direction>('none');
+// Track currently pressed keys
+const pressedKeys = new Set<string>();
+
+export function useKeyboard(): React.MutableRefObject<Direction> {
+  const directionRef = useRef<Direction>('none');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      pressedKeys.add(e.key);
+
       switch (e.key) {
         case 'ArrowUp':
-          setDirection('up');
+        case 'w':
+        case 'W':
+          directionRef.current = 'up';
           e.preventDefault();
           break;
         case 'ArrowDown':
-          setDirection('down');
+        case 's':
+        case 'S':
+          directionRef.current = 'down';
           e.preventDefault();
           break;
         case 'ArrowLeft':
-          setDirection('left');
+        case 'a':
+        case 'A':
+          directionRef.current = 'left';
           e.preventDefault();
           break;
         case 'ArrowRight':
-          setDirection('right');
+        case 'd':
+        case 'D':
+          directionRef.current = 'right';
           e.preventDefault();
           break;
       }
     };
 
+    const handleKeyUp = (e: KeyboardEvent) => {
+      pressedKeys.delete(e.key);
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
   }, []);
 
-  return direction;
+  return directionRef;
 }

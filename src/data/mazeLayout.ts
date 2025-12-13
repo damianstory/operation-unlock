@@ -31,7 +31,8 @@ export const MAZE_WIDTH = MAZE_LAYOUT[0].length;
 export const MAZE_HEIGHT = MAZE_LAYOUT.length;
 
 // Player start position (center of maze, in cell coordinates)
-export const PLAYER_START: Position = { x: 10, y: 10 };
+// Note: y=9 is the horizontal tunnel, y=10 was a wall
+export const PLAYER_START: Position = { x: 10, y: 9 };
 
 // Power-up positions (corners) - for future use
 export const POWER_UP_POSITIONS: Position[] = [
