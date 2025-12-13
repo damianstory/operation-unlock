@@ -19,6 +19,7 @@ interface GameContextType {
   returnToMenu: () => void;
   completeGame: (player: PlayerId, digits: number[]) => void;
   failGame: () => void;
+  completeBonusRound: () => void;
 }
 
 const GameContext = createContext<GameContextType | null>(null);
@@ -63,7 +64,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState(prev => ({
       ...prev,
       currentPlayer: player,
-      currentScreen: 'game',
+      currentScreen: 'instructions',
     }));
   };
 
@@ -93,6 +94,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const completeBonusRound = () => {
+    setState(prev => ({
+      ...prev,
+      bonusComplete: true,
+      currentScreen: 'final',
+    }));
+  };
+
   return (
     <GameContext.Provider value={{
       state,
@@ -102,6 +111,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       returnToMenu,
       completeGame,
       failGame,
+      completeBonusRound,
     }}>
       {children}
     </GameContext.Provider>

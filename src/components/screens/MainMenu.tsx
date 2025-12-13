@@ -1,7 +1,7 @@
 import { useGame } from '../../context/GameContext';
 
 export function MainMenu() {
-  const { startGame, state } = useGame();
+  const { startGame, setScreen, state } = useGame();
 
   return (
     <div className="min-h-screen bg-bg-primary flex flex-col items-center justify-center gap-12">
@@ -39,6 +39,7 @@ export function MainMenu() {
 
       {state.maddy.complete && state.austin.complete && (
         <button
+          onClick={() => setScreen('bonus')}
           className="px-6 py-4 bg-gold-deep border-4 border-gold-primary font-pixel text-white-cream text-sm
                      hover:bg-gold-primary transition-colors"
         >

@@ -1,6 +1,7 @@
 import { GameProvider, useGame } from './context/GameContext';
 import { InitSequence } from './components/screens/InitSequence';
 import { MainMenu } from './components/screens/MainMenu';
+import { InstructionsScreen } from './components/screens/InstructionsScreen';
 import { Game } from './components/screens/Game';
 import { VictoryScreen } from './components/screens/VictoryScreen';
 import { DefeatScreen } from './components/screens/DefeatScreen';
@@ -16,8 +17,7 @@ function ScreenRouter() {
     case 'menu':
       return <MainMenu />;
     case 'instructions':
-      // For now, skip instructions and go straight to game
-      return <Game />;
+      return <InstructionsScreen />;
     case 'game':
       return <Game />;
     case 'victory':

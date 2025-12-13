@@ -1,15 +1,26 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useGame } from '../../context/GameContext';
+import { useAudio } from '../../hooks/useAudio';
 import { GameCanvas } from '../game/GameCanvas';
 import { HUD } from '../game/HUD';
+import { AudioToggle } from '../ui/AudioToggle';
 import { MAZE_WIDTH, CELL_SIZE } from '../../data/mazeLayout';
 import { CONFIG } from '../../data/gameConfig';
 
 export function Game() {
   const { state, returnToMenu, completeGame, failGame } = useGame();
+  const { playSound, startMusic, stopMusic } = useAudio();
   const [collectiblesRemaining, setCollectiblesRemaining] = useState(0);
   const [totalCollectibles, setTotalCollectibles] = useState(0);
-  const [lives, setLives] = useState(CONFIG.lives);
+  const [lives, setLives] = useState<number>(CONFIG.lives);
+
+  // Start background music on mount, stop on unmount
+  useEffect(() => {
+    startMusic('gameplay');
+    return () => {
+      stopMusic();
+    };
+  }, [startMusic, stopMusic]);
 
   const handleCollectiblesChange = useCallback((remaining: number, total: number) => {
     setCollectiblesRemaining(remaining);
@@ -20,21 +31,40 @@ export function Game() {
     setLives(newLives);
   }, []);
 
+  // Audio event handlers
+  const handleCollect = useCallback(() => {
+    playSound('chomp');
+  }, [playSound]);
+
+  const handlePowerUpCollect = useCallback(() => {
+    playSound('powerup');
+  }, [playSound]);
+
+  const handlePlayerHit = useCallback(() => {
+    playSound('hit');
+  }, [playSound]);
+
   const handleVictory = useCallback(() => {
+    stopMusic();
+    playSound('victory');
     if (state.currentPlayer) {
-      const digits = CONFIG.code[state.currentPlayer];
+      const digits = [...CONFIG.code[state.currentPlayer]];
       completeGame(state.currentPlayer, digits);
     }
-  }, [state.currentPlayer, completeGame]);
+  }, [state.currentPlayer, completeGame, playSound, stopMusic]);
 
   const handleDefeat = useCallback(() => {
+    stopMusic();
+    playSound('defeat');
     failGame();
-  }, [failGame]);
+  }, [failGame, playSound, stopMusic]);
 
   const playerName = state.currentPlayer || 'AGENT';
 
   return (
     <div className="min-h-screen bg-bg-primary flex flex-col items-center justify-center p-4">
+      <AudioToggle />
+
       {/* Game container with fixed width matching canvas */}
       <div style={{ width: MAZE_WIDTH * CELL_SIZE }}>
         <HUD
@@ -50,6 +80,9 @@ export function Game() {
           onLivesChange={handleLivesChange}
           onVictory={handleVictory}
           onDefeat={handleDefeat}
+          onCollect={handleCollect}
+          onPowerUpCollect={handlePowerUpCollect}
+          onPlayerHit={handlePlayerHit}
         />
 
         <div className="mt-4 flex justify-center">

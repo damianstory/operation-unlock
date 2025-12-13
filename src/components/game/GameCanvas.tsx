@@ -28,6 +28,9 @@ interface GameCanvasProps {
   onLivesChange: (lives: number) => void;
   onVictory: () => void;
   onDefeat: () => void;
+  onCollect?: () => void;
+  onPowerUpCollect?: () => void;
+  onPlayerHit?: () => void;
 }
 
 export function GameCanvas({
@@ -36,6 +39,9 @@ export function GameCanvas({
   onLivesChange,
   onVictory,
   onDefeat,
+  onCollect,
+  onPowerUpCollect,
+  onPlayerHit,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRef = useRef<number>();
@@ -124,6 +130,7 @@ export function GameCanvas({
       collectiblesRef.current[cell.y][cell.x] = false;
       collectiblesRemainingRef.current -= 1;
       onCollectiblesChange(collectiblesRemainingRef.current, TOTAL_COLLECTIBLES);
+      onCollect?.();
 
       // Update enemy speeds based on progress
       const collected = TOTAL_COLLECTIBLES - collectiblesRemainingRef.current;
@@ -135,7 +142,7 @@ export function GameCanvas({
         collected
       );
     }
-  }, [onCollectiblesChange, enemyConfig.baseSpeed, enemyConfig.maxSpeed, enemyConfig.speedIncreaseRate]);
+  }, [onCollectiblesChange, onCollect, enemyConfig.baseSpeed, enemyConfig.maxSpeed, enemyConfig.speedIncreaseRate]);
 
   // Collect power-up at position
   const collectPowerUp = useCallback((pos: Position) => {
@@ -150,14 +157,16 @@ export function GameCanvas({
         powerUpsRemainingRef.current[index] = false;
         powerUpActiveRef.current = true;
         powerUpEndTimeRef.current = performance.now() + CONFIG.powerUp.durationMs;
+        onPowerUpCollect?.();
       }
     });
-  }, []);
+  }, [onPowerUpCollect]);
 
   // Handle player hit
   const handlePlayerHit = useCallback(() => {
     livesRef.current -= 1;
     onLivesChange(livesRef.current);
+    onPlayerHit?.();
 
     if (livesRef.current <= 0) {
       gameOverRef.current = true;
@@ -179,7 +188,7 @@ export function GameCanvas({
       playerPosRef.current,
       CONFIG.player.size
     );
-  }, [onLivesChange, onDefeat]);
+  }, [onLivesChange, onDefeat, onPlayerHit]);
 
   // Game loop
   useEffect(() => {
