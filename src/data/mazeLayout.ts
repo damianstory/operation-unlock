@@ -71,21 +71,23 @@ function getRandomPathPositions(excludePositions: Position[]): Position[] {
   return validPositions;
 }
 
-// Generate power-up positions (Maddy: 5, Austin: 6 with extra random)
+// Generate power-up positions (both get 5: 4 corners + 1 extra)
+// Maddy: 4 corners + 1 random tunnel
+// Austin: 4 corners + 1 random (not on tunnel row)
 export function generatePowerUpPositions(playerId: PlayerId): Position[] {
-  const randomTunnel = TUNNEL_POWER_UPS[Math.floor(Math.random() * 2)];
-  const basePositions = [...CORNER_POWER_UPS, randomTunnel];
-
-  // Austin gets an extra random power-up (not on tunnel row)
   if (playerId === 'austin') {
-    const validPositions = getRandomPathPositions(basePositions);
+    // Austin: 4 corners + 1 random position (not on tunnel row)
+    const validPositions = getRandomPathPositions(CORNER_POWER_UPS);
     if (validPositions.length > 0) {
       const randomPos = validPositions[Math.floor(Math.random() * validPositions.length)];
-      return [...basePositions, randomPos];
+      return [...CORNER_POWER_UPS, randomPos];
     }
+    return [...CORNER_POWER_UPS];
   }
 
-  return basePositions;
+  // Maddy: 4 corners + 1 random tunnel entrance
+  const randomTunnel = TUNNEL_POWER_UPS[Math.floor(Math.random() * 2)];
+  return [...CORNER_POWER_UPS, randomTunnel];
 }
 
 // Static export for backwards compatibility (used by collectible grid generation)
