@@ -2,33 +2,43 @@ import { PlayerId } from '../types';
 
 // Sprite configuration for collectibles (from sprite sheet)
 export interface SpriteSheetConfig {
+  type: 'sprite';
   sheet: string;
   x: number;
   y: number;
   size: number;
 }
 
+// Emoji configuration for collectibles
+export interface EmojiCollectibleConfig {
+  type: 'emoji';
+  emoji: string;
+  backgroundColor: string;
+}
+
 // Canvas-drawn power-up configuration
 export interface CanvasPowerUpConfig {
   type: 'canvas';
-  shape: 'star' | 'muscle';
+  shape: 'star' | 'muscle' | 'emoji';
   color: string;
+  emoji?: string;
 }
 
 // Sprite configuration for each player
 export interface SpriteConfig {
-  player: string;
-  enemies: string[];
-  collectible: SpriteSheetConfig;
+  playerEmoji: string;
+  enemyEmojis: string[];
+  collectible: SpriteSheetConfig | EmojiCollectibleConfig;
   powerUp: CanvasPowerUpConfig;
 }
 
-// Sprite paths and configurations per player
+// Emoji-based sprite configurations per player
 export const SPRITE_CONFIG: Record<PlayerId, SpriteConfig> = {
   maddy: {
-    player: '/sprites/maddy/player.png',
-    enemies: ['/sprites/maddy/enemy-cat.png', '/sprites/maddy/enemy-dog.png'],
+    playerEmoji: '🐹', // Hamster (closest to guinea pig)
+    enemyEmojis: ['🐱', '🐶'], // Cat and dog
     collectible: {
+      type: 'sprite',
       // Carrot from food-icons.png (row 3, col 3 in 5x5 grid, 32px each)
       sheet: '/sprites/shared/food-icons.png',
       x: 96, // 3 * 32
@@ -37,19 +47,18 @@ export const SPRITE_CONFIG: Record<PlayerId, SpriteConfig> = {
     },
     powerUp: {
       type: 'canvas',
-      shape: 'star',
-      color: '#FFD700', // Gold
+      shape: 'emoji',
+      color: '#90EE90', // Light green
+      emoji: '🥬', // Lettuce
     },
   },
   austin: {
-    player: '/sprites/austin/player.png',
-    enemies: ['/sprites/austin/enemy.png'],
+    playerEmoji: '🦍', // Gorilla
+    enemyEmojis: ['☠️'], // Skull and crossbones
     collectible: {
-      // Milk/shake carton from food-icons.png (row 3, col 4)
-      sheet: '/sprites/shared/food-icons.png',
-      x: 128, // 4 * 32
-      y: 96,  // 3 * 32
-      size: 32,
+      type: 'emoji',
+      emoji: '🥤', // Cup with straw (protein shake)
+      backgroundColor: '#4A2D1A', // Warm brown background
     },
     powerUp: {
       type: 'canvas',
@@ -86,19 +95,44 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Preload all sprites for a player
+ * Preload all sprites for a player (only collectible sheet if using sprites)
  */
 export async function preloadSprites(playerId: PlayerId): Promise<void> {
   const config = SPRITE_CONFIG[playerId];
 
-  const promises: Promise<HTMLImageElement>[] = [
-    loadImage(config.player),
-    loadImage(config.collectible.sheet),
-    // powerUp is canvas-drawn, no sprite to preload
-    ...config.enemies.map(src => loadImage(src)),
-  ];
+  // Only preload if collectible uses a sprite sheet
+  if (config.collectible.type === 'sprite') {
+    await loadImage(config.collectible.sheet);
+  }
+}
 
-  await Promise.all(promises);
+/**
+ * Draw an emoji on canvas with optional background circle
+ */
+export function drawEmoji(
+  ctx: CanvasRenderingContext2D,
+  emoji: string,
+  centerX: number,
+  centerY: number,
+  size: number,
+  backgroundColor?: string
+): void {
+  ctx.save();
+  ctx.globalAlpha = 1.0;
+
+  // Draw background circle if specified
+  if (backgroundColor) {
+    ctx.fillStyle = backgroundColor;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, size / 2 + 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.font = `${size}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, centerX, centerY);
+  ctx.restore();
 }
 
 /**
@@ -150,6 +184,9 @@ export function drawStar(
   size: number,
   color: string
 ): void {
+  ctx.save();
+  ctx.globalAlpha = 1.0;
+
   const spikes = 5;
   const outerRadius = size / 2;
   const innerRadius = outerRadius * 0.4;
@@ -172,6 +209,7 @@ export function drawStar(
 
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
 }
 
 /**
@@ -184,9 +222,18 @@ export function drawMuscle(
   size: number,
   _color: string
 ): void {
-  // Use the actual 💪 emoji rendered on canvas
+  ctx.save();
+  ctx.globalAlpha = 1.0;
+
+  // Draw solid background circle for visibility
+  ctx.fillStyle = '#8B4513'; // Warm brown to match the arm
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, size / 2 + 2, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.font = `${size}px serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('💪', centerX, centerY);
+  ctx.restore();
 }

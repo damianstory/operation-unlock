@@ -38,13 +38,21 @@ export function MainMenu() {
       </div>
 
       {state.maddy.complete && state.austin.complete && (
-        <button
-          onClick={() => setScreen('bonus')}
-          className="px-6 py-4 bg-gold-deep border-4 border-gold-primary font-pixel text-white-cream text-sm
-                     hover:bg-gold-primary transition-colors"
-        >
-          BONUS MISSION
-        </button>
+        <div className="flex flex-col items-center gap-6 max-w-xl text-center">
+          <p className="font-body text-white-cream text-xl leading-relaxed">
+            Great, now you have all four numbers... but do you know the order?
+          </p>
+          <p className="font-body text-white-cream text-xl leading-relaxed">
+            You could try all possible variations... OR you could complete the bonus mission to get the exact order.
+          </p>
+          <button
+            onClick={() => setScreen('bonus')}
+            className="px-6 py-4 bg-gold-deep border-4 border-gold-primary font-pixel text-white-cream text-sm
+                       hover:bg-gold-primary transition-colors"
+          >
+            BONUS MISSION
+          </button>
+        </div>
       )}
     </div>
   );

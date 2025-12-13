@@ -22,7 +22,7 @@ import {
   getDistance,
   getValidSpawnPositions,
 } from '../../utils/enemyAI';
-import { SPRITE_CONFIG, preloadSprites, getImage, drawStar, drawMuscle } from '../../utils/sprites';
+import { SPRITE_CONFIG, preloadSprites, getImage, drawStar, drawMuscle, drawEmoji } from '../../utils/sprites';
 import { Position, PlayerId, Enemy } from '../../types';
 
 interface GameCanvasProps {
@@ -314,19 +314,34 @@ export function GameCanvas({
       ctx.fillStyle = colors.path;
       ctx.fillRect(0, 0, width, height);
 
-      // Draw maze walls
-      ctx.fillStyle = colors.wall;
+      // Draw maze walls with snowflake pattern
       for (let y = 0; y < MAZE_HEIGHT; y++) {
         for (let x = 0; x < MAZE_WIDTH; x++) {
           if (MAZE_LAYOUT[y][x] === 1) {
+            // Draw base wall color
+            ctx.fillStyle = colors.wall;
             ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+
+            // Add snowflakes on some wall cells (using deterministic pattern)
+            const cellKey = x * 31 + y * 17;
+            if (cellKey % 5 === 0) {
+              const centerX = x * CELL_SIZE + CELL_SIZE / 2;
+              const centerY = y * CELL_SIZE + CELL_SIZE / 2;
+
+              ctx.save();
+              ctx.globalAlpha = 0.5;
+              ctx.font = '14px serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('❄️', centerX, centerY);
+              ctx.restore();
+            }
           }
         }
       }
 
-      // Draw collectibles (sprites at 24x24)
+      // Draw collectibles (sprites or emojis at 24x24)
       const collectibleConfig = spriteConfigRef.current.collectible;
-      const collectibleSheet = spritesLoadedRef.current ? getImage(collectibleConfig.sheet) : null;
       const collectibleSize = 24;
       const halfCollectible = collectibleSize / 2;
 
@@ -336,19 +351,26 @@ export function GameCanvas({
             const centerX = x * CELL_SIZE + CELL_SIZE / 2;
             const centerY = y * CELL_SIZE + CELL_SIZE / 2;
 
-            if (collectibleSheet) {
-              ctx.drawImage(
-                collectibleSheet,
-                collectibleConfig.x, collectibleConfig.y, collectibleConfig.size, collectibleConfig.size,
-                centerX - halfCollectible, centerY - halfCollectible,
-                collectibleSize, collectibleSize
-              );
+            if (collectibleConfig.type === 'emoji') {
+              // Draw emoji collectible with background
+              drawEmoji(ctx, collectibleConfig.emoji, centerX, centerY, collectibleSize, collectibleConfig.backgroundColor);
             } else {
-              // Fallback to colored dot
-              ctx.fillStyle = colors.collectible;
-              ctx.beginPath();
-              ctx.arc(centerX, centerY, 4, 0, Math.PI * 2);
-              ctx.fill();
+              // Draw sprite collectible
+              const collectibleSheet = spritesLoadedRef.current ? getImage(collectibleConfig.sheet) : null;
+              if (collectibleSheet) {
+                ctx.drawImage(
+                  collectibleSheet,
+                  collectibleConfig.x, collectibleConfig.y, collectibleConfig.size, collectibleConfig.size,
+                  centerX - halfCollectible, centerY - halfCollectible,
+                  collectibleSize, collectibleSize
+                );
+              } else {
+                // Fallback to colored dot
+                ctx.fillStyle = colors.collectible;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 4, 0, Math.PI * 2);
+                ctx.fill();
+              }
             }
           }
         }
@@ -377,24 +399,22 @@ export function GameCanvas({
           // Draw power-up shape based on player
           if (powerUpConfig.shape === 'star') {
             drawStar(ctx, centerX, centerY, powerUpSize, powerUpConfig.color);
+          } else if (powerUpConfig.shape === 'emoji' && powerUpConfig.emoji) {
+            const powerUpBg = playerId === 'maddy' ? '#2D5A2D' : '#4A2D6A';
+            drawEmoji(ctx, powerUpConfig.emoji, centerX, centerY, powerUpSize, powerUpBg);
           } else {
             drawMuscle(ctx, centerX, centerY, powerUpSize, powerUpConfig.color);
           }
         }
       });
 
-      // Draw enemies (blue tint when fleeing, flashing when power-up almost expired)
-      const spriteSize = 32; // Render size (2x scale from 16x16)
+      // Draw enemies (with glow when power-up is active)
+      const spriteSize = 32; // Render size
       const halfSprite = spriteSize / 2;
-
-      if (powerUpActiveRef.current) {
-        ctx.globalAlpha = 0.8;
-      }
 
       enemiesRef.current.forEach((enemy, index) => {
         const config = spriteConfigRef.current;
-        const enemySrc = config.enemies[index % config.enemies.length];
-        const enemyImg = spritesLoadedRef.current ? getImage(enemySrc) : null;
+        const enemyEmoji = config.enemyEmojis[index % config.enemyEmojis.length];
 
         // Draw blue glow behind enemies when power-up is active (vulnerable state)
         if (powerUpActiveRef.current) {
@@ -413,51 +433,17 @@ export function GameCanvas({
           ctx.fill();
         }
 
-        if (enemyImg) {
-          ctx.drawImage(
-            enemyImg,
-            0, 0, 16, 16, // Source: full 16x16 sprite
-            enemy.position.x - halfSprite,
-            enemy.position.y - halfSprite,
-            spriteSize, spriteSize // Dest: 32x32 (2x scale)
-          );
-        } else {
-          // Fallback to colored rectangle
-          ctx.fillStyle = colors.enemy;
-          ctx.fillRect(
-            enemy.position.x - halfSprite,
-            enemy.position.y - halfSprite,
-            spriteSize,
-            spriteSize
-          );
-        }
+        // Draw enemy emoji with background for visibility
+        const enemyBg = playerId === 'maddy' ? '#2D2D2D' : '#1A3D1A';
+        drawEmoji(ctx, enemyEmoji, enemy.position.x, enemy.position.y, spriteSize, enemyBg);
       });
-      ctx.globalAlpha = 1.0;
 
       // Draw player (flashing if invincible)
       const shouldDrawPlayer = !isInvincibleRef.current || Math.floor(timestamp / 100) % 2 === 0;
       if (shouldDrawPlayer) {
         const config = spriteConfigRef.current;
-        const playerImg = spritesLoadedRef.current ? getImage(config.player) : null;
-
-        if (playerImg) {
-          ctx.drawImage(
-            playerImg,
-            0, 0, 16, 16, // Source: full 16x16 sprite
-            playerPosRef.current.x - halfSprite,
-            playerPosRef.current.y - halfSprite,
-            spriteSize, spriteSize // Dest: 32x32 (2x scale)
-          );
-        } else {
-          // Fallback to colored rectangle
-          ctx.fillStyle = colors.player;
-          ctx.fillRect(
-            playerPosRef.current.x - halfSprite,
-            playerPosRef.current.y - halfSprite,
-            spriteSize,
-            spriteSize
-          );
-        }
+        const playerBg = playerId === 'maddy' ? '#4A3728' : '#2D4A2D';
+        drawEmoji(ctx, config.playerEmoji, playerPosRef.current.x, playerPosRef.current.y, spriteSize, playerBg);
       }
     };
 
