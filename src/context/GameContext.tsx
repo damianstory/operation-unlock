@@ -18,6 +18,7 @@ interface GameContextType {
   startGame: (player: PlayerId) => void;
   returnToMenu: () => void;
   completeGame: (player: PlayerId, digits: number[]) => void;
+  failGame: () => void;
 }
 
 const GameContext = createContext<GameContextType | null>(null);
@@ -85,6 +86,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const failGame = () => {
+    setState(prev => ({
+      ...prev,
+      currentScreen: 'defeat',
+    }));
+  };
+
   return (
     <GameContext.Provider value={{
       state,
@@ -93,6 +101,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       startGame,
       returnToMenu,
       completeGame,
+      failGame,
     }}>
       {children}
     </GameContext.Provider>

@@ -17,6 +17,13 @@ export interface Position {
   y: number;
 }
 
+export interface Enemy {
+  id: number;
+  position: Position;
+  direction: Direction;
+  speed: number;
+}
+
 export interface PlayerState {
   complete: boolean;
   revealedDigits: number[] | null;

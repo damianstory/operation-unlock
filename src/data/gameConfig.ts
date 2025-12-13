@@ -45,11 +45,18 @@ export const CONFIG = {
 
   // Colors (matching Tailwind config for canvas rendering)
   colors: {
-    wall: '#C41E3A',           // red-primary
+    wall: '#C41E3A',           // red-primary (default)
     path: '#1A1A1A',           // bg-secondary
-    collectible: '#FFD700',    // gold-bright
-    player: '#FFD700',         // gold-bright (temporary)
-    playerMaddy: '#E67E22',    // carrot-orange (future)
-    playerAustin: '#6B4BA3',   // shake-purple (future)
+    collectible: '#FFD700',    // gold-bright (default)
+    player: '#FFD700',         // gold-bright (default)
+    // Player-specific theming
+    wallMaddy: '#C41E3A',      // red walls for Maddy
+    wallAustin: '#228B22',     // forest green walls for Austin
+    collectibleMaddy: '#E67E22', // orange (carrots)
+    collectibleAustin: '#6B4BA3', // purple (protein shakes)
+    playerMaddy: '#E67E22',    // carrot-orange
+    playerAustin: '#6B4BA3',   // shake-purple
+    enemyMaddy: '#8B0000',     // dark red enemies
+    enemyAustin: '#006400',    // dark green enemies
   },
 } as const;
