@@ -34,6 +34,7 @@ interface GameCanvasProps {
   onCollect?: () => void;
   onPowerUpCollect?: () => void;
   onPlayerHit?: () => void;
+  onEnemyKill?: () => void;
 }
 
 export function GameCanvas({
@@ -45,6 +46,7 @@ export function GameCanvas({
   onCollect,
   onPowerUpCollect,
   onPlayerHit,
+  onEnemyKill,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRef = useRef<number>();
@@ -273,8 +275,10 @@ export function GameCanvas({
       if (checkEnemyCollision(playerPosRef.current, enemiesRef.current, 20)) {
         if (powerUpActiveRef.current) {
           // Eat the enemy - respawn them away from player
+          let killedEnemy = false;
           enemiesRef.current = enemiesRef.current.map(enemy => {
             if (getDistance(playerPosRef.current, enemy.position) < 20) {
+              killedEnemy = true;
               const validPositions = getValidSpawnPositions(playerPosRef.current, 8);
               if (validPositions.length > 0) {
                 const newPos = validPositions[Math.floor(Math.random() * validPositions.length)];
@@ -283,6 +287,9 @@ export function GameCanvas({
             }
             return enemy;
           });
+          if (killedEnemy) {
+            onEnemyKill?.();
+          }
         } else if (!isInvincibleRef.current) {
           handlePlayerHit();
         }
@@ -455,7 +462,7 @@ export function GameCanvas({
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [colors, collectAtPosition, collectPowerUp, handlePlayerHit, onVictory]);
+  }, [colors, collectAtPosition, collectPowerUp, handlePlayerHit, onVictory, onEnemyKill]);
 
   return (
     <canvas

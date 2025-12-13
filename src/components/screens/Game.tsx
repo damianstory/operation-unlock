@@ -44,6 +44,10 @@ export function Game() {
     playSound('hit');
   }, [playSound]);
 
+  const handleEnemyKill = useCallback(() => {
+    playSound('enemyKill');
+  }, [playSound]);
+
   const handleVictory = useCallback(() => {
     stopMusic();
     playSound('victory');
@@ -83,6 +87,7 @@ export function Game() {
           onCollect={handleCollect}
           onPowerUpCollect={handlePowerUpCollect}
           onPlayerHit={handlePlayerHit}
+          onEnemyKill={handleEnemyKill}
         />
 
         <div className="mt-4 flex justify-center">
