@@ -9,7 +9,7 @@ export const CONFIG = {
   // Player settings
   player: {
     speed: 3.0,               // pixels per frame
-    size: 28,                 // player square size in pixels
+    size: 22,                 // player square size in pixels (reduced for easier corner navigation)
   },
 
   // Enemy settings (for future phases)

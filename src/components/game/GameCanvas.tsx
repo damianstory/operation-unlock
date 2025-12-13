@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { useKeyboard } from '../../hooks/useKeyboard';
 import {
   MAZE_LAYOUT,
@@ -7,15 +7,18 @@ import {
   MAZE_HEIGHT,
   PLAYER_START,
   TOTAL_COLLECTIBLES,
+  POWER_UP_POSITIONS,
 } from '../../data/mazeLayout';
 import { CONFIG } from '../../data/gameConfig';
-import { canMoveEntityTo, getNextPosition, pixelToCell, cellToPixel } from '../../utils/collision';
+import { canMoveEntityTo, getNextPosition, pixelToCell, cellToPixel, getCornerAssist } from '../../utils/collision';
 import {
   spawnEnemies,
   moveEnemy,
   scatterEnemies,
   checkEnemyCollision,
   updateEnemySpeeds,
+  getDistance,
+  getValidSpawnPositions,
 } from '../../utils/enemyAI';
 import { Position, PlayerId, Enemy } from '../../types';
 
@@ -52,7 +55,7 @@ export function GameCanvas({
   // Use refs for game state that changes every frame (avoids effect restarts)
   const playerPosRef = useRef<Position>(cellToPixel(PLAYER_START.x, PLAYER_START.y));
   const enemiesRef = useRef<Enemy[]>([]);
-  const collectiblesRef = useRef<boolean[][]>(() => {
+  const collectiblesRef = useRef<boolean[][]>((() => {
     const grid: boolean[][] = [];
     for (let y = 0; y < MAZE_HEIGHT; y++) {
       grid[y] = [];
@@ -61,12 +64,17 @@ export function GameCanvas({
       }
     }
     return grid;
-  });
+  })());
   const collectiblesRemainingRef = useRef(TOTAL_COLLECTIBLES);
   const livesRef = useRef(CONFIG.lives);
   const isInvincibleRef = useRef(false);
   const invincibilityEndRef = useRef<number>(0);
   const gameOverRef = useRef(false);
+
+  // Power-up state refs
+  const powerUpsRemainingRef = useRef<boolean[]>([true, true, true, true]);
+  const powerUpActiveRef = useRef<boolean>(false);
+  const powerUpEndTimeRef = useRef<number>(0);
 
   // Initialize collectibles grid
   useEffect(() => {
@@ -92,6 +100,13 @@ export function GameCanvas({
       CONFIG.player.size
     );
   }, [enemyConfig.count, enemyConfig.baseSpeed]);
+
+  // Reset power-ups on mount
+  useEffect(() => {
+    powerUpsRemainingRef.current = [true, true, true, true];
+    powerUpActiveRef.current = false;
+    powerUpEndTimeRef.current = 0;
+  }, []);
 
   // Get keyboard input (returns a ref that updates directly)
   const playerDirectionRef = useKeyboard();
@@ -121,6 +136,23 @@ export function GameCanvas({
       );
     }
   }, [onCollectiblesChange, enemyConfig.baseSpeed, enemyConfig.maxSpeed, enemyConfig.speedIncreaseRate]);
+
+  // Collect power-up at position
+  const collectPowerUp = useCallback((pos: Position) => {
+    const cell = pixelToCell(pos.x, pos.y);
+
+    POWER_UP_POSITIONS.forEach((powerUpPos, index) => {
+      if (
+        powerUpsRemainingRef.current[index] &&
+        cell.x === powerUpPos.x &&
+        cell.y === powerUpPos.y
+      ) {
+        powerUpsRemainingRef.current[index] = false;
+        powerUpActiveRef.current = true;
+        powerUpEndTimeRef.current = performance.now() + CONFIG.powerUp.durationMs;
+      }
+    });
+  }, []);
 
   // Handle player hit
   const handlePlayerHit = useCallback(() => {
@@ -160,7 +192,7 @@ export function GameCanvas({
     const gameLoop = (timestamp: number) => {
       if (gameOverRef.current) return;
 
-      // Move player
+      // Move player with corner assist
       const nextPos = getNextPosition(
         playerPosRef.current,
         playerDirectionRef.current,
@@ -170,16 +202,49 @@ export function GameCanvas({
       if (canMoveEntityTo(nextPos.x, nextPos.y, CONFIG.player.size)) {
         playerPosRef.current = nextPos;
         collectAtPosition(nextPos);
+        collectPowerUp(nextPos);
+      } else {
+        // Try corner assist - nudge player toward openings
+        const assistedPos = getCornerAssist(
+          playerPosRef.current,
+          playerDirectionRef.current,
+          CONFIG.player.speed,
+          CONFIG.player.size
+        );
+        if (assistedPos) {
+          playerPosRef.current = assistedPos;
+          collectAtPosition(assistedPos);
+          collectPowerUp(assistedPos);
+        }
       }
 
-      // Move enemies
+      // Move enemies (pass power-up state for flee behavior)
       enemiesRef.current = enemiesRef.current.map(enemy =>
-        moveEnemy(enemy, playerPosRef.current, CONFIG.player.size)
+        moveEnemy(enemy, playerPosRef.current, CONFIG.player.size, powerUpActiveRef.current)
       );
 
-      // Check collision (only if not invincible)
-      if (!isInvincibleRef.current && checkEnemyCollision(playerPosRef.current, enemiesRef.current, 20)) {
-        handlePlayerHit();
+      // Check power-up expiration
+      if (powerUpActiveRef.current && timestamp > powerUpEndTimeRef.current) {
+        powerUpActiveRef.current = false;
+      }
+
+      // Check collision with enemies
+      if (checkEnemyCollision(playerPosRef.current, enemiesRef.current, 20)) {
+        if (powerUpActiveRef.current) {
+          // Eat the enemy - respawn them away from player
+          enemiesRef.current = enemiesRef.current.map(enemy => {
+            if (getDistance(playerPosRef.current, enemy.position) < 20) {
+              const validPositions = getValidSpawnPositions(playerPosRef.current, 8);
+              if (validPositions.length > 0) {
+                const newPos = validPositions[Math.floor(Math.random() * validPositions.length)];
+                return { ...enemy, position: newPos };
+              }
+            }
+            return enemy;
+          });
+        } else if (!isInvincibleRef.current) {
+          handlePlayerHit();
+        }
       }
 
       // Check invincibility expiry
@@ -232,8 +297,38 @@ export function GameCanvas({
         }
       }
 
-      // Draw enemies
-      ctx.fillStyle = colors.enemy;
+      // Draw power-ups (larger, pulsing)
+      const pulseScale = 1 + 0.3 * Math.sin(timestamp / 200);
+      POWER_UP_POSITIONS.forEach((pos, index) => {
+        if (powerUpsRemainingRef.current[index]) {
+          const centerX = pos.x * CELL_SIZE + CELL_SIZE / 2;
+          const centerY = pos.y * CELL_SIZE + CELL_SIZE / 2;
+
+          // Glow effect
+          ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+          ctx.beginPath();
+          ctx.arc(centerX, centerY, 14 * pulseScale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Core
+          ctx.fillStyle = '#FFD700';
+          ctx.beginPath();
+          ctx.arc(centerX, centerY, 10 * pulseScale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Draw enemies (blue when fleeing, flashing when power-up almost expired)
+      const enemyColor = powerUpActiveRef.current
+        ? (timestamp > powerUpEndTimeRef.current - 1500 && Math.floor(timestamp / 150) % 2 === 0
+            ? colors.enemy
+            : '#4169E1')  // Royal blue when fleeing
+        : colors.enemy;
+
+      ctx.fillStyle = enemyColor;
+      if (powerUpActiveRef.current) {
+        ctx.globalAlpha = 0.8;
+      }
       const halfSize = CONFIG.player.size / 2;
       enemiesRef.current.forEach(enemy => {
         ctx.fillRect(
@@ -243,6 +338,7 @@ export function GameCanvas({
           CONFIG.player.size
         );
       });
+      ctx.globalAlpha = 1.0;
 
       // Draw player (flashing if invincible)
       const shouldDrawPlayer = !isInvincibleRef.current || Math.floor(timestamp / 100) % 2 === 0;
@@ -265,7 +361,7 @@ export function GameCanvas({
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [colors, collectAtPosition, handlePlayerHit, onVictory]);
+  }, [colors, collectAtPosition, collectPowerUp, handlePlayerHit, onVictory]);
 
   return (
     <canvas

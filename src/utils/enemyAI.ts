@@ -42,7 +42,7 @@ export function spawnEnemies(
   count: number,
   playerPos: Position,
   baseSpeed: number,
-  entitySize: number
+  _entitySize: number
 ): Enemy[] {
   const validPositions = getValidSpawnPositions(playerPos, 5);
   const enemies: Enemy[] = [];
@@ -104,19 +104,55 @@ export function chooseEnemyDirection(
 }
 
 /**
+ * Choose direction that maximizes distance from player (flee behavior)
+ */
+export function chooseFleeDirection(
+  enemy: Enemy,
+  playerPos: Position,
+  entitySize: number
+): Direction {
+  let bestDirection: Direction = enemy.direction;
+  let bestDistance = 0;
+
+  for (const dir of DIRECTIONS) {
+    const nextPos = getNextPosition(enemy.position, dir, enemy.speed);
+    if (canMoveEntityTo(nextPos.x, nextPos.y, entitySize)) {
+      const distance = getDistance(nextPos, playerPos);
+      // Add randomness to prevent predictable flee patterns
+      const randomizedDistance = distance + Math.random() * 20;
+      if (randomizedDistance > bestDistance) {
+        bestDistance = randomizedDistance;
+        bestDirection = dir;
+      }
+    }
+  }
+  return bestDirection;
+}
+
+/**
  * Move enemy toward player, choosing new direction if blocked
+ * When isPowerUpActive is true, enemy flees from player instead
  */
 export function moveEnemy(
   enemy: Enemy,
   playerPos: Position,
-  entitySize: number
+  entitySize: number,
+  isPowerUpActive: boolean = false
 ): Enemy {
   // Try current direction first
   let nextPos = getNextPosition(enemy.position, enemy.direction, enemy.speed);
 
+  // Choose appropriate direction function based on power-up state
+  const chooseDirection = isPowerUpActive
+    ? () => chooseFleeDirection(enemy, playerPos, entitySize)
+    : () => chooseEnemyDirection(enemy, playerPos, entitySize);
+
+  // More frequent direction changes when fleeing (0.08 vs 0.03)
+  const reconsiderChance = isPowerUpActive ? 0.08 : 0.03;
+
   if (!canMoveEntityTo(nextPos.x, nextPos.y, entitySize)) {
     // Current direction blocked, choose new direction
-    const newDirection = chooseEnemyDirection(enemy, playerPos, entitySize);
+    const newDirection = chooseDirection();
     nextPos = getNextPosition(enemy.position, newDirection, enemy.speed);
 
     if (canMoveEntityTo(nextPos.x, nextPos.y, entitySize)) {
@@ -126,9 +162,9 @@ export function moveEnemy(
     return enemy;
   }
 
-  // Periodically reconsider direction even if not blocked (every ~30 frames on average)
-  if (Math.random() < 0.03) {
-    const newDirection = chooseEnemyDirection(enemy, playerPos, entitySize);
+  // Periodically reconsider direction even if not blocked
+  if (Math.random() < reconsiderChance) {
+    const newDirection = chooseDirection();
     return { ...enemy, position: nextPos, direction: newDirection };
   }
 
@@ -141,7 +177,7 @@ export function moveEnemy(
 export function scatterEnemies(
   enemies: Enemy[],
   playerPos: Position,
-  entitySize: number
+  _entitySize: number
 ): Enemy[] {
   const validPositions = getValidSpawnPositions(playerPos, 7);
 
