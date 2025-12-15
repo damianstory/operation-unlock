@@ -1,22 +1,43 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useGame } from '../../context/GameContext';
 import { CONFIG } from '../../data/gameConfig';
+import { useAudio } from '../../hooks/useAudio';
 
 type AnimationPhase = 'fade-in' | 'title' | 'boxes' | 'spinning' | 'complete';
 
-export function FinalReveal() {
-  const { state } = useGame();
-  const [phase, setPhase] = useState<AnimationPhase>('fade-in');
-  const [currentDigitIndex, setCurrentDigitIndex] = useState(-1);
-  const [displayedDigits, setDisplayedDigits] = useState<(number | null)[]>([null, null, null, null]);
-  const [spinningValue, setSpinningValue] = useState(0);
-  const [showEmoji, setShowEmoji] = useState(false);
+// Letters to cycle through during spin animation
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-  // Assemble full code from both players (memoized to prevent effect re-runs)
-  const fullCode = useMemo(() => [
-    ...(state.maddy.revealedDigits || CONFIG.code.maddy),
-    ...(state.austin.revealedDigits || CONFIG.code.austin),
-  ], [state.maddy.revealedDigits, state.austin.revealedDigits]);
+// Christmas colors for pixel confetti
+const CONFETTI_COLORS = ['#C41E3A', '#228B22', '#FFD700', '#FFFEF5', '#E63946', '#2E8B57'];
+
+// Generate confetti pieces with random properties
+function generateConfetti(count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100, // percentage across screen
+    size: 4 + Math.random() * 8, // 4-12px squares
+    color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+    delay: Math.random() * 2, // staggered start
+    duration: 3 + Math.random() * 2, // 3-5 seconds to fall
+    wobble: Math.random() * 30 - 15, // horizontal wobble range
+  }));
+}
+
+export function FinalReveal() {
+  const { playSound } = useAudio();
+  const [phase, setPhase] = useState<AnimationPhase>('fade-in');
+  const [currentLetterIndex, setCurrentLetterIndex] = useState(-1);
+  const [displayedLetters, setDisplayedLetters] = useState<(string | null)[]>([null, null, null, null]);
+  const [spinningValue, setSpinningValue] = useState('A');
+  const [showEmoji, setShowEmoji] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  // Generate confetti pieces once
+  const confettiPieces = useMemo(() => generateConfetti(60), []);
+
+  // The full code in correct order: B-O-L-T
+  const fullCode = CONFIG.code.full;
+
 
   // Animation sequence
   useEffect(() => {
@@ -31,19 +52,19 @@ export function FinalReveal() {
     // Phase 3: Show boxes (2-3s)
     timers.push(setTimeout(() => {
       setPhase('spinning');
-      setCurrentDigitIndex(0);
+      setCurrentLetterIndex(0);
     }, 3000));
 
     return () => timers.forEach(clearTimeout);
   }, []);
 
-  // Spin animation for each digit
+  // Spin animation for each letter
   useEffect(() => {
-    if (phase !== 'spinning' || currentDigitIndex < 0 || currentDigitIndex >= 4) return;
+    if (phase !== 'spinning' || currentLetterIndex < 0 || currentLetterIndex >= 4) return;
 
-    const targetDigit = fullCode[currentDigitIndex];
+    const targetLetter = fullCode[currentLetterIndex];
     let spinCount = 0;
-    const maxSpins = 20; // Number of random digits before landing
+    const maxSpins = 20; // Number of random letters before landing
     const baseInterval = 50;
 
     const spinInterval = setInterval(() => {
@@ -51,22 +72,24 @@ export function FinalReveal() {
 
       // Gradually slow down
       if (spinCount < maxSpins) {
-        setSpinningValue(Math.floor(Math.random() * 10));
+        setSpinningValue(ALPHABET[Math.floor(Math.random() * ALPHABET.length)]);
       } else {
-        // Lock in the correct digit
+        // Lock in the correct letter
         clearInterval(spinInterval);
-        setDisplayedDigits(prev => {
-          const newDigits = [...prev];
-          newDigits[currentDigitIndex] = targetDigit;
-          return newDigits;
+        setDisplayedLetters(prev => {
+          const newLetters = [...prev];
+          newLetters[currentLetterIndex] = targetLetter;
+          return newLetters;
         });
 
-        // Move to next digit or complete
+        // Move to next letter or complete
         setTimeout(() => {
-          if (currentDigitIndex < 3) {
-            setCurrentDigitIndex(prev => prev + 1);
+          if (currentLetterIndex < 3) {
+            setCurrentLetterIndex(prev => prev + 1);
           } else {
             setPhase('complete');
+            setShowConfetti(true);
+            playSound('finalVictory');
             setTimeout(() => setShowEmoji(true), 500);
           }
         }, 500);
@@ -74,7 +97,7 @@ export function FinalReveal() {
     }, baseInterval + (spinCount * 10)); // Slow down over time
 
     return () => clearInterval(spinInterval);
-  }, [phase, currentDigitIndex, fullCode]);
+  }, [phase, currentLetterIndex, fullCode]);
 
   return (
     <div
@@ -95,16 +118,16 @@ export function FinalReveal() {
         OPERATION COMPLETE
       </h1>
 
-      {/* Digit boxes */}
+      {/* Letter boxes */}
       <div
         className={`flex gap-4 md:gap-6 transition-opacity duration-500 ${
           phase === 'fade-in' || phase === 'title' ? 'opacity-0' : 'opacity-100'
         }`}
       >
         {[0, 1, 2, 3].map((index) => {
-          const digit = displayedDigits[index];
-          const isCurrentlySpinning = phase === 'spinning' && index === currentDigitIndex;
-          const isLocked = digit !== null;
+          const letter = displayedLetters[index];
+          const isCurrentlySpinning = phase === 'spinning' && index === currentLetterIndex;
+          const isLocked = letter !== null;
 
           return (
             <div
@@ -125,7 +148,7 @@ export function FinalReveal() {
                   textShadow: '0 0 10px #FFD700',
                 } : {}}
               >
-                {isLocked ? digit : isCurrentlySpinning ? spinningValue : '?'}
+                {isLocked ? letter : isCurrentlySpinning ? spinningValue : '?'}
               </span>
             </div>
           );
@@ -162,6 +185,41 @@ export function FinalReveal() {
           background: 'radial-gradient(circle at center, rgba(255, 215, 0, 0.05) 0%, transparent 70%)',
         }}
       />
+
+      {/* Pixel Confetti */}
+      {showConfetti && (
+        <div className="fixed inset-0 pointer-events-none overflow-hidden">
+          {confettiPieces.map((piece) => (
+            <div
+              key={piece.id}
+              className="absolute"
+              style={{
+                left: `${piece.x}%`,
+                top: '-20px',
+                width: `${piece.size}px`,
+                height: `${piece.size}px`,
+                backgroundColor: piece.color,
+                animation: `confettiFall ${piece.duration}s ease-in ${piece.delay}s infinite`,
+                boxShadow: `0 0 ${piece.size / 2}px ${piece.color}`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* CSS animations */}
+      <style>{`
+        @keyframes confettiFall {
+          0% {
+            transform: translateY(0) rotate(0deg);
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(100vh) rotate(720deg);
+            opacity: 0.7;
+          }
+        }
+      `}</style>
     </div>
   );
 }

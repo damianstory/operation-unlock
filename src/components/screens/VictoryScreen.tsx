@@ -6,7 +6,7 @@ export function VictoryScreen() {
   const [phase, setPhase] = useState(0);
 
   const playerName = state.currentPlayer?.toUpperCase() || 'AGENT';
-  const digits = state.currentPlayer ? state[state.currentPlayer].revealedDigits : null;
+  const letters = state.currentPlayer ? state[state.currentPlayer].revealedLetters : null;
   const bothComplete = state.maddy.complete && state.austin.complete;
 
   // Phased reveal animation
@@ -56,18 +56,18 @@ export function VictoryScreen() {
           phase >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
         }`}
       >
-        Write these down - you'll need them!
+        Write this down - you'll need it later!
       </div>
 
-      {/* Phase 3: Digits */}
-      {digits && (
+      {/* Phase 3: Letters */}
+      {letters && (
         <div
           className={`transition-all duration-700 ${
             phase >= 3 ? 'opacity-100 scale-100' : 'opacity-0 scale-75'
           }`}
         >
           <div className="flex gap-4 justify-center">
-            {digits.map((digit, index) => (
+            {letters.map((letter, index) => (
               <div
                 key={index}
                 className="w-16 h-20 md:w-20 md:h-24 border-4 border-gold-primary bg-bg-surface
@@ -79,14 +79,14 @@ export function VictoryScreen() {
                   animation: phase >= 3 ? `pulse 2s ease-in-out infinite ${index * 0.2}s` : 'none',
                 }}
               >
-                {digit}
+                {letter}
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Phase 4: Bonus unlocked message */}
+      {/* Phase 4: Final Boss unlocked message */}
       {bothComplete && (
         <div
           className={`mt-4 font-pixel text-gold-bright text-sm md:text-base text-center transition-all duration-500 ${
@@ -96,7 +96,7 @@ export function VictoryScreen() {
             textShadow: '0 0 10px #FFD700',
           }}
         >
-          BONUS MISSION UNLOCKED!
+          FINAL BOSS UNLOCKED!
         </div>
       )}
 

@@ -13,6 +13,7 @@ const SFX_CONFIG = {
   defeat: { src: '/audio/sfx/defeat.wav', volume: 0.5 },
   countdown: { src: '/audio/sfx/countdown.wav', volume: 0.3 },
   enemyKill: { src: '/audio/sfx/enemy-kill.mp3', volume: 0.6 },
+  finalVictory: { src: '/audio/sfx/final-victory.mp3', volume: 0.7 },
 } as const;
 
 // Background music config

@@ -5,7 +5,8 @@ import { InstructionsScreen } from './components/screens/InstructionsScreen';
 import { Game } from './components/screens/Game';
 import { VictoryScreen } from './components/screens/VictoryScreen';
 import { DefeatScreen } from './components/screens/DefeatScreen';
-import { BonusRound } from './components/screens/BonusRound';
+import { FinalBoss } from './components/screens/FinalBoss';
+import { FinalBossReveal } from './components/screens/FinalBossReveal';
 import { FinalReveal } from './components/screens/FinalReveal';
 import { NavigationControls } from './components/NavigationControls';
 
@@ -25,8 +26,10 @@ function ScreenRouter() {
       return <VictoryScreen />;
     case 'defeat':
       return <DefeatScreen />;
-    case 'bonus':
-      return <BonusRound />;
+    case 'finalBoss':
+      return <FinalBoss />;
+    case 'finalBossReveal':
+      return <FinalBossReveal />;
     case 'final':
       return <FinalReveal />;
     default:

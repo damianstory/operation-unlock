@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useGame } from '../../context/GameContext';
 import { generateQuestions, BirdQuestion, TOTAL_QUESTIONS } from '../../data/birdQuestions';
+import { CONFIG } from '../../data/gameConfig';
 
 type FeedbackState = 'correct' | 'incorrect' | null;
 
-export function BonusRound() {
-  const { setScreen, returnToMenu } = useGame();
+export function FinalBoss() {
+  const { completeFinalBoss, returnToMenu } = useGame();
   const [questions, setQuestions] = useState<BirdQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -73,8 +74,8 @@ export function BonusRound() {
 
       setTimeout(() => {
         if (currentIndex >= TOTAL_QUESTIONS - 1) {
-          // All questions answered correctly - go to final reveal
-          setScreen('final');
+          // All questions answered correctly - reveal final boss letters
+          completeFinalBoss([...CONFIG.code.finalBoss]);
         } else {
           // Next question
           setCurrentIndex(prev => prev + 1);
@@ -97,7 +98,7 @@ export function BonusRound() {
     return (
       <div className="min-h-screen bg-bg-primary flex items-center justify-center">
         <div className="font-terminal text-white-cream text-2xl animate-pulse">
-          LOADING BONUS MISSION...
+          LOADING FINAL BOSS...
         </div>
       </div>
     );
@@ -111,7 +112,7 @@ export function BonusRound() {
     >
       {/* Header */}
       <div className="text-center mb-8">
-        <h1 className="font-pixel text-gold-primary text-xl mb-2">BONUS MISSION</h1>
+        <h1 className="font-pixel text-gold-primary text-xl mb-2">FINAL BOSS</h1>
         <div className="font-terminal text-white-dim text-lg">
           BIRD CALL IDENTIFICATION
         </div>

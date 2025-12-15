@@ -6,9 +6,10 @@ const STORAGE_KEY = 'operation-unlock-state';
 const initialState: GameState = {
   currentScreen: 'menu',
   currentPlayer: null,
-  maddy: { complete: false, revealedDigits: null },
-  austin: { complete: false, revealedDigits: null },
-  bonusComplete: false,
+  maddy: { complete: false, revealedLetters: null },
+  austin: { complete: false, revealedLetters: null },
+  finalBossComplete: false,
+  finalBossRevealedLetters: null,
 };
 
 interface GameContextType {
@@ -18,9 +19,9 @@ interface GameContextType {
   startGame: (player: PlayerId) => void;
   returnToMenu: () => void;
   resetGame: () => void;
-  completeGame: (player: PlayerId, digits: number[]) => void;
+  completeGame: (player: PlayerId, letters: string[]) => void;
   failGame: () => void;
-  completeBonusRound: () => void;
+  completeFinalBoss: (letters: string[]) => void;
 }
 
 const GameContext = createContext<GameContextType | null>(null);
@@ -29,7 +30,13 @@ function loadState(): GameState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      // Migration: if old format (revealedDigits) exists, reset to new format
+      if (parsed.maddy?.revealedDigits !== undefined || parsed.bonusComplete !== undefined) {
+        console.log('Migrating from old game state format');
+        return initialState;
+      }
+      return parsed;
     }
   } catch (e) {
     console.error('Failed to load game state:', e);
@@ -81,12 +88,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState(initialState);
   };
 
-  const completeGame = (player: PlayerId, digits: number[]) => {
+  const completeGame = (player: PlayerId, letters: string[]) => {
     setState(prev => ({
       ...prev,
       [player]: {
         complete: true,
-        revealedDigits: digits,
+        revealedLetters: letters,
       },
       currentScreen: 'victory',
     }));
@@ -99,11 +106,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  const completeBonusRound = () => {
+  const completeFinalBoss = (letters: string[]) => {
     setState(prev => ({
       ...prev,
-      bonusComplete: true,
-      currentScreen: 'final',
+      finalBossComplete: true,
+      finalBossRevealedLetters: letters,
+      currentScreen: 'finalBossReveal',
     }));
   };
 
@@ -117,7 +125,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       resetGame,
       completeGame,
       failGame,
-      completeBonusRound,
+      completeFinalBoss,
     }}>
       {children}
     </GameContext.Provider>

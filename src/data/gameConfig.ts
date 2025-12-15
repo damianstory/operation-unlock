@@ -1,9 +1,10 @@
 export const CONFIG = {
-  // Code configuration (UPDATE THESE WITH REAL CODE)
+  // Code configuration - Letters spelling B-O-L-T
   code: {
-    full: [1, 1, 1, 1],      // Complete 4-digit code
-    maddy: [1, 1],            // First two digits
-    austin: [1, 1],           // Last two digits
+    full: ['B', 'O', 'L', 'T'],   // Complete 4-letter code in correct order
+    maddy: ['B'],                  // Maddy reveals B
+    austin: ['L'],                 // Austin reveals L
+    finalBoss: ['O', 'T'],         // Final Boss reveals O and T (scrambled - not in order!)
   },
 
   // Player settings

@@ -7,7 +7,8 @@ export type GameScreen =
   | 'game'
   | 'victory'
   | 'defeat'
-  | 'bonus'
+  | 'finalBoss'
+  | 'finalBossReveal'
   | 'final';
 
 export type Direction = 'up' | 'down' | 'left' | 'right' | 'none';
@@ -26,7 +27,7 @@ export interface Enemy {
 
 export interface PlayerState {
   complete: boolean;
-  revealedDigits: number[] | null;
+  revealedLetters: string[] | null;
 }
 
 export interface GameState {
@@ -34,5 +35,6 @@ export interface GameState {
   currentPlayer: PlayerId | null;
   maddy: PlayerState;
   austin: PlayerState;
-  bonusComplete: boolean;
+  finalBossComplete: boolean;
+  finalBossRevealedLetters: string[] | null;
 }
