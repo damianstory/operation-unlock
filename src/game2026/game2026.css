@@ -2513,3 +2513,16 @@ html.ou26c-lock body {
   padding: 10px 24px;
   font-size: 24px;
 }
+
+
+.ou26-btn.is-waiting {
+  background: rgba(14, 10, 26, 0.72);
+  border: 3px dashed rgba(255, 210, 74, 0.55);
+  color: var(--gold);
+  cursor: default;
+  opacity: 0.92;
+}
+
+.ou26-btn.is-waiting:hover {
+  transform: none;
+}

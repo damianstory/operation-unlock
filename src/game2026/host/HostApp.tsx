@@ -126,15 +126,6 @@ export default function HostApp() {
         addHype(CONFIG.hype.perCheer);
         return;
       }
-      if (msg.t === 'advance' && viewRef.current === 'lobby') {
-        if (role !== 'crowd') {
-          const u = progressRef.current.unlocked;
-          const nextIdx = u.findIndex((done) => !done);
-          const target: Screen = nextIdx === -1 ? 'birds' : (`game${nextIdx + 1}` as Screen);
-          go(target);
-        }
-        return;
-      }
       if (msg.t === 'advance' && viewRef.current === 'intro') {
         go('lobby');
         return;

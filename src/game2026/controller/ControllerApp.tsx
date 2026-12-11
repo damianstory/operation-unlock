@@ -213,16 +213,16 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
     } else if (inGame && role === state.controller) {
       body = <GamePad state={state} role={role} send={send} />;
     } else if (state.screen === 'intro' || state.screen === 'lobby') {
+      const austinIn = state.roster.some((r) => r.role === 'austin' && r.connected);
+      const maddyIn = state.roster.some((r) => r.role === 'maddy' && r.connected);
+      const otherName = role === 'austin' ? 'Maddy' : 'Austin';
+      const waitMsg =
+        player && !(austinIn && maddyIn)
+          ? `Waiting for ${otherName} to join — the TV will start the mission!`
+          : 'Everyone is ready! Waiting for the TV to start…';
       body = (
         <CheerPad state={state} send={send} title={`YOU ARE IN, ${ROLE_NAME[role]}!`}>
-          {player ? (
-            <button className="ou26c-big is-fire" onClick={() => send({ t: 'advance' })}>
-              START MISSION
-              <small>when everyone is ready</small>
-            </button>
-          ) : (
-            <p className="ou26c-dim">Waiting for Austin &amp; Maddy to start…</p>
-          )}
+          <p className="ou26c-dim">{waitMsg}</p>
         </CheerPad>
       );
     } else if (state.screen === 'reveal') {

@@ -33,7 +33,12 @@ export function Lobby({ session, unlocked, onStart, onReset }: Props) {
 
   const here = (role: PlayerRole) => session.roster.some((r) => r.role === role && r.connected);
   const crowd = session.roster.filter((r) => r.role === 'crowd' && r.connected).length;
-  const anyPlayer = here('austin') || here('maddy');
+  const austinIn = here('austin');
+  const maddyIn = here('maddy');
+  const bothPlayers = austinIn && maddyIn;
+  const anyPlayer = austinIn || maddyIn;
+  const missingName = austinIn ? 'MADDY' : 'AUSTIN';
+  const soloName = austinIn ? 'Austin' : 'Maddy';
   const hasProgress = unlocked.some(Boolean);
   const nextIdx = unlocked.findIndex((done) => !done);
   const resumeLabel = nextIdx === -1 ? 'RESUME BIRD CALL' : `RESUME ROUND ${nextIdx + 1}`;
@@ -86,15 +91,28 @@ export function Lobby({ session, unlocked, onStart, onReset }: Props) {
           </div>
 
           <div className="ou26-start">
-            {anyPlayer && (
+            {bothPlayers ? (
               <button className="ou26-btn is-gold" onClick={onStart}>
                 {hasProgress ? resumeLabel : 'START MISSION'}
+                <small>Austin &amp; Maddy both ready!</small>
+              </button>
+            ) : anyPlayer ? (
+              <>
+                <button className="ou26-btn is-waiting" disabled>
+                  WAITING FOR {missingName}…
+                  <small>scan the QR code so both phones are in</small>
+                </button>
+                <button className="ou26-btn is-ghost is-slim" onClick={onStart}>
+                  {hasProgress ? `${resumeLabel} (1 PHONE)` : 'START WITH 1 PHONE'}
+                  <small>{soloName}&apos;s phone will play all rounds</small>
+                </button>
+              </>
+            ) : (
+              <button className="ou26-btn is-gold" onClick={onStart}>
+                {hasProgress ? resumeLabel : 'START ON LAPTOP ONLY'}
+                <small>{hasProgress ? 'keep unlocked tumblers' : 'keyboard / mouse'}</small>
               </button>
             )}
-            <button className={`ou26-btn${anyPlayer ? ' is-ghost' : ' is-gold'}`} onClick={onStart}>
-              {hasProgress ? resumeLabel : 'START ON LAPTOP ONLY'}
-              <small>{hasProgress ? 'keep unlocked tumblers' : 'keyboard / mouse'}</small>
-            </button>
             {hasProgress && (
               <button className="ou26-btn is-ghost is-slim" onClick={onReset}>
                 ↺ START OVER FROM ROUND 1
