@@ -91,12 +91,12 @@ export const GAMES: Record<GameSlot, GameInfo> = {
     howTo: [
       'Slide to move the shaker. HOLD the button to fire protein scoops.',
       'Grease drops and molten cheese cost a heart. Dumbbells give cover.',
-      'Dodge hair conditioner bottles — if they hit you, wiggle to wipe the screen!',
+      'Dodge buzzing hair clippers — if they hit you, wiggle fast to brush the hair off!',
       'Catch glowing lightning bolts for triple-scoop rapid fire.',
     ],
     legend: [
       { art: 'protein/enemy-burger', label: 'Armored (2 HP)', tone: 'bad' },
-      { art: 'protein/hazard-conditioner', label: 'Conditioner Spill!', tone: 'bad' },
+      { art: 'protein/hazard-buzzer', label: 'Hair Buzzer!', tone: 'bad' },
       { art: 'protein/boss-pizza', label: 'Mega Pizza Boss', tone: 'bad' },
       { art: 'protein/powerup-bolt', label: 'Triple Scoop', tone: 'bonus' },
     ],

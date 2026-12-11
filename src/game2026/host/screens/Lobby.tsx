@@ -42,14 +42,14 @@ export function Lobby({ session, unlocked, homeworkDone, onStart, onReset }: Pro
   const soloName = austinIn ? 'Austin' : 'Maddy';
   const hasProgress = unlocked.some(Boolean) || Boolean(homeworkDone);
   const nextIdx = unlocked.findIndex((done) => !done);
-  const resumeLabel = nextIdx === -1 ? (homeworkDone ? 'RESUME BIRD CALL' : 'RESUME HOMEWORK BOSS') : `RESUME ROUND ${nextIdx + 1}`;
+  const resumeLabel = nextIdx === -1 ? (homeworkDone ? 'RESUME FINAL LOCK' : 'RESUME NEXT MISSION') : `RESUME ROUND ${nextIdx + 1}`;
 
   return (
     <div className="ou26-screen ou26-lobby" style={{ backgroundImage: `url(${artUrl('hub/lobby-bg')})` }}>
       <header className="ou26-lobby-head">
         <div className="ou26-kicker">CHRISTMAS 2026 · TOP SECRET</div>
         <h1 className="ou26-title">OPERATION UNLOCK</h1>
-        <div className="ou26-sub">Austin &amp; Maddy: win 4 missions, beat Professor Crunch, then crack the Bird Call. 2 tries per round!</div>
+        <div className="ou26-sub">Austin &amp; Maddy: win four missions, then face the mystery final lock. 2 tries per round!</div>
       </header>
 
       <div className="ou26-lobby-body">

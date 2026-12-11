@@ -266,21 +266,21 @@ describe('fails are real, retries get kinder', () => {
     expect(wiggle.mascara).toBeLessThan(still.mascara - 0.3);
   });
 
-  it('PROTEIN INVADERS: conditioner spill smudges the screen without losing a life, and wiggling wipes it faster', () => {
+  it('PROTEIN INVADERS: hair buzzer covers the screen in hair without losing a life, and wiggling brushes it off faster', () => {
     const still = new Protein(1, 2);
     const wiggle = new Protein(1, 2);
     for (const g of [still, wiggle]) {
       g.x = 960;
-      g.bombs = [{ x: 960, y: 920, vx: 0, vy: 295, icon: '🧴', r: 24, hp: 0, goo: true }];
+      g.bombs = [{ x: 960, y: 920, vx: 0, vy: 295, icon: '💈', r: 24, hp: 0, goo: true }];
       g.tick(DT, idle());
       expect(g.lives).toBe(CONFIG.protein.lives);
-      expect(g.conditioner).toBeGreaterThan(0.95);
+      expect(g.hairSplat).toBeGreaterThan(0.95);
     }
     for (let i = 0; i < 60; i++) {
       still.tick(DT, idle());
       wiggle.tick(DT, { ...idle(), axis: i % 10 < 5 ? 1 : -1 });
     }
-    expect(wiggle.conditioner).toBeLessThan(still.conditioner - 0.3);
+    expect(wiggle.hairSplat).toBeLessThan(still.hairSplat - 0.3);
   });
 
   it('PROTEIN INVADERS: waves progress 1 -> 2 -> 3 -> 4 (Mega Pizza boss)', () => {
@@ -357,6 +357,20 @@ describe('fails are real, retries get kinder', () => {
       expect(q.answer).toBeGreaterThanOrEqual(0);
       expect(q.answer).toBeLessThan(q.options.length);
     }
+  });
+
+  it('HOMEWORK HAVOC: retries generate completely different math questions while keeping Damian, Aubrey, and homework T/F', () => {
+    const deck1 = makeHomeworkDeck(42);
+    const seen = new Set(deck1.filter((q) => q.kind === 'math').map((q) => q.prompt));
+    const deck2 = makeHomeworkDeck(99, seen);
+    const math2 = deck2.filter((q) => q.kind === 'math').map((q) => q.prompt);
+    expect(math2.length).toBe(5);
+    for (const prompt of math2) {
+      expect(seen.has(prompt)).toBe(false);
+    }
+    expect(deck2.some((q) => q.prompt.includes('Damian is the strongest'))).toBe(true);
+    expect(deck2.some((q) => q.mode === 'text' && isTextAnswerCorrect(q, 'Aubrey'))).toBe(true);
+    expect(deck2.some((q) => q.prompt.includes('extra homework'))).toBe(true);
   });
 });
 

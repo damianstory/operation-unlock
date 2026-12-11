@@ -2056,6 +2056,20 @@ html.ou26c-lock body {
   color: var(--gold);
 }
 
+.ou26-rail-mystery {
+  font-family: 'Lilita One', 'Arial Black', sans-serif;
+  font-size: 36px;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 0 14px rgba(255, 210, 74, 0.75);
+}
+
+.ou26-rail-step.is-mystery .ou26-rail-node {
+  border-style: dashed;
+  border-color: rgba(255, 210, 74, 0.7);
+  background: rgba(255, 210, 74, 0.12);
+}
+
 /* Sleeker Taste-Vault translucent stage HUD panels */
 .ou26-hud {
   top: 56px;

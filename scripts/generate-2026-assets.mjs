@@ -619,18 +619,18 @@ const ASSETS = [
       `${STYLE_LOCK} ${SPRITE_RULES} Straight-on horizontal side view of one unmistakable classic realistic gym hex dumbbell: two big chunky matte-charcoal-black hexagonal rubber weight heads on the left and right ends connected by a clean gleaming silver knurled steel grip bar in the middle. Simple iconic recognizable gym dumbbell silhouette with crisp dark-ink cel shading and bright highlights, no extra gears, no glowing tech, no text or numbers.`,
   },
   {
-    id: 'protein/hazard-conditioner',
+    id: 'protein/hazard-buzzer',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 164,
-    refs: ['style-bible'],
+    outW: 180,
+    refs: ['style-bible', 'refs/hair-buzzer-ref'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} A cheeky cartoon turquoise-teal and white squeeze hair conditioner bottle tilted downward with a thick glossy ribbon of creamy white hair conditioner squirting out of its flip-top cap, mischievous cartoon eyes on the bottle body, playful arcade hazard, no text or brand words.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Render the EXACT sleek cordless matte-and-glossy-black electric hair clipper / buzzer with snap-on comb guard teeth, gleaming silver trimmer blade, power button, and tiny white spade icon from the second reference image in our bold Nintendo / WarioWare cel-shaded 2D arcade style! Tilt it playfully at a slight dynamic angle with crisp comic electric yellow-and-cyan buzzing vibration lines radiating off the top trimmer comb so it clearly reads as a buzzing hair clipper falling down as a hilarious arcade hazard. Clean bold ink outlines, zero text.`,
   },
   {
-    id: 'protein/splat-conditioner',
+    id: 'protein/splat-hair',
     tier: 2,
     background: 'transparent',
     aspect: '16:9',
@@ -638,7 +638,7 @@ const ASSETS = [
     outW: 1600,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} A 16:9 transparent RGBA foreground screen-splatter overlay (like Mario Kart screen goo!). Paint ONLY thick, glossy, creamy pearlescent-white and soft-aqua-tinted hair conditioner blobs, slippery oozing drips, and shiny soapy suds splattered heavily across the central 65% of the frame so it looks like hair conditioner spilled right onto the TV glass. Leave the outer corners and gaps between splats completely transparent. Crisp clean cel-shaded outlines, no bottles, no faces, no text.`,
+      `${STYLE_LOCK} A 16:9 transparent RGBA foreground screen-obstruction overlay (like Mario Kart screen splatter!). Paint ONLY comical clumps, fluffy tufts, wavy snipped locks, and scattered short brown hair clippings (like an accidental buzz cut!) stuck heavily across the central 65% of the glass screen so it partially blocks the player's view. Leave the outer edges and gaps between hair tufts completely transparent. Crisp bold cel-shaded outlines, rich warm chestnut-brown hair with bright highlights, no faces, no heads, no clippers, no text.`,
   },
   {
     id: 'protein/enemy-donut',

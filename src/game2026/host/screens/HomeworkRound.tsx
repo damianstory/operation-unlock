@@ -29,17 +29,29 @@ type Phase = 'brief' | 'battle' | 'lost' | 'wipeout' | 'done';
 const H = CONFIG.homework;
 const MAX_TRIES = CONFIG.team.maxTriesPerRound;
 const LETTERS = ['A', 'B', 'C', 'D'];
+/** Remembers math prompts already shown this session so every retry gets brand-new math! */
+const seenMathPrompts = new Set<string>();
+
+function nextFreshDeck(): HomeworkQuestion[] {
+  if (seenMathPrompts.size > 160) seenMathPrompts.clear();
+  const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+  const deck = makeHomeworkDeck(seed, seenMathPrompts);
+  for (const q of deck) {
+    if (q.kind === 'math') seenMathPrompts.add(q.prompt);
+  }
+  return deck;
+}
 
 /**
- * Round 5 / 6 — HOMEWORK HAVOC vs. PROFESSOR CRUNCH (Shared Team Boss!).
- * Austin & Maddy team up against the Homework Monster: 12×12 math, spelling
- * Meredith & Damian's daughter ("Aubrey"), and hilarious family True/False.
+ * Surprise Shared Boss Round — HOMEWORK HAVOC vs. PROFESSOR CRUNCH.
+ * Austin & Maddy team up against the Homework Monster: 12×12 math (fresh every try!),
+ * spelling Meredith & Damian's daughter ("Aubrey"), and hilarious family True/False.
  * Uses the same 2-try team wipeout rule as Rounds 1–4.
  */
 export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
   const [phase, setPhase] = useState<Phase>('brief');
   const [attempt, setAttempt] = useState(1);
-  const [questions, setQuestions] = useState<HomeworkQuestion[]>(() => makeHomeworkDeck());
+  const [questions, setQuestions] = useState<HomeworkQuestion[]>(() => nextFreshDeck());
   const [index, setIndex] = useState(0);
   const [eliminated, setEliminated] = useState<number[]>([]);
   const [locked, setLocked] = useState(false);
@@ -111,7 +123,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
     clearTimer();
     const nextAttempt = state.current.attempt + 1;
     setAttempt(nextAttempt);
-    setQuestions(makeHomeworkDeck());
+    setQuestions(nextFreshDeck());
     setIndex(0);
     setEliminated([]);
     setLocked(false);
@@ -315,7 +327,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
     <div className="ou26-screen ou26-finale ou26-homework" style={{ backgroundImage: `url(${artUrl('homework/bg')})` }}>
       <ConfettiCanvas ref={confetti} />
       <header className="ou26-finale-head">
-        <div className="ou26-kicker">ROUND 5 OF 6 · SHARED TEAM BOSS BATTLE</div>
+        <div className="ou26-kicker">SURPRISE BOSS AMBUSH · SHARED TEAM BATTLE</div>
         <h1 className="ou26-title is-small">HOMEWORK HAVOC</h1>
         <div className="ou26-sub">
           Austin &amp; Maddy vs. {H.bossName} ·{' '}
@@ -466,11 +478,11 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
       {phase === 'done' && (
         <button className="ou26-clearcard is-inline is-call" onClick={next}>
           <MissionRail current="birds" unlocked={unlocked} homeworkDone />
-          <div className="ou26-kicker">ROUND 5 CLEAR · TEAM VICTORY</div>
+          <div className="ou26-kicker">AMBUSH CLEARED · TEAM VICTORY</div>
           <h2>{H.bossName} DEFEATED!</h2>
           <div className="ou26-clear-tile">🏆</div>
-          <p>No more homework on Christmas! Only ONE final lock remains…</p>
-          <div className="ou26-skip">Space, click, or phone to summon the bird specialist</div>
+          <p>No more homework on Christmas! Now onto the mystery final lock…</p>
+          <div className="ou26-skip">Space, click, or phone to continue</div>
         </button>
       )}
 

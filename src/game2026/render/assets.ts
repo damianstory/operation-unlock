@@ -93,8 +93,8 @@ export const GAME_ART = {
     'protein/powerup-bolt',
     'protein/bomb-grease',
     'protein/bomb-cheese',
-    'protein/hazard-conditioner',
-    'protein/splat-conditioner',
+    'protein/hazard-buzzer',
+    'protein/splat-hair',
   ],
   guinea: [
     'guinea/bg-far',

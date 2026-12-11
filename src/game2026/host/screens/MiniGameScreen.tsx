@@ -328,7 +328,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
       <canvas ref={canvasRef} className="ou26-canvas" width={BOARD.width} height={BOARD.height} />
 
       <aside className="ou26-hud is-left">
-        <div className="ou26-hud-stage">ROUND {info.slot} / 6</div>
+        <div className="ou26-hud-stage">ROUND {info.slot} / 5</div>
         <div className={`ou26-try-pill${(view?.attempt ?? 1) >= MAX_TRIES ? ' is-final' : ''}`}>
           {(view?.attempt ?? 1) >= MAX_TRIES ? `FINAL TRY · ${MAX_TRIES} / ${MAX_TRIES}` : `TRY ${view?.attempt ?? 1} / ${MAX_TRIES}`}
         </div>
@@ -452,11 +452,11 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
 
       {phase === 'won' && (
         <div className="ou26-clearcard">
-          <MissionRail current={(info.slot === 4 ? 'homework' : `game${info.slot + 1}`) as Screen} unlocked={unlocked} />
+          <MissionRail current={(info.slot === 4 ? 'birds' : `game${info.slot + 1}`) as Screen} unlocked={unlocked} />
           <div className="ou26-kicker">ROUND {info.slot} CLEAR</div>
           <h2>TUMBLER {info.slot} CRACKED!</h2>
           <div className="ou26-clear-tile">{CONFIG.revealCharactersEarly ? CONFIG.code[info.slot - 1] : '🔓'}</div>
-          <p>{info.slot === 4 ? 'All four tumblers are open! Watch out — a boss is blocking the way…' : `Next up: ${NAME[other]}!`}</p>
+          <p>{info.slot === 4 ? 'All four tumblers are open! Next up: the mystery final lock…' : `Next up: ${NAME[other]}!`}</p>
           <div className="ou26-skip">Space, click or phone to continue</div>
         </div>
       )}

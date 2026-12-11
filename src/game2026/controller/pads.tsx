@@ -84,7 +84,7 @@ function Track({ value, onChange, className, children }: { value: number; onChan
 const ROLE_INFO: { role: Role; name: string; art: string; line: string }[] = [
   { role: 'austin', name: 'AUSTIN', art: 'hub/austin-portrait', line: 'Basketball · Protein' },
   { role: 'maddy', name: 'MADDY', art: 'hub/maddy-portrait', line: 'Boba tea · Guinea pigs' },
-  { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer, confetti, extra lives, bird calls' },
+  { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer, confetti, extra lives & mystery finale' },
 ];
 
 export function RolePicker({ state, clientId, error, onPick }: { state: PublicState | null; clientId: string; error: string | null; onPick(role: Role): void }) {

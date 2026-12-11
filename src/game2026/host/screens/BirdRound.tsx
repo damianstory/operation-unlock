@@ -287,14 +287,14 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
       <SnowCanvas />
       <ConfettiCanvas ref={confetti} />
       <header className="ou26-finale-head">
-        <div className="ou26-kicker">ROUND 6 OF 6 · THE LAST LOCK</div>
+        <div className="ou26-kicker">THE FINAL LOCK · SECRET SPECIALIST</div>
         <h1 className="ou26-title is-small">OPERATION BIRD CALL</h1>
         <div className="ou26-sub">Calling in a specialist: {B.agent}</div>
       </header>
 
       {phase === 'call' && (
         <button className="ou26-clearcard is-inline is-call" onClick={next}>
-          <MissionRail current="birds" unlocked={unlocked} homeworkDone />
+          <MissionRail current="birds" unlocked={unlocked} homeworkDone revealFinal />
           <div className="ou26-bird-flock" aria-hidden>
             {['winter-wren', 'veery', 'olive-sided-flycatcher', 'ovenbird', 'american-bittern'].map((slug, i) => (
               <img key={slug} src={artUrl(`birds/${slug}`)} alt="" style={{ animationDelay: `${i * 0.12}s` }} />
