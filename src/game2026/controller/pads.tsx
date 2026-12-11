@@ -238,30 +238,80 @@ export function CheerPad({ state, send, title, children }: { state: PublicState;
 
 export function QuizPad({ state, role, send }: { state: PublicState; role: Role; send: Send }) {
   const quiz = state.quiz;
+  const [text, setText] = useState('');
+  const prevIndex = useRef(quiz?.index ?? -1);
+  useEffect(() => {
+    if (quiz && quiz.index !== prevIndex.current) {
+      prevIndex.current = quiz.index;
+      setText('');
+    }
+  }, [quiz]);
+
   if (!quiz) return null;
+  const isHomework = quiz.kind === 'homework';
+  const heartsLeft = Math.max(0, quiz.maxStrikes - quiz.strikes);
+
   return (
     <div className="ou26c-pad ou26c-quiz">
       <div className="ou26c-hint">
-        🐦 BIRD CALL {quiz.index + 1} OF {quiz.total} · {'❌'.repeat(quiz.strikes)}
-        {'⚪'.repeat(Math.max(0, quiz.maxStrikes - quiz.strikes))}
+        {isHomework ? (
+          <>
+            👹 CHALLENGE {quiz.index + 1} OF {quiz.total} · {'❤️'.repeat(heartsLeft)}
+            {'🖤'.repeat(quiz.strikes)}
+          </>
+        ) : (
+          <>
+            🐦 BIRD CALL {quiz.index + 1} OF {quiz.total} · {'❌'.repeat(quiz.strikes)}
+            {'⚪'.repeat(heartsLeft)}
+          </>
+        )}
       </div>
       <div className="ou26c-prompt">{quiz.prompt}</div>
-      <div className="ou26c-answers">
-        {quiz.options.map((option, i) => (
-          <button
-            key={`${quiz.index}-${i}`}
-            className="ou26c-answer"
-            disabled={quiz.locked || quiz.eliminated.includes(i)}
-            onClick={() => {
-              buzz();
-              send({ t: 'quizAnswer', q: quiz.index, choice: i });
-            }}
-          >
-            <b>{'ABCD'[i]}</b>
-            {option}
+
+      {quiz.mode === 'text' ? (
+        <form
+          className="ou26c-textform"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!text.trim() || quiz.locked) return;
+            buzz();
+            send({ t: 'quizText', q: quiz.index, text: text.trim() });
+            setText('');
+          }}
+        >
+          <input
+            type="text"
+            value={text}
+            onChange={(e) => setText(e.target.value.slice(0, 32))}
+            placeholder={quiz.placeholder ?? 'Type your answer…'}
+            disabled={quiz.locked}
+            autoComplete="off"
+            autoCorrect="off"
+            enterKeyHint="send"
+          />
+          <button className="ou26c-big is-fire" type="submit" disabled={quiz.locked || !text.trim()}>
+            SUBMIT ANSWER!
           </button>
-        ))}
-      </div>
+        </form>
+      ) : (
+        <div className="ou26c-answers">
+          {quiz.options.map((option, i) => (
+            <button
+              key={`${quiz.index}-${i}`}
+              className="ou26c-answer"
+              disabled={quiz.locked || quiz.eliminated.includes(i)}
+              onClick={() => {
+                buzz();
+                send({ t: 'quizAnswer', q: quiz.index, choice: i });
+              }}
+            >
+              <b>{quiz.options.length === 2 ? (i === 0 ? 'T' : 'F') : 'ABCD'[i]}</b>
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
+
       {quiz.locked ? (
         <div className="ou26c-correct">
           ✅ CORRECT!
@@ -272,9 +322,11 @@ export function QuizPad({ state, role, send }: { state: PublicState; role: Role;
           )}
         </div>
       ) : (
-        <button className="ou26c-small" onClick={() => send({ t: 'action', down: true })}>
-          🔊 PLAY THE CALL AGAIN
-        </button>
+        !isHomework && (
+          <button className="ou26c-small" onClick={() => send({ t: 'action', down: true })}>
+            🔊 PLAY THE CALL AGAIN
+          </button>
+        )
       )}
     </div>
   );

@@ -1,17 +1,17 @@
 /**
  * ROUND 4 — WHEEK-LYMPICS (Maddy).
- * The guinea pig runs a gymnastics course with three levels: floor, beam, high bar.
- * Two buttons: UP and DOWN. Dodge the gym gear, grab carrots for the judges,
- * and reach the finish with a score of 9.0 or more.
+ * The guinea pig sprints a fast-paced gymnastics course with three levels: floor, beam, high bar.
+ * Two buttons: UP and DOWN. Keep moving — dodge Cody the golden retriever sprinting toward you,
+ * hurdles, and guinea pig poops while grabbing carrots for a 9.0 judges' score!
  */
 import { BOARD, CONFIG } from '../config';
 import { drawParallaxX, drawSprite } from '../render/assets';
 import { FIELD, MiniGame, clamp, type MiniHud, type MiniInput } from './MiniGame';
 
 const THING_ART: Record<Kind, string> = {
-  ball: 'guinea/obs-ball',
+  cody: 'guinea/obs-cody-1',
   hurdle: 'guinea/obs-hurdle',
-  bag: 'guinea/obs-bag',
+  poop: 'guinea/obs-poop',
   carrot: 'guinea/treat-carrot',
   star: 'guinea/treat-star',
   gold: 'guinea/treat-medal',
@@ -21,19 +21,26 @@ const C = CONFIG.guinea;
 /** Feet height of each level: 0 floor, 1 beam, 2 high bar. */
 const TIER_Y = [860, 630, 400];
 const PLAYER_X = 640;
-const BEAT = 440;
+/** Tight Chrome-Dino-style beat spacing so you have to dodge constantly. */
+const BEAT = 380;
+/** Extra leftward sprint speed for Cody the golden retriever once he enters the screen. */
+const CODY_RUN = 230;
+/** Horizontal lead distance from PLAYER_X where Cody starts charging into view. */
+const CODY_TRIGGER_DX = 1320;
 
-type Kind = 'ball' | 'hurdle' | 'bag' | 'carrot' | 'star' | 'gold';
+type Kind = 'cody' | 'hurdle' | 'poop' | 'carrot' | 'star' | 'gold';
 
 interface Thing {
-  /** Distance along the course. */
+  /** Current distance along the course (Cody actively decreases this as he sprints left!). */
   at: number;
+  /** Intended beat distance where this thing meets PLAYER_X. */
+  beatAt: number;
   tier: number;
   kind: Kind;
   done: boolean;
 }
 
-const ICON: Record<Kind, string> = { ball: '🏐', hurdle: '🚧', bag: '🎒', carrot: '🥕', star: '⭐', gold: '🥇' };
+const ICON: Record<Kind, string> = { cody: '🐕', hurdle: '🚧', poop: '💩', carrot: '🥕', star: '⭐', gold: '🥇' };
 const POINTS: Partial<Record<Kind, number>> = { carrot: 1, star: 2, gold: 3 };
 
 export class Guinea extends MiniGame {
@@ -58,30 +65,69 @@ export class Guinea extends MiniGame {
     this.target = Math.round(possible * (this.easy ? C.targetShare - 0.12 : C.targetShare));
   }
 
-  /** The whole course is laid out up front (same seed = same course). */
+  /**
+   * The whole course is laid out up front (same seed = same course).
+   * Enforces Chrome-Dino-style frequent switching so you can never coast in one lane!
+   */
   private buildCourse(): void {
     let safe = 0;
-    for (let at = 1500; at < this.length - 900; at += BEAT) {
-      const f = at / this.length;
-      const blocks = f < 0.22 ? 1 : this.rng() < (f < 0.62 ? 0.62 : 0.85) ? 2 : 1;
-      // The safe level never moves more than one step between beats: one tap is always enough.
-      const options = [safe - 1, safe, safe + 1].filter((t) => t >= 0 && t <= 2);
-      safe = options[Math.floor(this.rng() * options.length)];
-      const others = [0, 1, 2].filter((t) => t !== safe);
-      const blocked = blocks === 2 ? others : [others[Math.floor(this.rng() * 2)]];
-      for (const tier of blocked) this.things.push({ at, tier, kind: tier === 0 ? (this.rng() < 0.5 ? 'ball' : 'hurdle') : tier === 1 ? 'hurdle' : 'bag', done: false });
+    let sameSafe = 0;
+    const clearStreak = [0, 0, 0];
 
-      // Carrots: sometimes on the safe level, sometimes on a free level you must choose to visit.
+    for (let beatAt = 1350; beatAt < this.length - 850; beatAt += BEAT) {
+      const f = beatAt / this.length;
+      const neighbors = [safe - 1, safe, safe + 1].filter((t) => t >= 0 && t <= 2);
+      const switched = neighbors.filter((t) => t !== safe);
+      // Force frequent lane switches (never allow the safe lane to stay put twice in a row).
+      const mustSwitch = sameSafe >= 1 || this.rng() < 0.78;
+      const pool = mustSwitch && switched.length > 0 ? switched : neighbors;
+      const nextSafe = pool[Math.floor(this.rng() * pool.length)];
+      sameSafe = nextSafe === safe ? sameSafe + 1 : 0;
+      safe = nextSafe;
+
+      const others = [0, 1, 2].filter((t) => t !== safe);
+      const twoBlocks = f >= 0.08 && this.rng() < (f < 0.5 ? 0.74 : 0.88);
+      let blocked: number[];
+      if (twoBlocks) {
+        blocked = others;
+      } else {
+        // Block whichever other lane has stayed clear longest so no lane stays open for long.
+        const sorted = [...others].sort((a, b) => clearStreak[b] - clearStreak[a]);
+        blocked = [sorted[0]];
+      }
+      for (let t = 0; t < 3; t++) clearStreak[t] = blocked.includes(t) ? 0 : clearStreak[t] + 1;
+
+      const localV = C.speed[0] + (C.speed[1] - C.speed[0]) * f;
+      const codyLead = CODY_TRIGGER_DX * (CODY_RUN / (localV + CODY_RUN));
+
+      for (const tier of blocked) {
+        let kind: Kind;
+        if (tier === 0) {
+          const r = this.rng();
+          kind = r < 0.62 ? 'cody' : r < 0.85 ? 'hurdle' : 'poop';
+        } else if (tier === 1) {
+          const r = this.rng();
+          kind = r < 0.24 ? 'cody' : r < 0.62 ? 'hurdle' : 'poop';
+        } else {
+          kind = this.rng() < 0.68 ? 'poop' : 'hurdle';
+        }
+        const at = kind === 'cody' ? beatAt + codyLead : beatAt;
+        this.things.push({ at, beatAt, tier, kind, done: false });
+      }
+
+      // Carrots, stars, and medals on open lanes reward active dodging.
       const free = [0, 1, 2].filter((t) => !blocked.includes(t));
-      if (this.rng() < 0.72) {
+      if (this.rng() < 0.76) {
         const tier = free[Math.floor(this.rng() * free.length)];
         const high = tier === 2;
-        const kind: Kind = f > 0.7 && this.rng() < 0.2 ? 'gold' : high && this.rng() < 0.6 ? 'star' : 'carrot';
-        this.things.push({ at: at - 130, tier, kind, done: false });
-        if (this.rng() < 0.6) this.things.push({ at: at + 130, tier, kind: high ? 'star' : 'carrot', done: false });
+        const kind: Kind = f > 0.68 && this.rng() < 0.22 ? 'gold' : high && this.rng() < 0.6 ? 'star' : 'carrot';
+        this.things.push({ at: beatAt - 110, beatAt: beatAt - 110, tier, kind, done: false });
+        if (this.rng() < 0.56) {
+          this.things.push({ at: beatAt + 110, beatAt: beatAt + 110, tier, kind: high ? 'star' : 'carrot', done: false });
+        }
       }
     }
-    this.things.sort((a, b) => a.at - b.at);
+    this.things.sort((a, b) => a.beatAt - b.beatAt);
   }
 
   /** Judges' score: 9.0 exactly at the target. */
@@ -99,18 +145,22 @@ export class Guinea extends MiniGame {
     if (input.pressed2 && this.tier > 0) this.move(-1);
 
     this.distance += this.speed * dt;
-    this.y += (TIER_Y[this.tier] - this.y) * Math.min(1, dt * 16);
-    if (this.flip > 0) this.flip = Math.max(0, this.flip - dt * 3.2);
+    this.y += (TIER_Y[this.tier] - this.y) * Math.min(1, dt * 18);
+    if (this.flip > 0) this.flip = Math.max(0, this.flip - dt * 3.5);
 
     for (const t of this.things) {
       if (t.done) continue;
+      // Cody actively sprints LEFT toward the guinea pig once he enters view!
+      if (t.kind === 'cody' && t.at - this.distance <= CODY_TRIGGER_DX) {
+        t.at -= CODY_RUN * this.pace * dt;
+      }
       const dx = t.at - this.distance;
       if (dx < -90) {
         if (POINTS[t.kind]) this.combo = 0;
         t.done = true;
         continue;
       }
-      if (dx > 70 || t.tier !== this.tier) continue;
+      if (dx > 72 || t.tier !== this.tier) continue;
       const worth = POINTS[t.kind];
       if (worth) {
         t.done = true;
@@ -123,10 +173,11 @@ export class Guinea extends MiniGame {
           this.fx.text(FIELD.cx, 330, 'JUDGES: 9.0! NOW STICK THE LANDING', '#7cf26b', 62, 2);
           this.sound('cheer');
         }
-      } else if (Math.abs(dx) < 62) {
+      } else if (Math.abs(dx) < (t.kind === 'cody' ? 68 : 60)) {
         t.done = true;
         this.combo = 0;
-        this.loseLife(PLAYER_X, TIER_Y[this.tier] - 60, 'CRASH!');
+        const why = t.kind === 'cody' ? 'CODY GOT YOU!' : t.kind === 'poop' ? 'EW! POOP!' : 'CRASH!';
+        this.loseLife(PLAYER_X, TIER_Y[this.tier] - 60, why);
       }
     }
 
@@ -163,7 +214,7 @@ export class Guinea extends MiniGame {
   // ---------------------------------------------------------------- drawing
 
   draw(ctx: CanvasRenderingContext2D): void {
-    // 3-plane distance-driven parallax world (scroll-craft depth math synced to this.distance).
+    // 3-plane distance-driven parallax world synced to this.distance.
     if (!drawParallaxX(ctx, 'guinea/bg-far', this.distance * 0.16, 0, 0, BOARD.width, BOARD.height)) {
       const wall = ctx.createLinearGradient(0, 0, 0, 1080);
       wall.addColorStop(0, '#dbeafe');
@@ -226,28 +277,56 @@ export class Guinea extends MiniGame {
       ctx.fillText(name, FIELD.left + 28, ly + 1);
     });
 
-    // Course treats & gym obstacles.
+    // Course treats, Cody the running golden retriever, hurdles & guinea pig poops.
     for (const t of this.things) {
       const x = PLAYER_X + (t.at - this.distance);
-      if (x < -120 || x > BOARD.width + 120) continue;
+      if (x < -160 || x > BOARD.width + 160) continue;
       if (t.done && POINTS[t.kind]) continue;
       const base = TIER_Y[t.tier];
-      const art = THING_ART[t.kind];
       if (POINTS[t.kind]) {
-        const y = base - 64 + Math.sin(this.time * 6 + t.at) * 8;
+        const y = base - 64 + Math.sin(this.time * 6 + t.beatAt) * 8;
         const glow = ctx.createRadialGradient(x, y, 6, x, y, 54);
         glow.addColorStop(0, t.kind === 'carrot' ? 'rgba(251, 146, 60, 0.5)' : 'rgba(255, 210, 74, 0.65)');
         glow.addColorStop(1, 'rgba(255, 210, 74, 0)');
         ctx.fillStyle = glow;
         ctx.fillRect(x - 56, y - 56, 112, 112);
         const sz = t.kind === 'gold' ? 92 : t.kind === 'star' ? 84 : 80;
-        if (!drawSprite(ctx, art, x, y, sz)) this.emoji(ctx, ICON[t.kind], x, y, t.kind === 'gold' ? 70 : 58);
+        if (!drawSprite(ctx, THING_ART[t.kind], x, y, sz)) this.emoji(ctx, ICON[t.kind], x, y, t.kind === 'gold' ? 70 : 58);
+      } else if (t.kind === 'cody') {
+        ctx.globalAlpha = t.done ? 0.35 : 1;
+        const stride = Math.floor(this.time * 10 + t.beatAt * 0.01) % 2;
+        const hop = Math.abs(Math.sin(this.time * 16 + t.beatAt)) * 12;
+        // Ground shadow under Cody.
+        ctx.fillStyle = 'rgba(24, 16, 36, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(x, base + 3, 56 - hop * 0.8, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const codyArt = stride === 0 ? 'guinea/obs-cody-1' : 'guinea/obs-cody-2';
+        if (!drawSprite(ctx, codyArt, x, base - 64 - hop, 174, { rot: stride === 0 ? -0.05 : 0.04 })) {
+          this.emoji(ctx, ICON.cody, x, base - 58 - hop, 96);
+        }
+        // Crisp floating nametag so Cody is unmistakably recognized!
+        if (!t.done) {
+          ctx.fillStyle = 'rgba(185, 28, 28, 0.9)';
+          ctx.strokeStyle = '#ffd24a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(x - 42, base - 154 - hop, 84, 28, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff7e6';
+          ctx.font = '19px "Lilita One", "Arial Black", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('CODY!', x, base - 139 - hop);
+        }
+        ctx.globalAlpha = 1;
       } else {
         ctx.globalAlpha = t.done ? 0.35 : 1;
-        const y = base - (t.kind === 'bag' ? 60 : 52);
-        const sz = t.kind === 'ball' ? 114 : 122;
-        const rot = t.kind === 'ball' ? -this.distance * 0.018 : 0;
-        if (!drawSprite(ctx, art, x, y, sz, { rot })) this.emoji(ctx, ICON[t.kind], x, y, 88, rot);
+        const isPoop = t.kind === 'poop';
+        const y = base - (isPoop ? 44 : 52);
+        const sz = isPoop ? 106 : 122;
+        if (!drawSprite(ctx, THING_ART[t.kind], x, y, sz)) this.emoji(ctx, ICON[t.kind], x, y, 82);
         ctx.globalAlpha = 1;
       }
     }
@@ -264,7 +343,7 @@ export class Guinea extends MiniGame {
       this.emoji(ctx, '🏁', finishX + 26, TIER_Y[2] - 110, 80);
     }
 
-    // Silky waving gymnastics ribbon trail behind Gerald!
+    // Silky waving gymnastics ribbon trail behind the guinea pig!
     const blink = this.invulnerable > 0 && Math.floor(this.time * 12) % 2 === 0;
     ctx.strokeStyle = 'rgba(236, 72, 153, 0.85)';
     ctx.lineWidth = 11;
@@ -281,29 +360,29 @@ export class Guinea extends MiniGame {
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // Soft grounded shadow on Gerald's current apparatus.
+    // Soft grounded shadow on the current apparatus.
     ctx.fillStyle = 'rgba(24, 16, 36, 0.28)';
     ctx.beginPath();
     ctx.ellipse(PLAYER_X, TIER_Y[this.tier] + 4, 52 - this.flip * 18, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Animated Gerald the Guinea Pig (2-frame run cycle + midair somersault sprite!).
+    // Animated Guinea Pig Gymnast (2-frame run cycle + midair somersault sprite).
     ctx.globalAlpha = blink ? 0.4 : 1;
     const hop = this.flip > 0.08 ? 0 : Math.abs(Math.sin(this.time * 12)) * 11;
-    const geraldArt =
+    const pigArt =
       this.flip > 0.08
         ? 'guinea/gerald-flip'
         : Math.floor(this.time * 10) % 2 === 0
           ? 'guinea/gerald-run1'
           : 'guinea/gerald-run2';
-    const geraldRot = this.flip > 0.08 ? (1 - this.flip) * Math.PI * 2 : Math.sin(this.time * 12) * 0.05;
+    const pigRot = this.flip > 0.08 ? (1 - this.flip) * Math.PI * 2 : Math.sin(this.time * 12) * 0.05;
     const squash = this.flip > 0 && this.flip < 0.25 ? Math.sin((this.flip / 0.25) * Math.PI) * 0.14 : 0;
     ctx.save();
     ctx.translate(PLAYER_X, this.y - 62 - hop);
     ctx.scale(1 + squash, 1 - squash * 0.85);
-    const drewGerald = drawSprite(ctx, geraldArt, 0, 0, 156, { rot: geraldRot });
+    const drewPig = drawSprite(ctx, pigArt, 0, 0, 156, { rot: pigRot });
     ctx.restore();
-    if (!drewGerald) {
+    if (!drewPig) {
       this.emoji(ctx, '🐹', PLAYER_X, this.y - 56 - hop, 104, this.flip * Math.PI * 2);
     }
     ctx.globalAlpha = 1;

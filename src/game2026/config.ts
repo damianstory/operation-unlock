@@ -38,9 +38,9 @@ export const CONFIG = {
   /** Round 1 — Austin — BUZZER BEATER. Slider = shot power, button = shoot. */
   hoops: {
     /** Points needed to win. */
-    targetPoints: 28,
+    targetPoints: 20,
     /** Seconds on the game clock. */
-    seconds: 90,
+    seconds: 30,
     /** Half the width of the rim opening. Bigger = easier. */
     rimHalfWidth: 57,
     /** Hoop slide speed in the first, middle and last third of the game (pixels per second). */
@@ -50,7 +50,7 @@ export const CONFIG = {
     /** Every Nth shot is a gold "money ball" worth 5. */
     moneyBallEvery: 5,
     /** Seconds added when the Family Hype Meter fills up. */
-    hypeSeconds: 8,
+    hypeSeconds: 5,
   },
 
   /** Round 2 — Maddy — BOBA RUSH. Slider = move the cup. */
@@ -87,18 +87,32 @@ export const CONFIG = {
   guinea: {
     lives: 3,
     /** Seconds from start to the finish line. */
-    seconds: 85,
-    /** Share of all carrot points on the course that the judges want for a 9.0 (0.56 = 56%). */
-    targetShare: 0.56,
+    seconds: 75,
+    /** Share of all carrot points on the course that the judges want for a 9.0 (0.52 = 52%). */
+    targetShare: 0.52,
     /** Scroll speed at the start and at the end (pixels per second). */
-    speed: [475, 705] as [number, number],
+    speed: [485, 725] as [number, number],
+  },
+
+  /** Round 5 — Austin & Maddy (Shared Boss) — HOMEWORK HAVOC vs. PROFESSOR CRUNCH. */
+  homework: {
+    bossName: 'PROFESSOR CRUNCH',
+    /** Wrong answers before a try is lost. */
+    lives: 3,
+    /** Total questions to defeat the Homework Monster. */
+    questions: 8,
   },
 
   // ---------------------------------------------------------------------------
-  // 3. AFTER A FAIL
-  // A fail is real: the game starts again from zero. Each retry is a little kinder,
-  // so the family is never stuck for long on Christmas morning.
+  // 3. TEAM STAKES & RETRIES
+  // Each round before Birds allows 1 retry (2 tries total). Losing both tries
+  // resets Austin & Maddy back to Round 1 as a team! Bird Call is excluded.
   // ---------------------------------------------------------------------------
+  team: {
+    /** Total tries per round before a Team Wipeout resets back to Round 1. */
+    maxTriesPerRound: 2,
+  },
+
   forgiveness: {
     /** Each retry slows the game by this much (0.08 = 8%). */
     slowPerRetry: 0.08,

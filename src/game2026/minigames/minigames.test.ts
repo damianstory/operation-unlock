@@ -3,6 +3,7 @@ import { CONFIG, retrySpeed } from '../config';
 import { Boba } from './Boba';
 import { Guinea } from './Guinea';
 import { Hoops } from './Hoops';
+import { isTextAnswerCorrect, makeHomeworkDeck } from './homeworkQuestions';
 import type { MiniGame, MiniInput } from './MiniGame';
 import { Protein } from './Protein';
 import { GAMES } from './registry';
@@ -67,7 +68,12 @@ describe('every mini-game can be won with skill', () => {
     for (const seed of [1, 2, 3]) {
       const game = play(new Boba(1, seed), (g, input) => {
         const falling = g.drops.filter((d) => d.warn <= 0 && d.y < 880).sort((a, b) => b.y - a.y);
-        const good = falling.find((d) => d.kind === 'pearl' || d.kind === 'fruit' || d.kind === 'gold');
+        const needFruit = g.got >= g.need - 1 && g.gotFruits < 1;
+        const needPearl = g.got >= g.need - 1 && g.gotPearls < 1;
+        const good =
+          (needFruit && falling.find((d) => d.kind === 'fruit')) ||
+          (needPearl && falling.find((d) => d.kind === 'pearl' || d.kind === 'gold')) ||
+          falling.find((d) => d.kind === 'pearl' || d.kind === 'fruit' || d.kind === 'gold');
         const danger = falling.find((d) => (d.kind === 'gross' || d.kind === 'wrong') && d.y > 620 && Math.abs(lanes[d.lane] - g.cupX) < 140);
         let target = good ? lanes[good.lane] : g.cupX;
         // Step aside when something bad is about to land in the cup.
@@ -133,8 +139,16 @@ describe('every mini-game can be won with skill', () => {
   it('WHEEK-LYMPICS: a player who reads the course gets a 9.0 and reaches the finish', () => {
     for (const seed of [1, 2, 3]) {
       const game = play(new Guinea(1, seed), (g, input) => {
-        const ahead = g.things.filter((t) => !t.done && t.at - g.distance > -70 && t.at - g.distance < 330);
-        const blocked = (tier: number) => ahead.some((t) => t.tier === tier && (t.kind === 'ball' || t.kind === 'hurdle' || t.kind === 'bag'));
+        const isObs = (k: string) => k === 'cody' || k === 'hurdle' || k === 'poop';
+        const v = CONFIG.guinea.speed[0] + (CONFIG.guinea.speed[1] - CONFIG.guinea.speed[0]) * Math.min(1, g.distance / g.length);
+        const ahead = g.things.filter((t) => {
+          if (t.done) return false;
+          const dx = t.at - g.distance;
+          const closing = t.kind === 'cody' ? v + 230 : v;
+          const tti = dx / closing;
+          return dx > -70 && tti < 0.36;
+        });
+        const blocked = (tier: number) => ahead.some((t) => t.tier === tier && isObs(t.kind));
         const treat = ahead.find((t) => t.kind === 'carrot' || t.kind === 'star' || t.kind === 'gold');
         // Go for the nearest treat if its level is clear; if not, go to any clear level next to us.
         let want = g.tier;
@@ -281,6 +295,68 @@ describe('fails are real, retries get kinder', () => {
     expect(protein.boss).not.toBeNull();
     expect(protein.hud().goalLabel).toBe('BOSS WAVE');
     expect(protein.hud().goalValue).toBe('4 / 4');
+  });
+
+  it('BUZZER BEATER: clock starts at 30 seconds', () => {
+    expect(new Hoops(1, 1).timeLeft).toBe(30);
+  });
+
+  it('BOBA RUSH: requires at least one boba pearl AND one matching fruit per order', () => {
+    // Only pearls -> does not serve until a matching fruit is caught.
+    const onlyPearls = new Boba(1, 1);
+    onlyPearls.cupX = 960;
+    for (let i = 0; i < onlyPearls.need; i++) {
+      onlyPearls.drops = [{ lane: 2, y: 878, kind: 'pearl', icon: '⚫', warn: 0, spin: 0 }];
+      onlyPearls.tick(DT, idle());
+    }
+    expect(onlyPearls.served).toBe(0);
+    expect(onlyPearls.gotPearls).toBe(onlyPearls.need);
+    expect(onlyPearls.gotFruits).toBe(0);
+    onlyPearls.drops = [{ lane: 2, y: 878, kind: 'fruit', icon: onlyPearls.flavor, warn: 0, spin: 0 }];
+    onlyPearls.tick(DT, idle());
+    expect(onlyPearls.served).toBe(1);
+
+    // Only fruits -> does not serve until a pearl is caught.
+    const onlyFruits = new Boba(1, 1);
+    onlyFruits.cupX = 960;
+    for (let i = 0; i < onlyFruits.need; i++) {
+      onlyFruits.drops = [{ lane: 2, y: 878, kind: 'fruit', icon: onlyFruits.flavor, warn: 0, spin: 0 }];
+      onlyFruits.tick(DT, idle());
+    }
+    expect(onlyFruits.served).toBe(0);
+    onlyFruits.drops = [{ lane: 2, y: 878, kind: 'pearl', icon: '⚫', warn: 0, spin: 0 }];
+    onlyFruits.tick(DT, idle());
+    expect(onlyFruits.served).toBe(1);
+  });
+
+  it('WHEEK-LYMPICS: Cody actively runs toward the player and poops replace gym bags', () => {
+    const g = new Guinea(1, 3);
+    const cody = g.things.find((t) => t.kind === 'cody');
+    const poop = g.things.find((t) => t.kind === 'poop');
+    expect(cody).toBeDefined();
+    expect(poop).toBeDefined();
+    // Advance until Cody is inside view and verify his course `at` actively decreases!
+    const startAt = cody!.at;
+    g.distance = startAt - 900;
+    g.tick(DT, idle());
+    expect(cody!.at).toBeLessThan(startAt);
+  });
+
+  it('HOMEWORK HAVOC: deck includes 12x12 math, Aubrey spelling, and Damian True/False', () => {
+    const deck = makeHomeworkDeck(42);
+    expect(deck.length).toBe(CONFIG.homework.questions);
+    const damian = deck.find((q) => q.prompt.includes('Damian is the strongest'));
+    expect(damian?.options[damian.answer]).toBe('TRUE');
+    const spelling = deck.find((q) => q.mode === 'text');
+    expect(spelling).toBeDefined();
+    expect(isTextAnswerCorrect(spelling!, 'Aubrey')).toBe(true);
+    expect(isTextAnswerCorrect(spelling!, '  aubrey  ')).toBe(true);
+    expect(isTextAnswerCorrect(spelling!, 'Maddy')).toBe(false);
+    // Every multiple-choice question has a valid in-range answer index.
+    for (const q of deck.filter((item) => item.mode === 'choice')) {
+      expect(q.answer).toBeGreaterThanOrEqual(0);
+      expect(q.answer).toBeLessThan(q.options.length);
+    }
   });
 });
 

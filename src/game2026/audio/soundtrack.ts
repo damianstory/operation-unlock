@@ -4,8 +4,19 @@
  * speaks, mutes cleanly during Operation Bird Call, and respects TV mute / gesture lock.
  */
 
-export type MusicTrack = 'lobby' | 'hoops' | 'boba' | 'protein' | 'guinea' | 'vault';
-export type VoiceLine = 'intro' | 'round1' | 'round2' | 'round3' | 'round4' | 'round5' | 'tumbler' | 'try-again' | 'vault';
+export type MusicTrack = 'lobby' | 'hoops' | 'boba' | 'protein' | 'guinea' | 'homework' | 'vault';
+export type VoiceLine =
+  | 'intro'
+  | 'round1'
+  | 'round2'
+  | 'round3'
+  | 'round4'
+  | 'homework'
+  | 'round5'
+  | 'tumbler'
+  | 'try-again'
+  | 'wipeout'
+  | 'vault';
 
 const MUSIC_VOL = 0.34;
 const DUCKED_VOL = 0.13;

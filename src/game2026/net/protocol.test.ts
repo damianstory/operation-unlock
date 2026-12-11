@@ -51,6 +51,8 @@ describe('phone message checks', () => {
     expect(cleanClientMsg({ t: 'join', role: 'maddy' })).not.toBeNull();
     expect(cleanClientMsg({ t: 'join', role: 'santa' as never })).toBeNull();
     expect(cleanClientMsg({ t: 'cheer', kind: 'squeak' })).not.toBeNull();
+    expect(cleanClientMsg({ t: 'quizText', q: 4, text: 'Aubrey' })).toEqual({ t: 'quizText', q: 4, text: 'Aubrey' });
+    expect(cleanClientMsg({ t: 'quizText', q: 4, text: 'x'.repeat(50) })).toBeNull();
     expect(cleanClientMsg({ t: 'helloAck' })).toBeNull();
     expect(cleanClientMsg({ t: 'selfDestruct' } as never)).toBeNull();
   });

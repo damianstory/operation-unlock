@@ -10,14 +10,22 @@ import { screenGame, type Screen } from '../types';
 import { CheerLayer, type CheerLayerHandle } from './CheerLayer';
 import { DevToolbar } from './DevToolbar';
 import { BirdRound } from './screens/BirdRound';
+import { HomeworkRound } from './screens/HomeworkRound';
 import { Intro } from './screens/Intro';
 import { Lobby } from './screens/Lobby';
 import { MiniGameScreen, type GameApi } from './screens/MiniGameScreen';
 import { VaultReveal } from './screens/VaultReveal';
 import { useHostSession, type InputHandler } from './useHostSession';
 
-type Round = 'game1' | 'game2' | 'game3' | 'game4' | 'birds';
-const NEXT: Record<Round, Screen> = { game1: 'game2', game2: 'game3', game3: 'game4', game4: 'birds', birds: 'reveal' };
+type Round = 'game1' | 'game2' | 'game3' | 'game4' | 'homework' | 'birds';
+const NEXT: Record<Round, Screen> = {
+  game1: 'game2',
+  game2: 'game3',
+  game3: 'game4',
+  game4: 'homework',
+  homework: 'birds',
+  birds: 'reveal',
+};
 const SCREEN_TRACK: Record<Screen, MusicTrack | null> = {
   intro: 'lobby',
   lobby: 'lobby',
@@ -25,6 +33,7 @@ const SCREEN_TRACK: Record<Screen, MusicTrack | null> = {
   game2: 'boba',
   game3: 'protein',
   game4: 'guinea',
+  homework: 'homework',
   birds: null,
   reveal: 'vault',
 };
@@ -73,7 +82,7 @@ export default function HostApp() {
     warm2026Art();
   }, []);
   useEffect(() => {
-    if (view === 'game4' || view === 'birds' || view === 'reveal') void preloadVaultFrames();
+    if (view === 'game4' || view === 'homework' || view === 'birds' || view === 'reveal') void preloadVaultFrames();
   }, [view]);
 
   const addHype = useCallback((amount: number) => {
@@ -101,13 +110,27 @@ export default function HostApp() {
       const unlocked = [...p.unlocked] as Progress['unlocked'];
       const slot = screenGame(round);
       if (slot !== null) unlocked[slot - 1] = true;
-      return { ...p, unlocked, screen: NEXT[round] };
+      const next: Progress = { ...p, unlocked, screen: NEXT[round] };
+      if (round === 'homework') next.homeworkDone = true;
+      return next;
     });
     hypeRef.current = 0;
     setHype(0);
   }, []);
   const cardDone = useCallback(() => go(progressRef.current.screen), [go]);
   const introDone = useCallback(() => go('lobby'), [go]);
+
+  /** Both tries failed on Rounds 1–5: reset team progress back to Round 1 while keeping phones connected! */
+  const teamWipeout = useCallback(() => {
+    sfx.stopLoops();
+    soundtrack.stopVoice();
+    hypeRef.current = 0;
+    setHype(0);
+    setProgress((p) => ({ ...freshProgress(), roomCode: p.roomCode, muted: p.muted, screen: 'game1' }));
+    sessionRef.current.setPublic({ screen: 'game1', phase: 'idle', controller: null, star: null, pad: null, quiz: null });
+    setView('game1');
+    setViewKey((k) => k + 1);
+  }, []);
 
   // One handler for every phone message. Cheers work on all screens; the rest goes to the screen.
   useEffect(() => {
@@ -166,6 +189,8 @@ export default function HostApp() {
   // Global keys: M = mute, Shift + D = dev toolbar, Shift + N = emergency "win this round".
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.code === 'KeyM') setProgress((p) => ({ ...p, muted: !p.muted }));
       else if (e.shiftKey && e.code === 'KeyD') setDebug((d) => !d);
       else if (e.shiftKey && e.code === 'KeyN') gameApi.current?.debugWin();
@@ -201,7 +226,8 @@ export default function HostApp() {
   };
 
   const nextIdx = progress.unlocked.findIndex((done) => !done);
-  const resumeScreen: Screen = nextIdx === -1 ? 'birds' : (`game${nextIdx + 1}` as Screen);
+  const resumeScreen: Screen =
+    nextIdx === -1 ? (progress.homeworkDone ? 'birds' : 'homework') : (`game${nextIdx + 1}` as Screen);
   const slot = screenGame(view);
 
   return (
@@ -214,6 +240,7 @@ export default function HostApp() {
               key={viewKey}
               session={session}
               unlocked={progress.unlocked}
+              homeworkDone={progress.homeworkDone}
               onStart={() => go(resumeScreen)}
               onReset={reset}
             />
@@ -230,6 +257,20 @@ export default function HostApp() {
               debugOpen={debug}
               onWin={() => win(view as Round)}
               onDone={cardDone}
+              onTeamWipeout={teamWipeout}
+            />
+          )}
+          {view === 'homework' && (
+            <HomeworkRound
+              key={viewKey}
+              session={session}
+              unlocked={progress.unlocked}
+              inputRef={screenInput}
+              apiRef={gameApi}
+              debugOpen={debug}
+              onWin={() => win('homework')}
+              onDone={cardDone}
+              onTeamWipeout={teamWipeout}
             />
           )}
           {view === 'birds' && (
@@ -249,7 +290,7 @@ export default function HostApp() {
 
           <CheerLayer ref={cheerLayer} />
 
-          {(slot !== null || view === 'birds') && (
+          {(slot !== null || view === 'homework' || view === 'birds') && (
             <button className="ou26-home-btn" onClick={() => go('lobby')} title="Back to Home / Lobby">
               ← Home
             </button>

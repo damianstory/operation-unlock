@@ -226,10 +226,10 @@ const ASSETS = [
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 220,
+    outW: 240,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Top-down/front-view heroic arcade spaceship shaped like a sleek stainless-steel and electric-violet gym protein shaker bottle pointing straight UP: flared metallic nose-cap cannon at top, bright glowing cyan-and-gold lightning bolt emblem on the chest, compact twin jet-thruster wings on left and right sides.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Straight-on upright view of ONE unmistakable classic realistic gym protein shaker bottle (classic BlenderBottle style): tapered translucent matte-charcoal-black plastic shaker cup with clear side ounce measurement tick marks, bold snap-on cobalt-blue and black screw lid with an iconic angled flip-top drinking spout on top and a small hinged carry loop on the side, creamy sky-blue protein shake visible halfway up inside with a gleaming silver wire whisk ball visible inside. Clean bold Nintendo cel-shading and glossy specular highlights, NO spaceship wings, NO rocket thrusters, NO eyes, NO text or brand logo.`,
   },
   {
     id: 'protein/boss-pizza',
@@ -277,6 +277,41 @@ const ASSETS = [
     refs: ['style-bible'],
     prompt:
       `${STYLE_LOCK} ${SPRITE_RULES} Bust-up front-view friendly cartoon Olympic gymnastics judge character wearing round glasses, a crisp navy blazer with gold holiday lapel pin, and a beaming impressed smile, looking straight ahead.`,
+  },
+
+  {
+    id: 'guinea/obs-cody-1',
+    tier: 1,
+    background: 'transparent',
+    aspect: '1:1',
+    size: '1K',
+    outW: 260,
+    refs: ['style-bible'],
+    prompt:
+      `${STYLE_LOCK} ${SPRITE_RULES} Side-view sprite facing LEFT of an adorable, energetic fluffy golden retriever dog running excitedly toward the left: warm honey-gold feathered fur, joyful happy panting pink tongue out, floppy golden ears flying back, bright red collar with a gleaming round gold tag, fluffy plumed tail streaming behind. Dynamic full-gallop stride pose #1 with front and back paws stretched wide apart.`,
+  },
+  {
+    id: 'homework/bg',
+    tier: 1,
+    background: 'opaque',
+    aspect: '16:9',
+    size: '2K',
+    outW: 1920,
+    outH: 1080,
+    refs: ['style-bible'],
+    prompt:
+      `${STYLE_LOCK} Full-bleed 16:9 playful festive arcade classroom boss arena at Christmas night. A grand warm-oak framed deep-forest-green chalkboard wall spanning the background, draped along the upper rafters with cozy evergreen pine garlands and glowing warm golden Christmas fairy lights. On the far left and far right margins only: whimsical stacks of colorful textbooks, giant oversized yellow #2 pencils, and tiny subtle chalk sparkles. Keep the entire center and lower half calm, dark emerald chalkboard, and clean so floating boss quiz cards and answer buttons read with maximum contrast. No characters, no readable words or equations.`,
+  },
+  {
+    id: 'homework/boss',
+    tier: 1,
+    background: 'transparent',
+    aspect: '1:1',
+    size: '1K',
+    outW: 440,
+    refs: ['style-bible'],
+    prompt:
+      `${STYLE_LOCK} ${SPRITE_RULES} Front-view hilarious Nintendo / WarioWare cartoon boss character: PROFESSOR CRUNCH, the goofy Homework Monster! A chunky, fuzzy deep-purple and chalkboard-teal friendly monster wearing oversized crooked round gold glasses, a jaunty black graduation mortarboard cap with a bright yellow tassel, and a crimson holiday bow tie, grinning mischievously with big goofy white teeth while holding a giant yellow #2 pencil like a wizard staff with a couple of fluttering notebook pages around him. Charming expressive arcade villain, no text.`,
   },
 
   // Round 5 — Bird sanctuary anchor
@@ -708,15 +743,15 @@ const ASSETS = [
       `${STYLE_LOCK} ${SPRITE_RULES} The EXACT same tricolor calico guinea pig from the second reference image (same fur markings, same pink-and-gold Olympic headband and singlet), tucked neatly into an ecstatic mid-air gymnastics somersault ball with sparkling pink ribbon energy trailing around it.`,
   },
   {
-    id: 'guinea/obs-ball',
+    id: 'guinea/obs-cody-2',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 180,
-    refs: ['style-bible'],
+    outW: 260,
+    refs: ['style-bible', 'guinea/obs-cody-1'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} A chunky cartoon striped coral-red and cream gymnastics medicine ball with bold cel shading.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} The EXACT same fluffy honey-gold golden retriever dog from the second reference image (same warm golden fur, happy panting tongue, red collar with gold tag), same scale and side-profile facing LEFT, now in mid-gallop stride pose #2: front and hind paws gathered tucked underneath mid-bound, ears bouncing happily, plumed tail wagging high.`,
   },
   {
     id: 'guinea/obs-hurdle',
@@ -730,15 +765,26 @@ const ASSETS = [
       `${STYLE_LOCK} ${SPRITE_RULES} Side-3/4 view of a chunky red-and-white diagonally striped gymnastics/track hurdle obstacle with sturdy white metal L-feet.`,
   },
   {
-    id: 'guinea/obs-bag',
+    id: 'guinea/obs-poop',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 190,
+    outW: 180,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} A plump bulging navy-and-magenta zippered gym duffel bag with bright gold strap clasps and a hanging towel corner.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} A hilarious comical little pile of 4 small oval dark-chocolate-brown guinea pig poop pellets (tiny bean-shaped rodent turds stacked in a neat little cluster) with crisp glossy cel-shaded highlights and two tiny playful green cartoon stink curls rising above. Instantly readable cheeky arcade obstacle, no text.`,
+  },
+  {
+    id: 'homework/boss-hit',
+    tier: 2,
+    background: 'transparent',
+    aspect: '1:1',
+    size: '1K',
+    outW: 440,
+    refs: ['style-bible', 'homework/boss'],
+    prompt:
+      `${STYLE_LOCK} ${SPRITE_RULES} The EXACT same goofy purple-and-teal Homework Monster (Professor Crunch) from the second reference image (same fur, crimson bow tie, graduation cap, round gold glasses, giant #2 pencil), now hilariously BONKED and stunned by a correct answer! Glasses knocked lopsided, goofy wide shocked dizzy eyes, graduation cap popping slightly upward off his head, puffs of white chalk dust and bright spinning gold cartoon stars bursting around him. No text.`,
   },
   {
     id: 'guinea/treat-carrot',

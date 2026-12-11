@@ -48,6 +48,11 @@ const MUSIC = [
       'Cheerful bouncy Olympic gymnastics arcade march. Bright celebratory brass melody, playful xylophone runs, driving upbeat rhythm like Mario and Sonic Olympics or Kirby. Instrumental only, no vocals.',
   },
   {
+    id: 'homework',
+    prompt:
+      'Quirky mischievous Nintendo Switch game-show boss battle groove. Bouncy staccato tuba and pizzicato bass, playful xylophone runs, snappy snare drum march, cheeky brass accents, Mario Party quiz boss energy with light festive sleigh bells. Instrumental only, no vocals, crisp steady tempo.',
+  },
+  {
     id: 'vault',
     prompt:
       'Triumphant magical Christmas victory celebration music. Warm lush orchestral brass fanfare, shimmering sleigh bells, sparkling harp glissandos, joyful festive holiday finale. Instrumental only, no vocals.',
@@ -78,12 +83,17 @@ const VOICE = [
   {
     id: 'round4',
     style: 'Joyful, enthusiastic Olympic stadium announcer',
-    text: 'Round four! Maddy, Gerald is up for the Wheek-lympics!',
+    text: 'Round four! Maddy, hit the floor for the Wheek-lympics!',
+  },
+  {
+    id: 'homework',
+    style: 'Playful, dramatic Nintendo game-show boss announcer introducing a mischievous classroom monster',
+    text: 'Hold everything! Before the final lock, Austin and Maddy must team up to defeat Professor Crunch, the Homework Monster!',
   },
   {
     id: 'round5',
     style: 'Intrigued, warm, dramatic game-show host summoning a secret bird specialist',
-    text: 'All four tumblers cracked! Calling in our bird specialist, Meredith!',
+    text: 'Professor Crunch is defeated! One last lock remains — calling in our bird specialist, Meredith!',
   },
   {
     id: 'tumbler',
@@ -93,7 +103,12 @@ const VOICE = [
   {
     id: 'try-again',
     style: 'Encouraging, warm, upbeat arcade host cheering the player on for another try',
-    text: 'Ooh, so close! Shake it off and run it back!',
+    text: 'Ooh, so close! One try left — shake it off and run it back!',
+  },
+  {
+    id: 'wipeout',
+    style: 'Playful dramatic arcade game-show host rallying a team for a full comeback',
+    text: 'Ooh, both tries used! Team wipeout — back to round one together!',
   },
   {
     id: 'vault',

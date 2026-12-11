@@ -8,12 +8,13 @@ import type { HostSession } from '../useHostSession';
 interface Props {
   session: HostSession;
   unlocked: boolean[];
+  homeworkDone?: boolean;
   onStart(): void;
   onReset(): void;
 }
 
 /** Full-bleed Christmas Spy HQ Lobby: QR code, illustrated player cards, mission trail, start controls. */
-export function Lobby({ session, unlocked, onStart, onReset }: Props) {
+export function Lobby({ session, unlocked, homeworkDone, onStart, onReset }: Props) {
   const qrRef = useRef<HTMLCanvasElement>(null);
   const [linkSlow, setLinkSlow] = useState(false);
   const joinUrl = `${window.location.origin}/join/${session.room}`;
@@ -39,16 +40,16 @@ export function Lobby({ session, unlocked, onStart, onReset }: Props) {
   const anyPlayer = austinIn || maddyIn;
   const missingName = austinIn ? 'MADDY' : 'AUSTIN';
   const soloName = austinIn ? 'Austin' : 'Maddy';
-  const hasProgress = unlocked.some(Boolean);
+  const hasProgress = unlocked.some(Boolean) || Boolean(homeworkDone);
   const nextIdx = unlocked.findIndex((done) => !done);
-  const resumeLabel = nextIdx === -1 ? 'RESUME BIRD CALL' : `RESUME ROUND ${nextIdx + 1}`;
+  const resumeLabel = nextIdx === -1 ? (homeworkDone ? 'RESUME BIRD CALL' : 'RESUME HOMEWORK BOSS') : `RESUME ROUND ${nextIdx + 1}`;
 
   return (
     <div className="ou26-screen ou26-lobby" style={{ backgroundImage: `url(${artUrl('hub/lobby-bg')})` }}>
       <header className="ou26-lobby-head">
         <div className="ou26-kicker">CHRISTMAS 2026 · TOP SECRET</div>
         <h1 className="ou26-title">OPERATION UNLOCK</h1>
-        <div className="ou26-sub">Austin &amp; Maddy: win four missions, then one last lock. Open the vault. Get the code.</div>
+        <div className="ou26-sub">Austin &amp; Maddy: win 4 missions, beat Professor Crunch, then crack the Bird Call. 2 tries per round!</div>
       </header>
 
       <div className="ou26-lobby-body">
@@ -64,7 +65,7 @@ export function Lobby({ session, unlocked, onStart, onReset }: Props) {
         </section>
 
         <section className="ou26-lobby-side">
-          <MissionRail current="lobby" unlocked={unlocked} />
+          <MissionRail current="lobby" unlocked={unlocked} homeworkDone={homeworkDone} />
 
           <div className="ou26-badges">
             <div className={`ou26-badge is-austin${here('austin') ? ' is-on' : ''}`}>

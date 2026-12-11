@@ -7,7 +7,8 @@ const JUMPS: [Screen, string][] = [
   ['game2', '2 Boba'],
   ['game3', '3 Protein'],
   ['game4', '4 Guinea pig'],
-  ['birds', '5 Birds'],
+  ['homework', '5 Homework'],
+  ['birds', '6 Birds'],
   ['reveal', 'Final Reveal'],
 ];
 

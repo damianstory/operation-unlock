@@ -178,18 +178,26 @@ async function main() {
       },
     });
 
-    // 5. Round 4 — Wheek-lympics (Gerald running across parallax gym)
+    // 5. Round 4 — Wheek-lympics (Guinea pig dodging Cody & poops across parallax gym)
     await jumpAndCapture('4 Guinea pig', '05-guinea.png', {
       skipBrief: true,
       after: async () => {
-        await page.waitForTimeout(900);
+        await page.waitForTimeout(1600);
         await page.keyboard.press('ArrowUp');
-        await page.waitForTimeout(450);
+        await page.waitForTimeout(550);
       },
     });
 
-    // 6. Round 5 — Bird Call (take mission, capture silhouetted bird on snowy perch + answer one right!)
-    await jumpAndCapture('5 Birds', '06-birds-silhouette.png', {
+    // 6. Round 5 — Homework Havoc vs. Professor Crunch (take mission, capture boss battle!)
+    await jumpAndCapture('5 Homework', '06-homework.png', {
+      after: async () => {
+        await page.keyboard.press('Space'); // brief -> battle
+        await page.waitForTimeout(800);
+      },
+    });
+
+    // 7. Round 6 — Bird Call (take mission, capture silhouetted bird on snowy perch + answer one right!)
+    await jumpAndCapture('6 Birds', '07-birds-silhouette.png', {
       after: async () => {
         await page.keyboard.press('Space'); // call -> quiz
         await page.waitForTimeout(900);
@@ -203,11 +211,11 @@ async function main() {
       await page.waitForTimeout(220);
     }
     await page.waitForTimeout(550);
-    await page.screenshot({ path: path.join(OUT, '06b-birds-revealed.png') });
-    console.log('  [cap] 06b-birds-revealed.png');
+    await page.screenshot({ path: path.join(OUT, '07b-birds-revealed.png') });
+    console.log('  [cap] 07b-birds-revealed.png');
 
-    // 7. Vault Reveal — wait for tumblers to lock + vault door to swing open!
-    await jumpAndCapture('Final Reveal', '07-vault-open.png', {
+    // 8. Vault Reveal — wait for tumblers to lock + vault door to swing open!
+    await jumpAndCapture('Final Reveal', '08-vault-open.png', {
       after: async () => {
         await page.waitForTimeout(8200);
       },
@@ -223,11 +231,11 @@ async function main() {
       '-i', path.join(OUT, '03-boba.png'),
       '-i', path.join(OUT, '04-protein.png'),
       '-i', path.join(OUT, '05-guinea.png'),
-      '-i', path.join(OUT, '06-birds-silhouette.png'),
-      '-i', path.join(OUT, '07-vault-open.png'),
-      '-i', path.join(OUT, '08-phone-roles.png'),
+      '-i', path.join(OUT, '06-homework.png'),
+      '-i', path.join(OUT, '07-birds-silhouette.png'),
+      '-i', path.join(OUT, '08-vault-open.png'),
       '-filter_complex',
-      '[0:v]scale=640:360[v0];[1:v]scale=640:360[v1];[2:v]scale=640:360[v2];[3:v]scale=640:360[v3];[4:v]scale=640:360[v4];[5:v]scale=640:360[v5];[6:v]scale=640:360[v6];[7:v]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2:color=#140a1e[v7];[v0][v1][v2][v3]hstack=inputs=4[top];[v4][v5][v6][v7]hstack=inputs=4[bot];[top][bot]vstack=inputs=2',
+      '[0:v]scale=640:360[v0];[1:v]scale=640:360[v1];[2:v]scale=640:360[v2];[3:v]scale=640:360[v3];[4:v]scale=640:360[v4];[5:v]scale=640:360[v5];[6:v]scale=640:360[v6];[7:v]scale=640:360[v7];[v0][v1][v2][v3]hstack=inputs=4[top];[v4][v5][v6][v7]hstack=inputs=4[bot];[top][bot]vstack=inputs=2',
       path.join(OUT, 'contact-sheet.png'),
     ]);
 

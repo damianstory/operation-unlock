@@ -208,7 +208,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
   } else {
     const player = role !== 'crowd';
     const inGame = state.screen.startsWith('game');
-    if (state.screen === 'birds' && state.quiz) {
+    if ((state.screen === 'birds' || state.screen === 'homework') && state.quiz) {
       body = <QuizPad state={state} role={role} send={send} />;
     } else if (inGame && role === state.controller) {
       body = <GamePad state={state} role={role} send={send} />;
@@ -227,6 +227,16 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       );
     } else if (state.screen === 'reveal') {
       body = <CheerPad state={state} send={send} title="🎁 OPERATION COMPLETE! LOOK AT THE TV" />;
+    } else if (state.screen === 'homework') {
+      body = (
+        <CheerPad state={state} send={send} title="👹 HOMEWORK HAVOC · TEAM BATTLE!">
+          {player && (
+            <button className="ou26c-big is-skip" onClick={() => send({ t: 'advance' })}>
+              CONTINUE ▶
+            </button>
+          )}
+        </CheerPad>
+      );
     } else if (state.screen === 'birds') {
       body = (
         <CheerPad state={state} send={send} title="🐦 THE BIRD ROUND · LOOK AT THE TV">

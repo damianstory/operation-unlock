@@ -50,6 +50,8 @@ export function cleanClientMsg(body: Body): ClientMsg | null {
       return typeof b.kind === 'string' && CHEERS.includes(b.kind) ? (body as ClientMsg) : null;
     case 'quizAnswer':
       return num(b.q) && num(b.choice) && Number.isInteger(b.q) && Number.isInteger(b.choice) ? (body as ClientMsg) : null;
+    case 'quizText':
+      return num(b.q) && Number.isInteger(b.q) && typeof b.text === 'string' && b.text.length <= 40 ? (body as ClientMsg) : null;
     case 'ping':
       return num(b.ts) ? (body as ClientMsg) : null;
     case 'advance':

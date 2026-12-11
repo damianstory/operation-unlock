@@ -67,7 +67,7 @@ export const GAMES: Record<GameSlot, GameInfo> = {
     objective: `Serve ${CONFIG.boba.orders} customers. Lose all ${CONFIG.boba.lives} shop stars and the shop closes.`,
     howTo: [
       'Slide the cup under the chutes. Each chute glows with what drops next.',
-      'Catch boba pearls and the fruit shown on the customer ticket.',
+      'Every order needs at least 1 boba pearl AND at least 1 matching fruit!',
       'Wrong fruit knocks 2 out of the cup. Chili, sock, or onion costs a star.',
       'Catch a mascara wand and it smudges your screen — wiggle fast to wipe it off!',
     ],
@@ -112,15 +112,15 @@ export const GAMES: Record<GameSlot, GameInfo> = {
     short: 'GUINEA PIG GYMNASTICS',
     objective: "Reach the finish with a judges' score of 9.0. Three crashes and you are out.",
     howTo: [
-      'Three levels: FLOOR, BEAM, HIGH BAR. Tap UP or DOWN to somersault between them.',
-      'Dodge the medicine balls, hurdles, and gym bags.',
+      'Three levels: FLOOR, BEAM, HIGH BAR. Tap UP or DOWN constantly — never stay in one lane!',
+      'Watch out for Cody the golden retriever sprinting toward you, hurdles, and guinea pig poops!',
       'Grab carrots (+1), stars (+2), and Olympic medals (+3) to impress the judges.',
     ],
     legend: [
+      { art: 'guinea/obs-cody-1', label: 'Dodge Cody!', tone: 'bad' },
+      { art: 'guinea/obs-poop', label: 'Dodge Poops!', tone: 'bad' },
       { art: 'guinea/treat-carrot', label: '+1 Pt', tone: 'good' },
-      { art: 'guinea/treat-star', label: '+2 Pts', tone: 'good' },
       { art: 'guinea/treat-medal', label: '+3 Pts', tone: 'bonus' },
-      { art: 'guinea/obs-hurdle', label: 'Dodge Gear', tone: 'bad' },
     ],
     pad: { move: null, action: '▲ UP', action2: '▼ DOWN', hold: false },
     create: (attempt, seed) => new Guinea(attempt, seed),

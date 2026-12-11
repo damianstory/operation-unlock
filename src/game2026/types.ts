@@ -4,7 +4,7 @@ export type PlayerRole = 'austin' | 'maddy';
 export type Role = PlayerRole | 'crowd';
 
 /** Saved screens, in play order. */
-export type Screen = 'intro' | 'lobby' | 'game1' | 'game2' | 'game3' | 'game4' | 'birds' | 'reveal';
+export type Screen = 'intro' | 'lobby' | 'game1' | 'game2' | 'game3' | 'game4' | 'homework' | 'birds' | 'reveal';
 export type GameSlot = 1 | 2 | 3 | 4;
 
 export type CheerKind = 'swish' | 'boba' | 'squeak' | 'confetti';
@@ -47,6 +47,8 @@ export interface RosterEntry {
 }
 
 export interface QuizPublic {
+  kind?: 'birds' | 'homework';
+  mode?: 'choice' | 'text';
   index: number;
   total: number;
   prompt: string;
@@ -55,6 +57,7 @@ export interface QuizPublic {
   locked: boolean;
   strikes: number;
   maxStrikes: number;
+  placeholder?: string;
 }
 
 export function screenGame(screen: Screen): GameSlot | null {
@@ -65,4 +68,4 @@ export function screenGame(screen: Screen): GameSlot | null {
   return null;
 }
 
-export const SCREEN_ORDER: Screen[] = ['intro', 'lobby', 'game1', 'game2', 'game3', 'game4', 'birds', 'reveal'];
+export const SCREEN_ORDER: Screen[] = ['intro', 'lobby', 'game1', 'game2', 'game3', 'game4', 'homework', 'birds', 'reveal'];

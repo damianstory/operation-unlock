@@ -19,6 +19,7 @@ export type ClientMsg =
   | { t: 'action'; down: boolean; b?: 2 }
   | { t: 'cheer'; kind: CheerKind }
   | { t: 'quizAnswer'; q: number; choice: number }
+  | { t: 'quizText'; q: number; text: string }
   /** Start / ready / skip a card. */
   | { t: 'advance' }
   | { t: 'ping'; ts: number };

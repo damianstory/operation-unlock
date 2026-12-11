@@ -13,6 +13,8 @@ export interface Progress {
   screen: Screen;
   muted: boolean;
   roomCode: string | null;
+  /** Set once Austin & Maddy defeat Professor Crunch (Round 5). */
+  homeworkDone?: boolean;
 }
 
 /** The part of the Web Storage API we use. Tests pass an in-memory one. */
@@ -38,13 +40,15 @@ export function loadProgress(storage: StorageLike | null = defaultStorage()): Pr
     const p = JSON.parse(raw) as Partial<Progress>;
     const okUnlocked = Array.isArray(p.unlocked) && p.unlocked.length === 4 && p.unlocked.every((u) => typeof u === 'boolean');
     if (p.v !== 1 || !okUnlocked || !SCREEN_ORDER.includes(p.screen as Screen)) return freshProgress();
-    return {
+    const out: Progress = {
       v: 1,
       unlocked: p.unlocked as Progress['unlocked'],
       screen: p.screen as Screen,
       muted: p.muted === true,
       roomCode: typeof p.roomCode === 'string' && /^[A-Z]{4}$/.test(p.roomCode) ? p.roomCode : null,
     };
+    if (p.homeworkDone === true) out.homeworkDone = true;
+    return out;
   } catch {
     return freshProgress();
   }

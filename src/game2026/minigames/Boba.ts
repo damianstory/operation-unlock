@@ -47,6 +47,10 @@ export class Boba extends MiniGame {
   served = 0;
   /** Good catches in the cup now, and how many this customer wants. */
   got = 0;
+  /** Pearls (including golden pearls) caught for the current order — need at least 1. */
+  gotPearls = 0;
+  /** Matching fruit caught for the current order — need at least 1. */
+  gotFruits = 0;
   need: number = C.firstOrderSize;
   flavor = FRUITS[0];
   patience: number = C.patience;
@@ -75,6 +79,8 @@ export class Boba extends MiniGame {
     while (flavor === this.flavor && !first) flavor = FRUITS[Math.floor(this.rng() * FRUITS.length)];
     this.flavor = first ? FRUITS[Math.floor(this.rng() * FRUITS.length)] : flavor;
     this.got = 0;
+    this.gotPearls = 0;
+    this.gotFruits = 0;
     this.need = C.firstOrderSize + Math.floor(this.served / 3);
     this.maxPatience = (C.patience - this.served * 0.6) / this.pace;
     this.patience = this.maxPatience;
@@ -145,6 +151,8 @@ export class Boba extends MiniGame {
     else if (r < grossShare + mascaraShare) kind = 'mascara';
     else if (r < grossShare + mascaraShare + wrongShare) kind = 'wrong';
     else if (r < grossShare + mascaraShare + wrongShare + 0.04 && this.served >= 3) kind = 'gold';
+    else if (this.got >= this.need - 1 && this.gotFruits < 1) kind = this.rng() < 0.8 ? 'fruit' : 'pearl';
+    else if (this.got >= this.need - 1 && this.gotPearls < 1) kind = this.rng() < 0.8 ? 'pearl' : 'fruit';
     else kind = this.rng() < 0.5 ? 'pearl' : 'fruit';
 
     let lane: number;
@@ -187,18 +195,29 @@ export class Boba extends MiniGame {
     if (this.pause > 0) return;
     if (d.kind === 'wrong') {
       this.got = Math.max(0, this.got - 2);
+      if (this.got === 0) {
+        this.gotPearls = 0;
+        this.gotFruits = 0;
+      }
       this.fx.text(x, CUP_Y - 70, 'WRONG FRUIT! -2', '#fca5a5', 44, 0.9);
       this.sound('bumper');
       return;
     }
     const gain = d.kind === 'gold' ? 3 : 1;
+    if (d.kind === 'fruit') this.gotFruits += 1;
+    else this.gotPearls += 1;
     this.got = Math.min(this.need, this.got + gain);
     this.cupBounce = 1;
     this.score += 100 * gain;
     this.fx.burst(x, CUP_Y - 10, d.kind === 'gold' ? '#ffd24a' : '#f0abfc', 8, 260);
     if (d.kind === 'gold') this.fx.text(x, CUP_Y - 70, 'GOLDEN PEARL! +3', '#ffd24a', 44, 0.9);
     this.sound('coin', this.got);
-    if (this.got >= this.need) this.serve();
+    if (this.got >= this.need && this.gotPearls >= 1 && this.gotFruits >= 1) {
+      this.serve();
+    } else if (this.got >= this.need) {
+      const missing = this.gotFruits < 1 ? 'NEED MATCHING FRUIT!' : 'NEED A BOBA PEARL!';
+      this.fx.text(x, CUP_Y - 100, missing, '#fde047', 40, 1.0);
+    }
   }
 
   private serve(): void {
@@ -363,14 +382,43 @@ export class Boba extends MiniGame {
     ctx.fillStyle = '#181024';
     ctx.font = '32px "Lilita One", "Arial Black", sans-serif';
     ctx.fillText('CATCH', x + 20, y + 80);
+
+    const missingPearl = this.got >= this.need && this.gotPearls < 1;
+    const missingFruit = this.got >= this.need && this.gotFruits < 1;
+    const ringPulse = 0.55 + 0.45 * Math.sin(this.time * 18);
+
+    if (missingPearl) {
+      ctx.strokeStyle = `rgba(239, 68, 68, ${ringPulse})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x + 156, y + 78, 30, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     if (!drawSprite(ctx, 'boba/pearl', x + 156, y + 78, 52)) this.emoji(ctx, '⚫', x + 156, y + 78, 44);
+    if (this.gotPearls >= 1) this.drawCheckBadge(ctx, x + 178, y + 96);
+
+    ctx.fillStyle = '#181024';
     ctx.fillText('+', x + 194, y + 80);
+
+    if (missingFruit) {
+      ctx.strokeStyle = `rgba(239, 68, 68, ${ringPulse})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x + 256, y + 76, 33, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     const fruitArt = DROP_ART[this.flavor];
     if (!fruitArt || !drawSprite(ctx, fruitArt, x + 256, y + 76, 62)) this.emoji(ctx, this.flavor, x + 256, y + 76, 54);
+    if (this.gotFruits >= 1) this.drawCheckBadge(ctx, x + 282, y + 96);
 
-    ctx.font = '23px "Lilita One", "Arial Black", sans-serif';
-    ctx.fillStyle = '#9d174d';
-    ctx.fillText(`${this.got} / ${this.need} IN THE CUP`, x + 20, y + 126);
+    ctx.font = '22px "Lilita One", "Arial Black", sans-serif';
+    if (missingFruit || missingPearl) {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText(missingFruit ? 'NEED AT LEAST 1 FRUIT!' : 'NEED AT LEAST 1 PEARL!', x + 20, y + 126);
+    } else {
+      ctx.fillStyle = '#9d174d';
+      ctx.fillText(`${this.got} / ${this.need} (NEED BOTH!)`, x + 20, y + 126);
+    }
 
     // Patience bar.
     ctx.fillStyle = '#e5e7eb';
@@ -398,6 +446,27 @@ export class Boba extends MiniGame {
       const art = DROP_ART[g];
       if (!art || !drawSprite(ctx, art, gx, y + 232, 44)) this.emoji(ctx, g, gx, y + 232, 32);
     });
+  }
+
+  private drawCheckBadge(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+    ctx.save();
+    ctx.fillStyle = '#16a34a';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, cy + 0.5);
+    ctx.lineTo(cx - 1.5, cy + 4);
+    ctx.lineTo(cx + 5.5, cy - 4);
+    ctx.stroke();
+    ctx.restore();
   }
 
   private drawCup(ctx: CanvasRenderingContext2D): void {

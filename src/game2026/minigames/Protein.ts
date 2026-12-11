@@ -533,7 +533,7 @@ export class Protein extends MiniGame {
       ctx.stroke();
     }
 
-    // Heroic Protein Shaker Starfighter!
+    // Realistic Gym Protein Shaker Bottle!
     const blink = this.invulnerable > 0 && Math.floor(this.time * 12) % 2 === 0;
     ctx.globalAlpha = blink ? 0.4 : 1;
     if (this.power > 0) {
@@ -543,27 +543,21 @@ export class Protein extends MiniGame {
       ctx.fillStyle = aura;
       ctx.fillRect(this.x - 100, SHAKER_Y - 100, 200, 200);
     }
-    // Live twin thruster flame glow underneath the shaker.
-    const flameH = 22 + Math.sin(this.time * 38) * 8;
-    ctx.fillStyle = this.power > 0 ? '#7cf26b' : '#38bdf8';
-    for (const side of [-22, 22]) {
-      ctx.beginPath();
-      ctx.moveTo(this.x + side - 8, SHAKER_Y + 46);
-      ctx.lineTo(this.x + side + 8, SHAKER_Y + 46);
-      ctx.lineTo(this.x + side, SHAKER_Y + 46 + flameH);
-      ctx.closePath();
-      ctx.fill();
-    }
+    // Crisp athletic ground shadow / neon base pad under the shaker bottle.
+    ctx.fillStyle = this.power > 0 ? 'rgba(124, 242, 107, 0.35)' : 'rgba(56, 189, 248, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(this.x, SHAKER_Y + 56, 52, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
     const recoilY = this.muzzle * 9;
     if (this.muzzle > 0.15) {
-      const mf = ctx.createRadialGradient(this.x, SHAKER_Y - 78, 4, this.x, SHAKER_Y - 78, 44 * this.muzzle);
+      const mf = ctx.createRadialGradient(this.x, SHAKER_Y - 88, 4, this.x, SHAKER_Y - 88, 44 * this.muzzle);
       mf.addColorStop(0, '#ffffff');
       mf.addColorStop(0.45, this.power > 0 ? 'rgba(124, 242, 107, 0.85)' : 'rgba(56, 189, 248, 0.85)');
       mf.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.fillStyle = mf;
-      ctx.fillRect(this.x - 50, SHAKER_Y - 128, 100, 100);
+      ctx.fillRect(this.x - 50, SHAKER_Y - 138, 100, 100);
     }
-    const drewShaker = drawSprite(ctx, 'protein/shaker', this.x, SHAKER_Y - 6 + recoilY, 154, { rot: this.tilt });
+    const drewShaker = drawSprite(ctx, 'protein/shaker', this.x, SHAKER_Y - 12 + recoilY, 166, { rot: this.tilt });
     if (!drewShaker) {
       ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();

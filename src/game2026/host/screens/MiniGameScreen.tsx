@@ -33,9 +33,11 @@ interface Props {
   onWin(): void;
   /** Called when the win card is done. */
   onDone(): void;
+  /** Called when both tries on this round fail: reset Austin & Maddy back to Round 1! */
+  onTeamWipeout(): void;
 }
 
-type Phase = 'brief' | 'ready' | 'playing' | 'won' | 'lost';
+type Phase = 'brief' | 'ready' | 'playing' | 'won' | 'lost' | 'wipeout';
 
 interface View {
   phase: Phase;
@@ -47,17 +49,16 @@ interface View {
 
 const NAME: Record<PlayerRole, string> = { austin: 'AUSTIN', maddy: 'MADDY' };
 const PORTRAIT: Record<PlayerRole, string> = { austin: 'hub/austin-portrait', maddy: 'hub/maddy-portrait' };
-const BRIEF_AUTO_START = 20;
-const RETRY_SECONDS = 6;
+const MAX_TRIES = CONFIG.team.maxTriesPerRound;
 
-/** One mini-game on the TV: how-to card, countdown, play, then a win or a try-again card. */
-export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef, debugOpen, onWin, onDone }: Props) {
+/** One mini-game on the TV: how-to card, countdown, play, then a win, 1 retry, or team wipeout. */
+export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View | null>(null);
 
   // Props that change often are read through refs, so the game loop is created once per game.
-  const live = useRef({ session, onWin, onDone, debugOpen });
-  live.current = { session, onWin, onDone, debugOpen };
+  const live = useRef({ session, onWin, onDone, onTeamWipeout, debugOpen });
+  live.current = { session, onWin, onDone, onTeamWipeout, debugOpen };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -75,6 +76,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
     let raf = 0;
     let last = performance.now();
     let doneCalled = false;
+    let wipeoutCalled = false;
 
     const keys = { left: false, right: false };
     const input: MiniInput = { pointer: null, axis: 0, down: false, pressed: false, released: false, pressed2: false };
@@ -111,18 +113,28 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
       live.current.onDone();
     };
 
+    const wipeout = () => {
+      if (wipeoutCalled) return;
+      wipeoutCalled = true;
+      live.current.onTeamWipeout();
+    };
+
     /** Space, click, phone button or phone "advance" while a card shows. Returns true if it was used. */
     const advance = (): boolean => {
       const age = performance.now() - phaseStart;
-      if (phase === 'brief' && age > 600) {
+      if (phase === 'brief' && age > 500) {
         setPhase('ready');
         return true;
       }
-      if (phase === 'lost' && age > 1200) {
+      if (phase === 'lost' && age > 900) {
         retry();
         return true;
       }
-      if (phase === 'won' && age > 1500) {
+      if (phase === 'wipeout' && age > 1200) {
+        wipeout();
+        return true;
+      }
+      if (phase === 'won' && age > 1200) {
         finish();
         return true;
       }
@@ -207,7 +219,6 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
       controller = effectiveRoles(info.star, { austin: s.present('austin'), maddy: s.present('maddy') }).shooter;
 
       let count = 0;
-      if (phase === 'brief' && age > BRIEF_AUTO_START) setPhase('ready', now);
       if (phase === 'ready') {
         count = 3 - Math.floor(age);
         if (count < lastBeep && count > 0) {
@@ -219,7 +230,6 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
           setPhase('playing', now);
         }
       }
-      if (phase === 'lost' && age > RETRY_SECONDS) retry();
       if (phase === 'won' && age > CONFIG.timing.stageClearSeconds) finish();
 
       input.axis = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -239,8 +249,13 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
           live.current.onWin();
         } else if (game.status === 'lost') {
           sfx.fail();
-          soundtrack.say('try-again');
-          setPhase('lost', now);
+          if (attempt >= MAX_TRIES) {
+            soundtrack.say('wipeout');
+            setPhase('wipeout', now);
+          } else {
+            soundtrack.say('try-again');
+            setPhase('lost', now);
+          }
         }
       } else {
         // Keep confetti and sparks moving behind the cards.
@@ -313,7 +328,10 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
       <canvas ref={canvasRef} className="ou26-canvas" width={BOARD.width} height={BOARD.height} />
 
       <aside className="ou26-hud is-left">
-        <div className="ou26-hud-stage">ROUND {info.slot} / 5</div>
+        <div className="ou26-hud-stage">ROUND {info.slot} / 6</div>
+        <div className={`ou26-try-pill${(view?.attempt ?? 1) >= MAX_TRIES ? ' is-final' : ''}`}>
+          {(view?.attempt ?? 1) >= MAX_TRIES ? `FINAL TRY · ${MAX_TRIES} / ${MAX_TRIES}` : `TRY ${view?.attempt ?? 1} / ${MAX_TRIES}`}
+        </div>
         <div className={`ou26-turn is-${info.star}`}>
           <img src={artUrl(PORTRAIT[info.star])} alt={NAME[info.star]} className="ou26-turn-art" />
           <b>{NAME[info.star]}</b>
@@ -412,21 +430,33 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
 
       {phase === 'lost' && view && (
         <div className="ou26-clearcard is-lost">
-          <div className="ou26-kicker">MISSION FAILED · TRY {view.attempt}</div>
+          <div className="ou26-kicker">
+            TRY {view.attempt} OF {MAX_TRIES} FAILED · FINAL CHANCE NEXT
+          </div>
           <h2>SO CLOSE!</h2>
           <p className="ou26-objective">{info.objective}</p>
-          <p>{view.attempt + 1 >= CONFIG.forgiveness.assistFromAttempt ? 'Backup is on the way: the next try is a little easier.' : 'Shake it off. Same mission, new try.'}</p>
-          <div className="ou26-skip">press your button (or Space) to try again</div>
+          <p>One retry left! Lose again and Austin &amp; Maddy start back at Round 1 as a team.</p>
+          <div className="ou26-skip">Press your button, click, or press Space for your FINAL TRY</div>
+        </div>
+      )}
+
+      {phase === 'wipeout' && (
+        <div className="ou26-clearcard is-lost is-wipeout">
+          <div className="ou26-kicker">BOTH TRIES USED · TEAM WIPEOUT</div>
+          <h2>BACK TO ROUND 1!</h2>
+          <p className="ou26-objective">Each round allows 1 retry before a full team reset.</p>
+          <p>Shake it off — Austin &amp; Maddy start over from Round 1 together!</p>
+          <div className="ou26-skip">Press your button, click, or press Space to restart from Round 1</div>
         </div>
       )}
 
       {phase === 'won' && (
         <div className="ou26-clearcard">
-          <MissionRail current={(info.slot === 4 ? 'birds' : `game${info.slot + 1}`) as Screen} unlocked={unlocked} />
+          <MissionRail current={(info.slot === 4 ? 'homework' : `game${info.slot + 1}`) as Screen} unlocked={unlocked} />
           <div className="ou26-kicker">ROUND {info.slot} CLEAR</div>
           <h2>TUMBLER {info.slot} CRACKED!</h2>
           <div className="ou26-clear-tile">{CONFIG.revealCharactersEarly ? CONFIG.code[info.slot - 1] : '🔓'}</div>
-          <p>{info.slot === 4 ? 'All four tumblers are open. One last lock…' : `Next up: ${NAME[other]}!`}</p>
+          <p>{info.slot === 4 ? 'All four tumblers are open! Watch out — a boss is blocking the way…' : `Next up: ${NAME[other]}!`}</p>
           <div className="ou26-skip">Space, click or phone to continue</div>
         </div>
       )}
