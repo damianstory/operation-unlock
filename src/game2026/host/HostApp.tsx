@@ -1,0 +1,266 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import '../game2026.css';
+import { sfx } from '../audio/sfx';
+import { soundtrack, type MusicTrack } from '../audio/soundtrack';
+import { BOARD, CONFIG } from '../config';
+import { preloadVaultFrames, warm2026Art } from '../render/assets';
+import { clearProgress, freshProgress, loadProgress, saveProgress, type Progress } from '../state/progress';
+import { GAMES } from '../minigames/registry';
+import { screenGame, type Screen } from '../types';
+import { CheerLayer, type CheerLayerHandle } from './CheerLayer';
+import { DevToolbar } from './DevToolbar';
+import { BirdRound } from './screens/BirdRound';
+import { Intro } from './screens/Intro';
+import { Lobby } from './screens/Lobby';
+import { MiniGameScreen, type GameApi } from './screens/MiniGameScreen';
+import { VaultReveal } from './screens/VaultReveal';
+import { useHostSession, type InputHandler } from './useHostSession';
+
+type Round = 'game1' | 'game2' | 'game3' | 'game4' | 'birds';
+const NEXT: Record<Round, Screen> = { game1: 'game2', game2: 'game3', game3: 'game4', game4: 'birds', birds: 'reveal' };
+const SCREEN_TRACK: Record<Screen, MusicTrack | null> = {
+  intro: 'lobby',
+  lobby: 'lobby',
+  game1: 'hoops',
+  game2: 'boba',
+  game3: 'protein',
+  game4: 'guinea',
+  birds: null,
+  reveal: 'vault',
+};
+
+/** Scale the 1920 x 1080 stage to fit the window (letterboxed 16:9). */
+function useStageScale(): number {
+  const [scale, setScale] = useState(() => Math.min(window.innerWidth / BOARD.width, window.innerHeight / BOARD.height));
+  useEffect(() => {
+    const onResize = () => setScale(Math.min(window.innerWidth / BOARD.width, window.innerHeight / BOARD.height));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return scale;
+}
+
+/** Operation Unlock 2026: the TV / host screen at "/". */
+export default function HostApp() {
+  const [progress, setProgress] = useState<Progress>(() => loadProgress());
+  /** What is on screen. It can trail `progress.screen` while a "cleared" card shows. */
+  const [view, setView] = useState<Screen>(progress.screen);
+  const [viewKey, setViewKey] = useState(0);
+  const [debug, setDebug] = useState(() => new URLSearchParams(window.location.search).get('debug') === '1');
+  const [soundLocked, setSoundLocked] = useState(true);
+  const [hype, setHype] = useState(0);
+  const scale = useStageScale();
+
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const hypeRef = useRef(0);
+  const cheerLayer = useRef<CheerLayerHandle>(null);
+  const screenInput = useRef<InputHandler | null>(null);
+  const gameApi = useRef<GameApi | null>(null);
+  const cheerTimes = useRef(new Map<string, number[]>());
+
+  const onRoomChange = useCallback((room: string) => setProgress((p) => (p.roomCode === room ? p : { ...p, roomCode: room })), []);
+  const session = useHostSession(progress.roomCode, onRoomChange);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
+  useEffect(() => saveProgress(progress), [progress]);
+
+  // Preload all bespoke Nano Banana 3 art in the background; warm the 48 Vault frames ahead of the finale.
+  useEffect(() => {
+    warm2026Art();
+  }, []);
+  useEffect(() => {
+    if (view === 'game4' || view === 'birds' || view === 'reveal') void preloadVaultFrames();
+  }, [view]);
+
+  const addHype = useCallback((amount: number) => {
+    if (screenGame(viewRef.current) === null || !gameApi.current) return;
+    hypeRef.current += amount;
+    if (hypeRef.current >= 100) {
+      hypeRef.current = 0;
+      gameApi.current.addLife();
+    }
+    setHype(hypeRef.current);
+  }, []);
+
+  const go = useCallback((screen: Screen) => {
+    sfx.stopLoops();
+    soundtrack.stopVoice();
+    sessionRef.current.setPublic({ screen, phase: 'idle', controller: null, star: null, pad: null, quiz: null });
+    setProgress((p) => ({ ...p, screen }));
+    setView(screen);
+    setViewKey((k) => k + 1);
+  }, []);
+
+  /** A round was won: save the unlock and the next screen NOW. The view follows when the card ends. */
+  const win = useCallback((round: Round) => {
+    setProgress((p) => {
+      const unlocked = [...p.unlocked] as Progress['unlocked'];
+      const slot = screenGame(round);
+      if (slot !== null) unlocked[slot - 1] = true;
+      return { ...p, unlocked, screen: NEXT[round] };
+    });
+    hypeRef.current = 0;
+    setHype(0);
+  }, []);
+  const cardDone = useCallback(() => go(progressRef.current.screen), [go]);
+  const introDone = useCallback(() => go('lobby'), [go]);
+
+  // One handler for every phone message. Cheers work on all screens; the rest goes to the screen.
+  useEffect(() => {
+    session.setInputHandler((msg, role, clientId) => {
+      if (msg.t === 'cheer') {
+        const now = Date.now();
+        const times = (cheerTimes.current.get(clientId) ?? []).filter((t) => now - t < 1000);
+        if (times.length >= CONFIG.hype.maxCheersPerSecond) return;
+        times.push(now);
+        cheerTimes.current.set(clientId, times);
+        cheerLayer.current?.spawn(msg.kind);
+        if (msg.kind === 'swish') sfx.swish();
+        else if (msg.kind === 'boba') sfx.pop();
+        else if (msg.kind === 'squeak') sfx.squeak();
+        else sfx.cheer();
+        addHype(CONFIG.hype.perCheer);
+        return;
+      }
+      if (msg.t === 'advance' && viewRef.current === 'lobby') {
+        if (role !== 'crowd') go('game1');
+        return;
+      }
+      if (msg.t === 'advance' && viewRef.current === 'intro') {
+        go('lobby');
+        return;
+      }
+      screenInput.current?.(msg, role, clientId);
+    });
+    return () => session.setInputHandler(null);
+    // The session's methods are stable; `session` itself is a new object each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.setInputHandler, addHype, go]);
+
+  // Sound: browsers need one click or key press on THIS page before audio can start.
+  useEffect(() => {
+    sfx.setMuted(progress.muted);
+    soundtrack.setMuted(progress.muted);
+  }, [progress.muted]);
+  useEffect(() => {
+    soundtrack.setTrack(SCREEN_TRACK[view]);
+  }, [view]);
+  useEffect(() => {
+    const unlock = () => {
+      sfx.unlock();
+      soundtrack.unlock();
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    const poll = setInterval(() => setSoundLocked(sfx.locked()), 400);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      clearInterval(poll);
+      sfx.stopLoops();
+      soundtrack.setTrack(null);
+      soundtrack.stopVoice();
+    };
+  }, []);
+
+  // Global keys: M = mute, Shift + D = dev toolbar, Shift + N = emergency "win this round".
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyM') setProgress((p) => ({ ...p, muted: !p.muted }));
+      else if (e.shiftKey && e.code === 'KeyD') setDebug((d) => !d);
+      else if (e.shiftKey && e.code === 'KeyN') gameApi.current?.debugWin();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const unlockedCount = progress.unlocked.filter(Boolean).length;
+  useEffect(() => {
+    session.setPublic({ screen: view, unlockedCount, hype, soundLocked: soundLocked && !progress.muted });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.setPublic, view, unlockedCount, hype, soundLocked, progress.muted]);
+
+  // A new phone joined: little chime.
+  const joined = session.roster.filter((r) => r.connected).length;
+  const joinedBefore = useRef(0);
+  useEffect(() => {
+    if (joined > joinedBefore.current) sfx.join();
+    joinedBefore.current = joined;
+  }, [joined]);
+
+  const reset = () => {
+    clearProgress();
+    hypeRef.current = 0;
+    setHype(0);
+    setProgress({ ...freshProgress(), roomCode: progressRef.current.roomCode, muted: progressRef.current.muted, screen: 'lobby' });
+    sessionRef.current.setPublic({ screen: 'lobby', phase: 'idle', controller: null, star: null, pad: null, quiz: null });
+    setView('lobby');
+    setViewKey((k) => k + 1);
+  };
+
+  const slot = screenGame(view);
+
+  return (
+    <div className="ou26-root">
+      <div className="ou26-fit" style={{ width: BOARD.width * scale, height: BOARD.height * scale }}>
+        <div className="ou26-frame" style={{ transform: `scale(${scale})` }}>
+          {view === 'intro' && <Intro key={viewKey} onDone={introDone} />}
+          {view === 'lobby' && <Lobby key={viewKey} session={session} unlocked={progress.unlocked} onStart={() => go('game1')} />}
+          {slot !== null && (
+            <MiniGameScreen
+              key={viewKey}
+              info={GAMES[slot]}
+              session={session}
+              unlocked={progress.unlocked}
+              hype={hype}
+              inputRef={screenInput}
+              apiRef={gameApi}
+              debugOpen={debug}
+              onWin={() => win(view as Round)}
+              onDone={cardDone}
+            />
+          )}
+          {view === 'birds' && (
+            <BirdRound
+              key={viewKey}
+              session={session}
+              unlocked={progress.unlocked}
+              muted={progress.muted}
+              inputRef={screenInput}
+              apiRef={gameApi}
+              debugOpen={debug}
+              onWin={() => win('birds')}
+              onDone={cardDone}
+            />
+          )}
+          {view === 'reveal' && <VaultReveal key={viewKey} />}
+
+          <CheerLayer ref={cheerLayer} />
+
+          <button className="ou26-mute" onClick={() => setProgress((p) => ({ ...p, muted: !p.muted }))} title="Mute (M)">
+            {progress.muted ? '🔇' : '🔊'}
+          </button>
+          {soundLocked && !progress.muted && (
+            <button
+              className="ou26-soundbadge"
+              onClick={() => {
+                sfx.unlock();
+                soundtrack.unlock();
+              }}
+            >
+              🔈 CLICK ONCE FOR SOUND
+            </button>
+          )}
+        </div>
+      </div>
+
+      {debug && (
+        <DevToolbar view={view} session={session} onJump={go} onReset={reset} onProgress={() => gameApi.current?.debugWin()} onClose={() => setDebug(false)} />
+      )}
+    </div>
+  );
+}

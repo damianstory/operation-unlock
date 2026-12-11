@@ -1,0 +1,212 @@
+/**
+ * TV side of the phone link: owns the room code, the roster (who holds which role),
+ * presence, and the state snapshot the phones draw their pads from.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createHostLink, readForcedTransport, type HostLink } from '../net/createTransport';
+import { makeRoomCode } from '../net/roomCode';
+import type { ClientMsg, LinkStatus } from '../net/transport';
+import type { PlayerRole, PublicState, Role, RosterEntry } from '../types';
+
+const PRESENCE_MS = 4000;
+const MAX_CROWD = 12;
+const ID_RETRIES = 3;
+const ID_RETRY_MS = 1500;
+
+export type InputHandler = (msg: ClientMsg, role: Role, clientId: string) => void;
+
+export interface HostSession {
+  room: string;
+  /** Joined phones (for badges). Refreshed twice a second. */
+  roster: RosterEntry[];
+  bcStatus: LinkStatus;
+  peerStatus: LinkStatus;
+  /** Live check: is this player's phone connected right now? */
+  present(role: PlayerRole): boolean;
+  /** One handler gets every gameplay message from joined phones. */
+  setInputHandler(handler: InputHandler | null): void;
+  /** Change part of the public state. It is sent to phones on the next tick. */
+  setPublic(patch: Partial<PublicState>): void;
+}
+
+interface Member {
+  role: Role;
+  lastSeen: number;
+}
+
+function basePublic(): PublicState {
+  return {
+    screen: 'intro',
+    phase: 'idle',
+    controller: null,
+    star: null,
+    pad: null,
+    gameTitle: '',
+    lives: 0,
+    hype: 0,
+    unlockedCount: 0,
+    roster: [],
+    quiz: null,
+    soundLocked: true,
+  };
+}
+
+export function useHostSession(initialRoom: string | null, onRoomChange: (room: string) => void): HostSession {
+  const [room, setRoom] = useState(() => initialRoom ?? makeRoomCode());
+  const [roster, setRoster] = useState<RosterEntry[]>([]);
+  const [bcStatus, setBcStatus] = useState<LinkStatus>('connecting');
+  const [peerStatus, setPeerStatus] = useState<LinkStatus>('connecting');
+
+  const members = useRef(new Map<string, Member>());
+  const handler = useRef<InputHandler | null>(null);
+  const pub = useRef<PublicState>(basePublic());
+  const dirty = useRef(true);
+  const onRoomChangeRef = useRef(onRoomChange);
+  onRoomChangeRef.current = onRoomChange;
+
+  // Tell the owner the room code (it is saved, so a TV reload keeps it).
+  useEffect(() => {
+    onRoomChangeRef.current(room);
+  }, [room]);
+
+  useEffect(() => {
+    const forced = readForcedTransport(window.location.search);
+    let link: HostLink | null = null;
+    let idRetries = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastSent = 0;
+    members.current.clear();
+
+    const isConnected = (m: Member) => Date.now() - m.lastSeen < PRESENCE_MS;
+    const rosterNow = (): RosterEntry[] => [...members.current].map(([clientId, m]) => ({ clientId, role: m.role, connected: isConnected(m) }));
+
+    const onJoin = (from: string, role: Role, l: HostLink) => {
+      const map = members.current;
+      if (role === 'crowd') {
+        const crowd = [...map.values()].filter((m) => m.role === 'crowd' && isConnected(m)).length;
+        if (!map.has(from) && crowd >= MAX_CROWD) {
+          l.send({ t: 'joinResult', ok: false, reason: 'full' }, from);
+          return;
+        }
+      } else {
+        for (const [id, m] of map) {
+          if (id === from || m.role !== role) continue;
+          // A player role is held only while its phone is connected.
+          if (isConnected(m)) {
+            l.send({ t: 'joinResult', ok: false, reason: 'taken' }, from);
+            return;
+          }
+          map.delete(id);
+        }
+      }
+      map.set(from, { role, lastSeen: Date.now() });
+      l.send({ t: 'joinResult', ok: true, role }, from);
+      dirty.current = true;
+      setRoster(rosterNow());
+    };
+
+    const start = () => {
+      const l = createHostLink(room, forced);
+      link = l;
+
+      const syncStatus = () => {
+        setBcStatus(l.bcStatus());
+        setPeerStatus(l.peerStatus());
+      };
+      syncStatus();
+
+      l.onStatus((_, why) => {
+        syncStatus();
+        if (l.peerStatus() === 'open') idRetries = 0;
+        if (l.peerStatus() === 'closed' && why === 'id-taken' && !retryTimer) {
+          // The broker still holds this room's id, often for a moment after a TV reload.
+          // Try the same code a few times before giving up on it.
+          retryTimer = setTimeout(() => {
+            retryTimer = null;
+            if (link !== l) return;
+            if (idRetries++ < ID_RETRIES) l.retryPeer();
+            else setRoom(makeRoomCode()); // rebuilds both transports through this effect
+          }, ID_RETRY_MS);
+        }
+      });
+
+      l.onMessage((msg, from) => {
+        if (msg.t === 'ping') {
+          const m = members.current.get(from);
+          if (m) m.lastSeen = Date.now();
+          l.send({ t: 'pong', ts: msg.ts }, from);
+          return;
+        }
+        if (msg.t === 'join') {
+          onJoin(from, msg.role, l);
+          return;
+        }
+        // Gameplay messages count only from phones that joined.
+        const m = members.current.get(from);
+        if (!m) return;
+        m.lastSeen = Date.now();
+        handler.current?.(msg, m.role, from);
+      });
+    };
+
+    // StrictMode mounts effects twice in dev. A short delay (cancelled on cleanup)
+    // makes sure only one page ever asks the broker for this room's id.
+    const startTimer = setTimeout(start, 50);
+
+    const tick = setInterval(() => {
+      const now = Date.now();
+      if (link && (dirty.current || now - lastSent > 200)) {
+        dirty.current = false;
+        lastSent = now;
+        pub.current.roster = rosterNow();
+        link.send({ t: 'stateSync', s: pub.current });
+      }
+    }, 50);
+
+    const rosterTick = setInterval(() => {
+      // Forget phones that have been gone for a long time.
+      for (const [id, m] of members.current) if (Date.now() - m.lastSeen > 60_000) members.current.delete(id);
+      setRoster(rosterNow());
+    }, 500);
+
+    // Free the room id at the broker fast when the TV page goes away.
+    const onPageHide = () => link?.close();
+    window.addEventListener('pagehide', onPageHide);
+
+    return () => {
+      clearTimeout(startTimer);
+      if (retryTimer) clearTimeout(retryTimer);
+      clearInterval(tick);
+      clearInterval(rosterTick);
+      window.removeEventListener('pagehide', onPageHide);
+      link?.close();
+      link = null;
+    };
+  }, [room]);
+
+  const api = useMemo(
+    () => ({
+      present(role: PlayerRole): boolean {
+        const now = Date.now();
+        for (const m of members.current.values()) if (m.role === role && now - m.lastSeen < PRESENCE_MS) return true;
+        return false;
+      },
+      setInputHandler(h: InputHandler | null): void {
+        handler.current = h;
+      },
+      setPublic(patch: Partial<PublicState>): void {
+        const state = pub.current as unknown as Record<string, unknown>;
+        for (const [key, value] of Object.entries(patch)) {
+          const same = key === 'quiz' || key === 'pad' ? JSON.stringify(state[key]) === JSON.stringify(value) : state[key] === value;
+          if (!same) {
+            state[key] = value;
+            dirty.current = true;
+          }
+        }
+      },
+    }),
+    [],
+  );
+
+  return { room, roster, bcStatus, peerStatus, ...api };
+}

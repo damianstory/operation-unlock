@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
+import { artUrl } from '../../render/assets';
+import type { PlayerRole } from '../../types';
+import { MissionRail } from '../MissionRail';
+import type { HostSession } from '../useHostSession';
+
+interface Props {
+  session: HostSession;
+  unlocked: boolean[];
+  onStart(): void;
+}
+
+/** Full-bleed Christmas Spy HQ Lobby: QR code, illustrated agent cards, mission trail, start controls. */
+export function Lobby({ session, unlocked, onStart }: Props) {
+  const qrRef = useRef<HTMLCanvasElement>(null);
+  const [linkSlow, setLinkSlow] = useState(false);
+  const joinUrl = `${window.location.origin}/join/${session.room}`;
+
+  useEffect(() => {
+    if (qrRef.current) void QRCode.toCanvas(qrRef.current, joinUrl, { width: 360, margin: 1, color: { dark: '#181024', light: '#fffaf0' } });
+  }, [joinUrl]);
+
+  useEffect(() => {
+    if (session.peerStatus === 'open') {
+      setLinkSlow(false);
+      return;
+    }
+    const timer = setTimeout(() => setLinkSlow(true), 6000);
+    return () => clearTimeout(timer);
+  }, [session.peerStatus]);
+
+  const here = (role: PlayerRole) => session.roster.some((r) => r.role === role && r.connected);
+  const crowd = session.roster.filter((r) => r.role === 'crowd' && r.connected).length;
+  const anyPlayer = here('austin') || here('maddy');
+
+  return (
+    <div className="ou26-screen ou26-lobby" style={{ backgroundImage: `url(${artUrl('hub/lobby-bg')})` }}>
+      <header className="ou26-lobby-head">
+        <div className="ou26-kicker">CHRISTMAS 2026 · TOP SECRET</div>
+        <h1 className="ou26-title">OPERATION UNLOCK</h1>
+        <div className="ou26-sub">Austin &amp; Maddy: win four missions, then one last lock. Open the vault. Get the code.</div>
+      </header>
+
+      <div className="ou26-lobby-body">
+        <section className="ou26-card ou26-join">
+          <div className="ou26-card-label">GRAB YOUR PHONE · SCAN TO JOIN</div>
+          <canvas ref={qrRef} className="ou26-qr" width={360} height={360} />
+          <div className="ou26-room">
+            <span>ROOM</span>
+            <b>{session.room}</b>
+          </div>
+          <div className="ou26-url">{joinUrl.replace(/^https?:\/\//, '')}</div>
+          {linkSlow && <div className="ou26-warn">Phone link is offline. Use the laptop, or check the internet.</div>}
+        </section>
+
+        <section className="ou26-lobby-side">
+          <MissionRail current="lobby" unlocked={unlocked} />
+
+          <div className="ou26-badges">
+            <div className={`ou26-badge is-austin${here('austin') ? ' is-on' : ''}`}>
+              <img src={artUrl('hub/austin-portrait')} alt="Austin" className="ou26-badge-art" />
+              <div>
+                <b>AUSTIN</b>
+                <small>{here('austin') ? 'CONNECTED · READY' : 'waiting for phone…'}</small>
+              </div>
+            </div>
+            <div className={`ou26-badge is-maddy${here('maddy') ? ' is-on' : ''}`}>
+              <img src={artUrl('hub/maddy-portrait')} alt="Maddy" className="ou26-badge-art" />
+              <div>
+                <b>MADDY</b>
+                <small>{here('maddy') ? 'CONNECTED · READY' : 'waiting for phone…'}</small>
+              </div>
+            </div>
+            <div className={`ou26-badge is-crowd${crowd > 0 ? ' is-on' : ''}`}>
+              <img src={artUrl('hub/family-badge')} alt="Family Cheer Squad" className="ou26-badge-art" />
+              <div>
+                <b>FAMILY CHEER SQUAD</b>
+                <small>{crowd > 0 ? `${crowd} CHEERING` : 'optional · cheer for extra lives'}</small>
+              </div>
+            </div>
+          </div>
+
+          <div className="ou26-start">
+            {anyPlayer && (
+              <button className="ou26-btn is-gold" onClick={onStart}>
+                START MISSION
+              </button>
+            )}
+            <button className={`ou26-btn${anyPlayer ? ' is-ghost' : ' is-gold'}`} onClick={onStart}>
+              START ON LAPTOP ONLY
+              <small>keyboard / mouse</small>
+            </button>
+            <div className="ou26-keys">
+              Laptop: <b>← →</b> or <b>mouse</b> to move · <b>Space</b> or <b>click</b> for action · <b>↑ ↓</b> in the gym · <b>M</b> mute
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

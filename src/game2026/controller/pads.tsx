@@ -1,0 +1,281 @@
+/**
+ * The phone pads. Big touch targets, no game board: eyes stay on the TV.
+ * Each pad gets the TV's public state and a `send` function.
+ */
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import type { ClientMsg } from '../net/transport';
+import { artUrl } from '../render/assets';
+import type { CheerKind, PublicState, Role } from '../types';
+
+type Send = (msg: ClientMsg) => void;
+
+function buzz(ms = 15): void {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    // No haptics on this phone. Fine.
+  }
+}
+
+/** Send the newest value at most 30 times a second. */
+function useThrottledSend<T>(send: (value: T) => void): (value: T) => void {
+  const latest = useRef<T | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return (value: T) => {
+    latest.current = value;
+    if (timer.current) return;
+    sendRef.current(value);
+    latest.current = null;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      if (latest.current !== null) {
+        sendRef.current(latest.current);
+        latest.current = null;
+      }
+    }, 33);
+  };
+}
+
+/** A horizontal drag track. Value goes from 0 (left) to 1 (right). */
+function Track({ value, onChange, className, children }: { value: number; onChange(v: number): void; className: string; children?: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const read = (e: ReactPointerEvent) => {
+    const rect = ref.current!.getBoundingClientRect();
+    const pad = 36;
+    onChange(Math.max(0, Math.min(1, (e.clientX - rect.left - pad) / (rect.width - pad * 2))));
+  };
+  return (
+    <div
+      ref={ref}
+      className={`ou26c-track ${className}`}
+      onPointerDown={(e) => {
+        dragging.current = true;
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+        read(e);
+      }}
+      onPointerMove={(e) => dragging.current && read(e)}
+      onPointerUp={() => (dragging.current = false)}
+      onPointerCancel={() => (dragging.current = false)}
+      onLostPointerCapture={() => (dragging.current = false)}
+    >
+      <div className="ou26c-track-line" />
+      <div className="ou26c-thumb" style={{ left: `calc(36px + (100% - 72px) * ${value})` }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- role picker
+
+const ROLE_INFO: { role: Role; name: string; art: string; line: string }[] = [
+  { role: 'austin', name: 'AUSTIN', art: 'hub/austin-portrait', line: 'Basketball · Protein' },
+  { role: 'maddy', name: 'MADDY', art: 'hub/maddy-portrait', line: 'Boba tea · Guinea pigs' },
+  { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer, confetti, extra lives, bird calls' },
+];
+
+export function RolePicker({ state, clientId, error, onPick }: { state: PublicState | null; clientId: string; error: string | null; onPick(role: Role): void }) {
+  const taken = (role: Role) => role !== 'crowd' && !!state?.roster.some((r) => r.role === role && r.connected && r.clientId !== clientId);
+  return (
+    <div className="ou26c-pad ou26c-roles">
+      <h1>WHO ARE YOU?</h1>
+      {ROLE_INFO.map((r) => (
+        <button key={r.role} className={`ou26c-role is-${r.role}`} disabled={taken(r.role)} onClick={() => onPick(r.role)}>
+          <img src={artUrl(r.art)} alt="" className="ou26c-role-art" />
+          <span>
+            <b>{r.name}</b>
+            <small>{taken(r.role) ? 'already taken' : r.line}</small>
+          </span>
+        </button>
+      ))}
+      {error && <div className="ou26c-error">{error}</div>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- mini-game pad
+
+const PLAYER_ART: Record<string, string> = { austin: 'hub/austin-portrait', maddy: 'hub/maddy-portrait' };
+
+/** The active player's pad: one slide track and one big button, labelled by the mini-game. */
+export function GamePad({ state, role, send }: { state: PublicState; role: Role; send: Send }) {
+  const [x, setX] = useState(0.5);
+  const sendX = useThrottledSend<number>((value) => send({ t: 'move', x: value }));
+  const set = (value: number) => {
+    const clamped = Math.max(0, Math.min(1, value));
+    setX(clamped);
+    sendX(clamped);
+  };
+  const held = useRef(false);
+  const down = (e: ReactPointerEvent<HTMLElement>) => {
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    held.current = true;
+    buzz(20);
+    send({ t: 'action', down: true });
+  };
+  const up = () => {
+    if (!held.current) return;
+    held.current = false;
+    send({ t: 'action', down: false });
+  };
+  const tap2 = (e: ReactPointerEvent<HTMLElement>) => {
+    e.preventDefault();
+    buzz(20);
+    send({ t: 'action', down: true, b: 2 });
+  };
+  // Never leave the button "held" on the TV if this pad goes away.
+  useEffect(() => up, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pad = state.pad;
+  const playing = state.phase === 'playing';
+  let label = pad?.action ?? 'GO!';
+  let sub = pad?.hold ? 'tap or hold' : 'tap';
+  if (state.phase === 'brief') {
+    label = "I'M READY!";
+    sub = 'read the mission on the TV first';
+  } else if (state.phase === 'ready') {
+    label = 'GET SET…';
+    sub = '';
+  } else if (state.phase === 'card') {
+    label = 'CONTINUE ▶';
+    sub = '';
+  }
+
+  return (
+    <div className={`ou26c-pad ou26c-game is-${role}`}>
+      <div className="ou26c-hint">
+        👀 EYES ON THE TV
+        {state.lives > 0 && <> · {'❤️'.repeat(Math.min(6, state.lives))}</>}
+      </div>
+      {(pad?.action || !playing) && (
+        <button className={`ou26c-big ${playing ? 'is-move is-slam' : 'is-fire'}`} disabled={state.phase === 'ready'} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
+          {label}
+          {sub && <small>{sub}</small>}
+        </button>
+      )}
+      {pad?.action2 && playing && (
+        <button className="ou26c-big is-move is-flip" onPointerDown={tap2}>
+          {pad.action2}
+          <small>tap</small>
+        </button>
+      )}
+      {pad?.move && (
+        <div className="ou26c-aim">
+          <div className="ou26c-label">{pad.move}</div>
+          <Track value={x} onChange={set} className={pad.action ? 'is-aim is-tall' : 'is-catch'}>
+            {PLAYER_ART[role] ? <img src={artUrl(PLAYER_ART[role])} alt="" className="ou26c-thumb-art" /> : '🎯'}
+          </Track>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- cheer
+
+const CHEERS: { kind: CheerKind; label: string; art: string }[] = [
+  { kind: 'swish', label: 'SWISH!', art: 'hoops/ball' },
+  { kind: 'boba', label: 'BOBA BOOST!', art: 'boba/cup' },
+  { kind: 'squeak', label: 'SQUEAK!', art: 'guinea/gerald-run1' },
+  { kind: 'confetti', label: 'CONFETTI!', art: 'hub/family-badge' },
+];
+
+export function CheerPad({ state, send, title, children }: { state: PublicState; send: Send; title: string; children?: React.ReactNode }) {
+  const taps = useRef<number[]>([]);
+  const cheer = (kind: CheerKind) => {
+    const now = Date.now();
+    taps.current = taps.current.filter((t) => now - t < 1000);
+    if (taps.current.length >= 5) return;
+    taps.current.push(now);
+    buzz();
+    send({ t: 'cheer', kind });
+  };
+  const inStage = state.screen.startsWith('game');
+  return (
+    <div className="ou26c-pad ou26c-cheer">
+      <div className="ou26c-hint">{title}</div>
+      {children}
+      <div className="ou26c-cheers">
+        {CHEERS.map((c) => (
+          <button key={c.kind} className={`ou26c-cheerbtn is-${c.kind}`} onPointerDown={() => cheer(c.kind)}>
+            <img src={artUrl(c.art)} alt="" className="ou26c-cheer-art" />
+            {c.label}
+          </button>
+        ))}
+      </div>
+      {inStage && (
+        <div className="ou26c-hype">
+          <div className="ou26c-label">FAMILY HYPE METER</div>
+          <div className="ou26c-hypebar">
+            <div style={{ width: `${Math.min(100, state.hype)}%` }} />
+          </div>
+          <small>{state.screen === 'game1' ? 'Fill it up to add extra time to the clock!' : 'Fill it up to give the player an extra life!'}</small>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- quiz
+
+export function QuizPad({ state, role, send }: { state: PublicState; role: Role; send: Send }) {
+  const quiz = state.quiz;
+  if (!quiz) return null;
+  return (
+    <div className="ou26c-pad ou26c-quiz">
+      <div className="ou26c-hint">
+        🐦 BIRD CALL {quiz.index + 1} OF {quiz.total} · {'❌'.repeat(quiz.strikes)}
+        {'⚪'.repeat(Math.max(0, quiz.maxStrikes - quiz.strikes))}
+      </div>
+      <div className="ou26c-prompt">{quiz.prompt}</div>
+      <div className="ou26c-answers">
+        {quiz.options.map((option, i) => (
+          <button
+            key={`${quiz.index}-${i}`}
+            className="ou26c-answer"
+            disabled={quiz.locked || quiz.eliminated.includes(i)}
+            onClick={() => {
+              buzz();
+              send({ t: 'quizAnswer', q: quiz.index, choice: i });
+            }}
+          >
+            <b>{'ABCD'[i]}</b>
+            {option}
+          </button>
+        ))}
+      </div>
+      {quiz.locked ? (
+        <div className="ou26c-correct">
+          ✅ CORRECT!
+          {role !== 'crowd' && (
+            <button className="ou26c-small" onClick={() => send({ t: 'advance' })}>
+              NEXT ▶
+            </button>
+          )}
+        </div>
+      ) : (
+        <button className="ou26c-small" onClick={() => send({ t: 'action', down: true })}>
+          🔊 PLAY THE CALL AGAIN
+        </button>
+      )}
+    </div>
+  );
+}

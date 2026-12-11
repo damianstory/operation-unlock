@@ -1,3 +1,4 @@
+import './legacy2025.css';
 import { GameProvider, useGame } from './context/GameContext';
 import { InitSequence } from './components/screens/InitSequence';
 import { MainMenu } from './components/screens/MainMenu';
@@ -37,13 +38,16 @@ function ScreenRouter() {
   }
 }
 
-function App() {
+/** Operation Unlock 2025 (the Pac-Man game), served at /2025. */
+function Legacy2025App() {
   return (
-    <GameProvider>
-      <NavigationControls />
-      <ScreenRouter />
-    </GameProvider>
+    <div className="legacy2025-root">
+      <GameProvider>
+        <NavigationControls />
+        <ScreenRouter />
+      </GameProvider>
+    </div>
   );
 }
 
-export default App;
+export default Legacy2025App;

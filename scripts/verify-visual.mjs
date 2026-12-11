@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+/**
+ * Scroll-craft-style automated visual verification harness for Operation Unlock 2026.
+ *
+ * Boots `vite preview`, opens headless Chrome across every TV screen (1920x1080) and
+ * a connected mobile phone controller (390x844 over BroadcastChannel), checks for zero
+ * console errors and zero failed asset requests, saves individual screenshots, and stitches
+ * an inspection contact sheet at `.cache/visual-check/contact-sheet.png`.
+ */
+import { execFile, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.join(ROOT, '.cache', 'visual-check');
+const PORT = 4179;
+const BASE = `http://127.0.0.1:${PORT}`;
+
+const require = createRequire(import.meta.url);
+function loadPlaywright() {
+  const candidates = [
+    'playwright',
+    '@playwright/test',
+    '/Users/damianmatheson/.npm-global/lib/node_modules/@playwright/test',
+    '/Users/damianmatheson/.npm-global/lib/node_modules/playwright',
+    '/opt/homebrew/lib/node_modules/@playwright/test',
+    '/opt/homebrew/lib/node_modules/playwright',
+  ];
+  for (const p of candidates) {
+    try {
+      return require(p);
+    } catch {
+      // try next
+    }
+  }
+  throw new Error('Playwright not found. Install playwright globally or locally.');
+}
+
+async function waitForServer(url, timeoutMs = 15_000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Preview server did not start at ${url}`);
+}
+
+async function main() {
+  if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(OUT, { recursive: true });
+
+  const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], {
+    cwd: ROOT,
+    stdio: 'ignore',
+  });
+
+  const errors = [];
+  const failedAssets = [];
+
+  try {
+    await waitForServer(BASE);
+    const { chromium } = loadPlaywright();
+    const browser = await chromium.launch({
+      headless: true,
+      executablePath: existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+        : undefined,
+    });
+
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+    page.on('response', (res) => {
+      if (res.status() >= 400 && !res.url().includes('peerjs')) failedAssets.push(`${res.status()} ${res.url()}`);
+    });
+
+    const waitImages = () =>
+      page.evaluate(async () => {
+        const imgs = [...document.querySelectorAll('img')];
+        await Promise.all(
+          imgs.map((img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise((r) => {
+                  img.onload = r;
+                  img.onerror = r;
+                }),
+          ),
+        );
+      });
+
+    // 1. Lobby (with debug toolbar hidden cleanly after jump)
+    await page.goto(`${BASE}/?debug=1&transport=bc`, { waitUntil: 'networkidle' });
+    // Skip intro -> Lobby
+    await page.keyboard.press('Space');
+    await page.waitForSelector('.ou26-lobby', { timeout: 5000 });
+    await page.waitForTimeout(700);
+    await waitImages();
+    const room = (await page.locator('.ou26-room b').textContent())?.trim() ?? 'ABCD';
+    // Hide dev toolbar for clean TV screenshot
+    await page.keyboard.press('Shift+D');
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(OUT, '01-lobby.png') });
+    console.log('  [cap] 01-lobby.png (room:', room, ')');
+
+    // Open mobile phone controller tab over BroadcastChannel
+    const phone = await context.newPage();
+    await phone.setViewportSize({ width: 390, height: 844 });
+    phone.on('pageerror', (err) => errors.push(`phone pageerror: ${err.message}`));
+    await phone.goto(`${BASE}/join/${room}?transport=bc`, { waitUntil: 'networkidle' });
+    await phone.waitForSelector('.ou26c-roles', { timeout: 8000 });
+    await phone.waitForTimeout(500);
+    await phone.screenshot({ path: path.join(OUT, '08-phone-roles.png') });
+    console.log('  [cap] 08-phone-roles.png');
+    await phone.locator('.ou26c-role.is-austin').click();
+    await phone.waitForTimeout(400);
+
+    // Helper: jump to a screen via dev toolbar, close dev toolbar, start play, and capture
+    const jumpAndCapture = async (btnLabel, filename, opts = {}) => {
+      await page.keyboard.press('Shift+D');
+      await page.waitForSelector('.ou26-dev', { timeout: 4000 });
+      await page.locator('.ou26-dev button', { hasText: btnLabel }).click();
+      await page.keyboard.press('Shift+D');
+      await page.waitForTimeout(900);
+      if (opts.skipBrief) {
+        await page.keyboard.press('Space'); // brief -> ready (3-2-1)
+        await page.waitForTimeout(3500); // wait for countdown -> playing + sprites moving
+      }
+      if (opts.after) await opts.after();
+      await waitImages();
+      await page.screenshot({ path: path.join(OUT, filename) });
+      console.log('  [cap]', filename);
+    };
+
+    // 2. Round 1 — Hoops (mid-action with Austin loading high power & shooting)
+    await jumpAndCapture('1 Hoops', '02-hoops.png', {
+      skipBrief: true,
+      after: async () => {
+        await page.mouse.move(900, 420);
+        await page.waitForTimeout(350);
+      },
+    });
+
+    // Capture live phone pad during Hoops too
+    await phone.waitForTimeout(300);
+    await phone.screenshot({ path: path.join(OUT, '09-phone-gamepad.png') });
+    console.log('  [cap] 09-phone-gamepad.png');
+
+    // 3. Round 2 — Boba Rush (drops falling, customer ticket visible)
+    await jumpAndCapture('2 Boba', '03-boba.png', {
+      skipBrief: true,
+      after: async () => {
+        await page.waitForTimeout(1600);
+      },
+    });
+
+    // 4. Round 3 — Protein Invaders (firing bolts at junk food armada)
+    await jumpAndCapture('3 Protein', '04-protein.png', {
+      skipBrief: true,
+      after: async () => {
+        await page.waitForTimeout(1400);
+        await page.keyboard.down('Space');
+        await page.waitForTimeout(600);
+        await page.keyboard.up('Space');
+      },
+    });
+
+    // 5. Round 4 — Wheek-lympics (Gerald running across parallax gym)
+    await jumpAndCapture('4 Guinea pig', '05-guinea.png', {
+      skipBrief: true,
+      after: async () => {
+        await page.waitForTimeout(900);
+        await page.keyboard.press('ArrowUp');
+        await page.waitForTimeout(450);
+      },
+    });
+
+    // 6. Round 5 — Bird Call (take mission, capture silhouetted bird on snowy perch + answer one right!)
+    await jumpAndCapture('5 Birds', '06-birds-silhouette.png', {
+      after: async () => {
+        await page.keyboard.press('Space'); // call -> quiz
+        await page.waitForTimeout(900);
+      },
+    });
+    // Also capture a revealed full-color bird (try choices until one locks green)
+    for (const k of ['Digit1', 'Digit2', 'Digit3', 'Digit4']) {
+      const revealed = await page.locator('.ou26-bird-stage.is-revealed').count();
+      if (revealed > 0) break;
+      await page.keyboard.press(k);
+      await page.waitForTimeout(220);
+    }
+    await page.waitForTimeout(550);
+    await page.screenshot({ path: path.join(OUT, '06b-birds-revealed.png') });
+    console.log('  [cap] 06b-birds-revealed.png');
+
+    // 7. Vault Reveal — wait for tumblers to lock + vault door to swing open!
+    await jumpAndCapture('Final Reveal', '07-vault-open.png', {
+      after: async () => {
+        await page.waitForTimeout(8200);
+      },
+    });
+
+    await browser.close();
+
+    // Stitch 8 TV/showcase screens into a crisp 4x2 contact sheet for human/agent review
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-i', path.join(OUT, '01-lobby.png'),
+      '-i', path.join(OUT, '02-hoops.png'),
+      '-i', path.join(OUT, '03-boba.png'),
+      '-i', path.join(OUT, '04-protein.png'),
+      '-i', path.join(OUT, '05-guinea.png'),
+      '-i', path.join(OUT, '06-birds-silhouette.png'),
+      '-i', path.join(OUT, '07-vault-open.png'),
+      '-i', path.join(OUT, '08-phone-roles.png'),
+      '-filter_complex',
+      '[0:v]scale=640:360[v0];[1:v]scale=640:360[v1];[2:v]scale=640:360[v2];[3:v]scale=640:360[v3];[4:v]scale=640:360[v4];[5:v]scale=640:360[v5];[6:v]scale=640:360[v6];[7:v]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2:color=#140a1e[v7];[v0][v1][v2][v3]hstack=inputs=4[top];[v4][v5][v6][v7]hstack=inputs=4[bot];[top][bot]vstack=inputs=2',
+      path.join(OUT, 'contact-sheet.png'),
+    ]);
+
+    console.log('\nContact sheet written to:', path.join(OUT, 'contact-sheet.png'));
+    console.log('Console errors:', errors.length);
+    console.log('Failed assets:', failedAssets.length);
+    if (errors.length) console.error(errors.join('\n'));
+    if (failedAssets.length) console.error(failedAssets.join('\n'));
+    if (errors.length || failedAssets.length) process.exitCode = 1;
+  } finally {
+    server.kill('SIGTERM');
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

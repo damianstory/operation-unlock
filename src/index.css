@@ -2,17 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Shared shell only. Each app styles itself under its own root class:
+   .legacy2025-root (src/legacy2025) and .ou26-root (src/game2026). */
+html,
 body {
   margin: 0;
-  background-color: #0D0D0D;
-  color: #F5F0E6;
-  font-family: 'VT323', monospace;
-}
-
-.font-pixel {
-  font-family: 'Press Start 2P', cursive;
-}
-
-.font-terminal {
-  font-family: 'VT323', monospace;
+  background-color: #0d0d0d;
 }

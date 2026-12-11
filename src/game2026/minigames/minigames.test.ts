@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest';
+import { CONFIG, retrySpeed } from '../config';
+import { Boba } from './Boba';
+import { Guinea } from './Guinea';
+import { Hoops } from './Hoops';
+import type { MiniGame, MiniInput } from './MiniGame';
+import { Protein } from './Protein';
+import { GAMES } from './registry';
+import { effectiveRoles } from './roles';
+
+const DT = 1 / 60;
+const idle = (): MiniInput => ({ pointer: null, axis: 0, down: false, pressed: false, released: false, pressed2: false });
+
+/** Run a game with a "player" function until it ends (or a time limit). Checks numbers stay sane. */
+function play<G extends MiniGame>(game: G, player: (g: G, input: MiniInput) => void, maxSeconds = 400): G {
+  for (let t = 0; t < maxSeconds && game.status === 'playing'; t += DT) {
+    const input = idle();
+    player(game, input);
+    game.tick(DT, input);
+    const hud = game.hud();
+    expect(Number.isFinite(hud.progress)).toBe(true);
+    expect(hud.progress).toBeGreaterThanOrEqual(0);
+    expect(hud.progress).toBeLessThanOrEqual(1);
+    game.drainSounds();
+  }
+  return game;
+}
+
+describe('every mini-game can be lost: a player who does nothing fails', () => {
+  for (const slot of [1, 2, 3, 4] as const) {
+    it(`${GAMES[slot].title}: no input = mission failed`, () => {
+      const game = play(GAMES[slot].create(1, 11), () => undefined);
+      expect(game.status).toBe('lost');
+    });
+  }
+});
+
+describe('every mini-game can be won with skill', () => {
+  it('BUZZER BEATER: a player who reads the hoop and the defender wins before the buzzer', () => {
+    let wins = 0;
+    for (const seed of [1, 2, 3]) {
+      const game = play(new Hoops(1, seed), (g, input) => {
+        // Lead the hoop: aim where it will be when the ball arrives (about 1.1 s later).
+        let x = g.hoopX + g.hoopDir * CONFIG.hoops.hoopSpeed[g.stage] * 1.1;
+        if (x > 1400) x = 2800 - x;
+        if (x < 1030) x = 2060 - x;
+        input.pointer = Hoops.powerFor(x);
+        input.pressed = !g.ball && g.defenderUp < 0.05 && Math.abs(g.power - input.pointer) < 0.01;
+      });
+      if (game.status === 'won') wins++;
+      expect(game.points).toBeGreaterThan(10);
+    }
+    expect(wins).toBeGreaterThanOrEqual(2);
+  });
+
+  it('BUZZER BEATER: bad aim never scores', () => {
+    const game = play(new Hoops(1, 4), (_, input) => {
+      input.pointer = 0;
+      input.pressed = true;
+    });
+    expect(game.points).toBe(0);
+    expect(game.status).toBe('lost');
+  });
+
+  it('BOBA RUSH: a player who catches the right things and dodges the gross ones wins', () => {
+    const lanes = [520, 740, 960, 1180, 1400];
+    for (const seed of [1, 2, 3]) {
+      const game = play(new Boba(1, seed), (g, input) => {
+        const falling = g.drops.filter((d) => d.warn <= 0 && d.y < 880).sort((a, b) => b.y - a.y);
+        const good = falling.find((d) => d.kind === 'pearl' || d.kind === 'fruit' || d.kind === 'gold');
+        const danger = falling.find((d) => (d.kind === 'gross' || d.kind === 'wrong') && d.y > 620 && Math.abs(lanes[d.lane] - g.cupX) < 140);
+        let target = good ? lanes[good.lane] : g.cupX;
+        // Step aside when something bad is about to land in the cup.
+        if (danger && (!good || good.lane === danger.lane)) target = lanes[danger.lane] + (lanes[danger.lane] > 960 ? -220 : 220);
+        input.pointer = (target - 435) / (1485 - 435);
+      });
+      expect(game.status).toBe('won');
+      expect(game.served).toBe(CONFIG.boba.orders);
+    }
+  });
+
+  it('PROTEIN INVADERS: a simple player who aims, fires and dodges beats the boss in most runs', () => {
+    let wins = 0;
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+    for (const seed of seeds) {
+      const game = play(new Protein(1, seed), (g, input) => {
+        input.down = true;
+        // Where does the player want to be? Under the boss, or under the lowest junk food.
+        let want = g.x;
+        if (g.boss) want = g.boss.x;
+        else {
+          const alive = g.enemies.filter((e) => e.alive);
+          if (alive.length > 0) {
+            const lowest = alive.sort((a, b) => b.row - a.row || Math.abs(g.gridX + a.col * 124 - g.x) - Math.abs(g.gridX + b.col * 124 - g.x))[0];
+            want = g.gridX + lowest.col * 124 + g.dir * 30;
+          }
+        }
+        // Dodge: work out where each falling thing will land, and stay out of those spots.
+        const landings = g.bombs
+          .filter((b) => b.y < 1000 && (900 - b.y) / b.vy < 1.2)
+          .map((b) => {
+            // It can touch the shaker from y = 900 on.
+            let x = b.x + b.vx * Math.max(0, (900 - b.y) / b.vy);
+            if (x < 340) x = 680 - x;
+            if (x > 1580) x = 3160 - x;
+            return { x, r: b.r + 90 };
+          });
+        const safe = (x: number) => landings.every((l) => Math.abs(l.x - x) > l.r);
+        if (!safe(want) || !safe(g.x)) {
+          let best = g.x;
+          let bestCost = Infinity;
+          for (let x = 400; x <= 1520; x += 20) {
+            if (!safe(x)) continue;
+            const cost = Math.abs(x - g.x) + Math.abs(x - want) * 0.3;
+            if (cost < bestCost) {
+              bestCost = cost;
+              best = x;
+            }
+          }
+          want = best;
+        }
+        if (Math.abs(want - g.x) > 12) input.axis = want > g.x ? 1 : -1;
+        // Never walk into a falling thing: wait for it to pass.
+        if (input.axis !== 0 && safe(g.x) && !safe(g.x + input.axis * 45)) input.axis = 0;
+      });
+      if (game.status === 'won') wins++;
+      expect(game.wave).toBe(3); // always gets to the boss
+    }
+    // Winnable with skill, and not a free win: this basic player wins most runs but not all.
+    expect(wins).toBeGreaterThanOrEqual(seeds.length / 2);
+  });
+
+  it('WHEEK-LYMPICS: a player who reads the course gets a 9.0 and reaches the finish', () => {
+    for (const seed of [1, 2, 3]) {
+      const game = play(new Guinea(1, seed), (g, input) => {
+        const ahead = g.things.filter((t) => !t.done && t.at - g.distance > -70 && t.at - g.distance < 330);
+        const blocked = (tier: number) => ahead.some((t) => t.tier === tier && (t.kind === 'ball' || t.kind === 'hurdle' || t.kind === 'bag'));
+        const treat = ahead.find((t) => t.kind === 'carrot' || t.kind === 'star' || t.kind === 'gold');
+        // Go for the nearest treat if its level is clear; if not, go to any clear level next to us.
+        let want = g.tier;
+        if (treat && !blocked(treat.tier)) want = treat.tier;
+        else if (blocked(g.tier)) want = [g.tier + 1, g.tier - 1].find((t) => t >= 0 && t <= 2 && !blocked(t)) ?? g.tier;
+        if (want > g.tier && !blocked(g.tier + 1)) input.pressed = true;
+        else if (want < g.tier && !blocked(g.tier - 1)) input.pressed2 = true;
+        else if (blocked(g.tier)) {
+          if (g.tier < 2 && !blocked(g.tier + 1)) input.pressed = true;
+          else if (g.tier > 0 && !blocked(g.tier - 1)) input.pressed2 = true;
+        }
+      });
+      expect(game.status).toBe('won');
+      expect(game.judges).toBeGreaterThanOrEqual(9);
+    }
+  });
+
+  it('WHEEK-LYMPICS: a safe run with too few carrots does not win', () => {
+    const game = new Guinea(1, 7);
+    game.things = game.things.filter((t) => t.kind === 'carrot' || t.kind === 'star' || t.kind === 'gold').map((t) => ({ ...t, tier: 2 }));
+    play(game, () => undefined);
+    expect(game.lives).toBe(CONFIG.guinea.lives);
+    expect(game.status).toBe('lost');
+  });
+});
+
+describe('fails are real, retries get kinder', () => {
+  it('each retry slows the game a little, up to a limit', () => {
+    expect(retrySpeed(1)).toBe(1);
+    expect(retrySpeed(2)).toBeCloseTo(1 - CONFIG.forgiveness.slowPerRetry);
+    expect(retrySpeed(9)).toBeCloseTo(1 - CONFIG.forgiveness.maxSlow);
+  });
+
+  it('from the assist try on, the player gets extra lives or an easier target', () => {
+    const a = CONFIG.forgiveness.assistFromAttempt;
+    expect(new Boba(1, 1).lives).toBe(CONFIG.boba.lives);
+    expect(new Boba(a, 1).lives).toBe(CONFIG.boba.lives + CONFIG.forgiveness.assistExtraLives);
+    expect(new Protein(a, 1).lives).toBe(CONFIG.protein.lives + CONFIG.forgiveness.assistExtraLives);
+    expect(new Hoops(a, 1).target).toBeLessThan(new Hoops(1, 1).target);
+    expect(new Guinea(a, 1).target).toBeLessThan(new Guinea(1, 1).target);
+  });
+
+  it('a full Family Hype Meter helps: +1 life, or more time in basketball', () => {
+    const boba = new Boba(1, 1);
+    boba.addLife();
+    expect(boba.lives).toBe(CONFIG.boba.lives + 1);
+    const hoops = new Hoops(1, 1);
+    hoops.addLife();
+    expect(hoops.timeLeft).toBe(CONFIG.hoops.seconds + CONFIG.hoops.hypeSeconds);
+  });
+
+  it('the same seed gives the same guinea pig course', () => {
+    expect(new Guinea(1, 5).things).toEqual(new Guinea(1, 5).things);
+  });
+
+  it('BUZZER BEATER: Family Hype time bonus never regresses the stage', () => {
+    const hoops = new Hoops(1, 1);
+    hoops.timeLeft = CONFIG.hoops.seconds * (2 / 3) - 0.5;
+    hoops.tick(DT, idle());
+    expect(hoops.stage).toBe(1);
+    hoops.drainSounds();
+
+    hoops.addLife();
+    hoops.drainSounds();
+    hoops.tick(DT, idle());
+    expect(hoops.stage).toBe(1);
+    expect(hoops.drainSounds().some((s) => s.name === 'wave')).toBe(false);
+  });
+
+  it('BOBA RUSH: customer timeout clears warning fruit and wrong-fruit drops', () => {
+    const boba = new Boba(1, 1);
+    boba.drops = [
+      { lane: 0, y: 170, kind: 'fruit', icon: boba.flavor, warn: 0.5, spin: 0 },
+      { lane: 1, y: 170, kind: 'wrong', icon: '🥭', warn: 0.5, spin: 0 },
+      { lane: 2, y: 170, kind: 'pearl', icon: '⚫', warn: 0.5, spin: 0 },
+    ];
+    boba.patience = 0.001;
+    boba.tick(DT, idle());
+    expect(boba.drops.map((d) => d.kind)).toEqual(['pearl']);
+  });
+
+  it('PROTEIN INVADERS: simultaneous lethal shots only kill the Mega Pizza boss once', () => {
+    const protein = new Protein(1, 1);
+    protein.wave = 3;
+    protein.enemies = [];
+    protein.boss = { x: 960, y: 230, hp: 1, maxHp: 30, flash: 0, t: 0 };
+    // Finish the wave intro before checking boss hits.
+    for (let i = 0; i < 120; i++) protein.tick(DT, idle());
+    protein.boss.hp = 1;
+    protein.score = 0;
+    protein.shots = [
+      { x: protein.boss.x, y: protein.boss.y + 40, vx: 0 },
+      { x: protein.boss.x + 10, y: protein.boss.y + 40, vx: 0 },
+    ];
+    protein.tick(DT, idle());
+    expect(protein.status).toBe('won');
+    expect(protein.boss.hp).toBe(0);
+    expect(protein.score).toBe(3150);
+  });
+});
+
+describe('who holds the controller', () => {
+  it('the star plays; if their phone is away the other sibling can; with no phone it is the laptop', () => {
+    expect(effectiveRoles('austin', { austin: true, maddy: true }).shooter).toBe('austin');
+    expect(effectiveRoles('maddy', { austin: true, maddy: true }).shooter).toBe('maddy');
+    expect(effectiveRoles('austin', { austin: false, maddy: true }).shooter).toBe('maddy');
+    expect(effectiveRoles('maddy', { austin: false, maddy: false }).shooter).toBeNull();
+  });
+
+  it('the four rounds go Austin, Maddy, Austin, Maddy', () => {
+    expect([1, 2, 3, 4].map((s) => GAMES[s as 1 | 2 | 3 | 4].star)).toEqual(['austin', 'maddy', 'austin', 'maddy']);
+  });
+});

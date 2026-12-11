@@ -1,0 +1,15 @@
+/* 2025 look, scoped so it never leaks into the 2026 app. */
+.legacy2025-root {
+  min-height: 100vh;
+  background-color: #0D0D0D;
+  color: #F5F0E6;
+  font-family: 'VT323', monospace;
+}
+
+.legacy2025-root .font-pixel {
+  font-family: 'Press Start 2P', cursive;
+}
+
+.legacy2025-root .font-terminal {
+  font-family: 'VT323', monospace;
+}

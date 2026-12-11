@@ -1,0 +1,68 @@
+/** Shared types for the TV app, the phone app and the transport. */
+
+export type PlayerRole = 'austin' | 'maddy';
+export type Role = PlayerRole | 'crowd';
+
+/** Saved screens, in play order. */
+export type Screen = 'intro' | 'lobby' | 'game1' | 'game2' | 'game3' | 'game4' | 'birds' | 'reveal';
+export type GameSlot = 1 | 2 | 3 | 4;
+
+export type CheerKind = 'swish' | 'boba' | 'squeak' | 'confetti';
+
+/** What the phone of the active player shows during a mini-game. */
+export interface PadSpec {
+  /** Label over the slide track, or null for no track. */
+  move: string | null;
+  /** Label of the big button, or null for no button. */
+  action: string | null;
+  /** Label of a second button, or null. */
+  action2: string | null;
+  /** true = holding the button matters (charge, auto-fire). */
+  hold: boolean;
+}
+
+/** What a phone needs to draw its pad. Sent by the TV in every stateSync. */
+export interface PublicState {
+  screen: Screen;
+  /** brief = how-to card, ready = countdown, playing, card = win / lose card, idle = no game. */
+  phase: 'idle' | 'brief' | 'ready' | 'playing' | 'card';
+  /** The phone that controls the mini-game right now (null = laptop only). */
+  controller: PlayerRole | null;
+  /** Whose mini-game it is. */
+  star: PlayerRole | null;
+  pad: PadSpec | null;
+  gameTitle: string;
+  lives: number;
+  hype: number;
+  unlockedCount: number;
+  roster: RosterEntry[];
+  quiz: QuizPublic | null;
+  soundLocked: boolean;
+}
+
+export interface RosterEntry {
+  clientId: string;
+  role: Role;
+  connected: boolean;
+}
+
+export interface QuizPublic {
+  index: number;
+  total: number;
+  prompt: string;
+  options: string[];
+  eliminated: number[];
+  locked: boolean;
+  strikes: number;
+  maxStrikes: number;
+}
+
+export function screenGame(screen: Screen): GameSlot | null {
+  if (screen === 'game1') return 1;
+  if (screen === 'game2') return 2;
+  if (screen === 'game3') return 3;
+  if (screen === 'game4') return 4;
+  return null;
+}
+
+export const SCREEN_ORDER: Screen[] = ['intro', 'lobby', 'game1', 'game2', 'game3', 'game4', 'birds', 'reveal'];
