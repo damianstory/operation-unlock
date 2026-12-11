@@ -15,7 +15,7 @@ const LOCK_FRAMES = [1, 6, 12, 18, VAULT_FRAME_COUNT];
  * brass Christmas Vault Door. Each tumbler lock cranks the gears & bolts;
  * lock #4 smoothly swings the colossal vault door wide open into golden light!
  */
-export function VaultReveal() {
+export function VaultReveal({ onRestart }: { onRestart(): void }) {
   const [locked, setLocked] = useState(0);
   const [opened, setOpened] = useState(false);
   const [spin, setSpin] = useState(['?', '?', '?', '?']);
@@ -141,6 +141,9 @@ export function VaultReveal() {
     <div className={`ou26-screen ou26-reveal${done ? ' is-done' : ''}${opened ? ' is-opened' : ''}`}>
       <canvas ref={canvasRef} className="ou26-vault-canvas" width={BOARD.width} height={BOARD.height} aria-hidden />
       <ConfettiCanvas ref={confetti} />
+      <button className="ou26-corner-btn" onClick={onRestart}>
+        ↺ Play Again
+      </button>
       <div className="ou26-reveal-inner">
         <div className="ou26-kicker">{done ? 'VAULT UNLOCKED · MISSION REPORT' : 'CRACKING THE VAULT…'}</div>
         <h1 className={`ou26-title${done ? '' : ' is-dim'}`}>{done ? 'OPERATION COMPLETE' : 'STAND BY'}</h1>
@@ -152,7 +155,14 @@ export function VaultReveal() {
           ))}
         </div>
         <div className="ou26-sub ou26-reveal-sub">{done ? 'That is your lock code! Go open your present! 🎁' : 'Four tumblers. One code.'}</div>
-        {done && <div className="ou26-banner">🎄 MERRY CHRISTMAS, AUSTIN &amp; MADDY 🎄</div>}
+        {done && (
+          <div className="ou26-reveal-actions">
+            <div className="ou26-banner">🎄 MERRY CHRISTMAS, AUSTIN &amp; MADDY 🎄</div>
+            <button className="ou26-restart-btn" onClick={onRestart}>
+              ↺ PLAY AGAIN
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

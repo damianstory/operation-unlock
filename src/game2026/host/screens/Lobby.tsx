@@ -9,10 +9,11 @@ interface Props {
   session: HostSession;
   unlocked: boolean[];
   onStart(): void;
+  onReset(): void;
 }
 
-/** Full-bleed Christmas Spy HQ Lobby: QR code, illustrated agent cards, mission trail, start controls. */
-export function Lobby({ session, unlocked, onStart }: Props) {
+/** Full-bleed Christmas Spy HQ Lobby: QR code, illustrated player cards, mission trail, start controls. */
+export function Lobby({ session, unlocked, onStart, onReset }: Props) {
   const qrRef = useRef<HTMLCanvasElement>(null);
   const [linkSlow, setLinkSlow] = useState(false);
   const joinUrl = `${window.location.origin}/join/${session.room}`;
@@ -33,6 +34,9 @@ export function Lobby({ session, unlocked, onStart }: Props) {
   const here = (role: PlayerRole) => session.roster.some((r) => r.role === role && r.connected);
   const crowd = session.roster.filter((r) => r.role === 'crowd' && r.connected).length;
   const anyPlayer = here('austin') || here('maddy');
+  const hasProgress = unlocked.some(Boolean);
+  const nextIdx = unlocked.findIndex((done) => !done);
+  const resumeLabel = nextIdx === -1 ? 'RESUME BIRD CALL' : `RESUME ROUND ${nextIdx + 1}`;
 
   return (
     <div className="ou26-screen ou26-lobby" style={{ backgroundImage: `url(${artUrl('hub/lobby-bg')})` }}>
@@ -84,13 +88,18 @@ export function Lobby({ session, unlocked, onStart }: Props) {
           <div className="ou26-start">
             {anyPlayer && (
               <button className="ou26-btn is-gold" onClick={onStart}>
-                START MISSION
+                {hasProgress ? resumeLabel : 'START MISSION'}
               </button>
             )}
             <button className={`ou26-btn${anyPlayer ? ' is-ghost' : ' is-gold'}`} onClick={onStart}>
-              START ON LAPTOP ONLY
-              <small>keyboard / mouse</small>
+              {hasProgress ? resumeLabel : 'START ON LAPTOP ONLY'}
+              <small>{hasProgress ? 'keep unlocked tumblers' : 'keyboard / mouse'}</small>
             </button>
+            {hasProgress && (
+              <button className="ou26-btn is-ghost is-slim" onClick={onReset}>
+                ↺ START OVER FROM ROUND 1
+              </button>
+            )}
             <div className="ou26-keys">
               Laptop: <b>← →</b> or <b>mouse</b> to move · <b>Space</b> or <b>click</b> for action · <b>↑ ↓</b> in the gym · <b>M</b> mute
             </div>

@@ -127,7 +127,12 @@ export default function HostApp() {
         return;
       }
       if (msg.t === 'advance' && viewRef.current === 'lobby') {
-        if (role !== 'crowd') go('game1');
+        if (role !== 'crowd') {
+          const u = progressRef.current.unlocked;
+          const nextIdx = u.findIndex((done) => !done);
+          const target: Screen = nextIdx === -1 ? 'birds' : (`game${nextIdx + 1}` as Screen);
+          go(target);
+        }
         return;
       }
       if (msg.t === 'advance' && viewRef.current === 'intro') {
@@ -193,6 +198,8 @@ export default function HostApp() {
   }, [joined]);
 
   const reset = () => {
+    sfx.stopLoops();
+    soundtrack.stopVoice();
     clearProgress();
     hypeRef.current = 0;
     setHype(0);
@@ -202,6 +209,8 @@ export default function HostApp() {
     setViewKey((k) => k + 1);
   };
 
+  const nextIdx = progress.unlocked.findIndex((done) => !done);
+  const resumeScreen: Screen = nextIdx === -1 ? 'birds' : (`game${nextIdx + 1}` as Screen);
   const slot = screenGame(view);
 
   return (
@@ -209,7 +218,15 @@ export default function HostApp() {
       <div className="ou26-fit" style={{ width: BOARD.width * scale, height: BOARD.height * scale }}>
         <div className="ou26-frame" style={{ transform: `scale(${scale})` }}>
           {view === 'intro' && <Intro key={viewKey} onDone={introDone} />}
-          {view === 'lobby' && <Lobby key={viewKey} session={session} unlocked={progress.unlocked} onStart={() => go('game1')} />}
+          {view === 'lobby' && (
+            <Lobby
+              key={viewKey}
+              session={session}
+              unlocked={progress.unlocked}
+              onStart={() => go(resumeScreen)}
+              onReset={reset}
+            />
+          )}
           {slot !== null && (
             <MiniGameScreen
               key={viewKey}
@@ -237,9 +254,15 @@ export default function HostApp() {
               onDone={cardDone}
             />
           )}
-          {view === 'reveal' && <VaultReveal key={viewKey} />}
+          {view === 'reveal' && <VaultReveal key={viewKey} onRestart={reset} />}
 
           <CheerLayer ref={cheerLayer} />
+
+          {(slot !== null || view === 'birds') && (
+            <button className="ou26-home-btn" onClick={() => go('lobby')} title="Back to Home / Lobby">
+              ← Home
+            </button>
+          )}
 
           <button className="ou26-mute" onClick={() => setProgress((p) => ({ ...p, muted: !p.muted }))} title="Mute (M)">
             {progress.muted ? '🔇' : '🔊'}
