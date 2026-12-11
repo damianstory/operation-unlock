@@ -296,7 +296,7 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
         <button className="ou26-clearcard is-inline is-call" onClick={next}>
           <MissionRail current="birds" unlocked={unlocked} />
           <div className="ou26-bird-flock" aria-hidden>
-            {['chickadee', 'cardinal', 'common-loon', 'white-throated-sparrow', 'red-winged-blackbird'].map((slug, i) => (
+            {['winter-wren', 'veery', 'olive-sided-flycatcher', 'ovenbird', 'american-bittern'].map((slug, i) => (
               <img key={slug} src={artUrl(`birds/${slug}`)} alt="" style={{ animationDelay: `${i * 0.12}s` }} />
             ))}
           </div>

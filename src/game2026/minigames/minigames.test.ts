@@ -124,7 +124,7 @@ describe('every mini-game can be won with skill', () => {
         if (input.axis !== 0 && safe(g.x) && !safe(g.x + input.axis * 45)) input.axis = 0;
       });
       if (game.status === 'won') wins++;
-      expect(game.wave).toBe(3); // always gets to the boss
+      expect(game.wave).toBe(4); // always gets to the boss
     }
     // Winnable with skill, and not a free win: this basic player wins most runs but not all.
     expect(wins).toBeGreaterThanOrEqual(seeds.length / 2);
@@ -218,9 +218,9 @@ describe('fails are real, retries get kinder', () => {
 
   it('PROTEIN INVADERS: simultaneous lethal shots only kill the Mega Pizza boss once', () => {
     const protein = new Protein(1, 1);
-    protein.wave = 3;
+    protein.wave = 4;
     protein.enemies = [];
-    protein.boss = { x: 960, y: 230, hp: 1, maxHp: 30, flash: 0, t: 0 };
+    protein.boss = { x: 960, y: 230, hp: 1, maxHp: CONFIG.protein.bossHp, flash: 0, t: 0 };
     // Finish the wave intro before checking boss hits.
     for (let i = 0; i < 120; i++) protein.tick(DT, idle());
     protein.boss.hp = 1;
@@ -233,6 +233,54 @@ describe('fails are real, retries get kinder', () => {
     expect(protein.status).toBe('won');
     expect(protein.boss.hp).toBe(0);
     expect(protein.score).toBe(3150);
+  });
+
+  it('BOBA RUSH: catching mascara smudges the screen without losing a life, and wiggling wipes it faster', () => {
+    const still = new Boba(1, 2);
+    const wiggle = new Boba(1, 2);
+    for (const g of [still, wiggle]) {
+      g.cupX = 960; // lane 2
+      g.drops = [{ lane: 2, y: 878, kind: 'mascara', icon: '💄', warn: 0, spin: 0 }];
+      g.tick(DT, idle());
+      expect(g.lives).toBe(CONFIG.boba.lives);
+      expect(g.mascara).toBeGreaterThan(0.95);
+    }
+    for (let i = 0; i < 60; i++) {
+      still.tick(DT, idle());
+      wiggle.tick(DT, { ...idle(), axis: i % 10 < 5 ? 1 : -1 });
+    }
+    expect(wiggle.mascara).toBeLessThan(still.mascara - 0.3);
+  });
+
+  it('PROTEIN INVADERS: conditioner spill smudges the screen without losing a life, and wiggling wipes it faster', () => {
+    const still = new Protein(1, 2);
+    const wiggle = new Protein(1, 2);
+    for (const g of [still, wiggle]) {
+      g.x = 960;
+      g.bombs = [{ x: 960, y: 920, vx: 0, vy: 295, icon: '🧴', r: 24, hp: 0, goo: true }];
+      g.tick(DT, idle());
+      expect(g.lives).toBe(CONFIG.protein.lives);
+      expect(g.conditioner).toBeGreaterThan(0.95);
+    }
+    for (let i = 0; i < 60; i++) {
+      still.tick(DT, idle());
+      wiggle.tick(DT, { ...idle(), axis: i % 10 < 5 ? 1 : -1 });
+    }
+    expect(wiggle.conditioner).toBeLessThan(still.conditioner - 0.3);
+  });
+
+  it('PROTEIN INVADERS: waves progress 1 -> 2 -> 3 -> 4 (Mega Pizza boss)', () => {
+    const protein = new Protein(1, 5);
+    expect(protein.wave).toBe(1);
+    expect(protein.boss).toBeNull();
+    for (const expectedWave of [2, 3, 4]) {
+      for (const e of protein.enemies) e.alive = false;
+      for (let i = 0; i < 110; i++) protein.tick(DT, idle());
+      expect(protein.wave).toBe(expectedWave);
+    }
+    expect(protein.boss).not.toBeNull();
+    expect(protein.hud().goalLabel).toBe('BOSS WAVE');
+    expect(protein.hud().goalValue).toBe('4 / 4');
   });
 });
 

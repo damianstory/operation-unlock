@@ -537,6 +537,28 @@ const ASSETS = [
     prompt:
       `${STYLE_LOCK} ${SPRITE_RULES} A pungent raw purple-and-white cut onion cartoon hazard with tiny green stink curls so it clearly reads as gross for boba tea.`,
   },
+  {
+    id: 'boba/hazard-mascara',
+    tier: 2,
+    background: 'transparent',
+    aspect: '1:1',
+    size: '1K',
+    outW: 164,
+    refs: ['style-bible'],
+    prompt:
+      `${STYLE_LOCK} ${SPRITE_RULES} A glossy hot-pink-and-black makeup mascara wand pulled out of its sleek tube at a diagonal angle, featuring an unmistakable bristled jet-black mascara brush tip loaded with shiny dripping black mascara blobs. Playful arcade hazard icon, unmistakable silhouette, no text.`,
+  },
+  {
+    id: 'boba/splat-mascara',
+    tier: 2,
+    background: 'transparent',
+    aspect: '16:9',
+    size: '2K',
+    outW: 1600,
+    refs: ['style-bible'],
+    prompt:
+      `${STYLE_LOCK} A 16:9 transparent RGBA foreground screen-splatter overlay (like Mario Kart Blooper ink!). Paint ONLY big comical glossy jet-black mascara wand smudges, smudged black lash smears, spiky brush-stroke streaks, and shiny black mascara droplets splattered heavily across the central 65% of the frame so it looks like mascara smeared across a glass screen. Leave the outer corners and gaps between smears completely transparent. No faces, no eyes, no text.`,
+  },
 
   // Round 3 — Protein enemies, props & raged boss
   {
@@ -556,10 +578,32 @@ const ASSETS = [
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 240,
+    outW: 260,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Horizontal heavy-duty chrome-and-gunmetal gym barbell dumbbell shield barricade, wide symmetrical front view, chunky metallic octagonal weight plates on left and right ends with crisp cel reflections.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Straight-on horizontal side view of one unmistakable classic realistic gym hex dumbbell: two big chunky matte-charcoal-black hexagonal rubber weight heads on the left and right ends connected by a clean gleaming silver knurled steel grip bar in the middle. Simple iconic recognizable gym dumbbell silhouette with crisp dark-ink cel shading and bright highlights, no extra gears, no glowing tech, no text or numbers.`,
+  },
+  {
+    id: 'protein/hazard-conditioner',
+    tier: 2,
+    background: 'transparent',
+    aspect: '1:1',
+    size: '1K',
+    outW: 164,
+    refs: ['style-bible'],
+    prompt:
+      `${STYLE_LOCK} ${SPRITE_RULES} A cheeky cartoon turquoise-teal and white squeeze hair conditioner bottle tilted downward with a thick glossy ribbon of creamy white hair conditioner squirting out of its flip-top cap, mischievous cartoon eyes on the bottle body, playful arcade hazard, no text or brand words.`,
+  },
+  {
+    id: 'protein/splat-conditioner',
+    tier: 2,
+    background: 'transparent',
+    aspect: '16:9',
+    size: '2K',
+    outW: 1600,
+    refs: ['style-bible'],
+    prompt:
+      `${STYLE_LOCK} A 16:9 transparent RGBA foreground screen-splatter overlay (like Mario Kart screen goo!). Paint ONLY thick, glossy, creamy pearlescent-white and soft-aqua-tinted hair conditioner blobs, slippery oozing drips, and shiny soapy suds splattered heavily across the central 65% of the frame so it looks like hair conditioner spilled right onto the TV glass. Leave the outer corners and gaps between splats completely transparent. Crisp clean cel-shaded outlines, no bottles, no faces, no text.`,
   },
   {
     id: 'protein/enemy-donut',
@@ -730,9 +774,9 @@ const ASSETS = [
       `${STYLE_LOCK} ${SPRITE_RULES} A radiant gleaming gold Olympic championship medal embossed with a star, hanging from a crisp crimson-and-white V-ribbon.`,
   },
 
-  // Round 5 — All 5 real North American bird illustrations
+  // Round 5 — 5 Challenging Canadian Birds (field-guide accurate cel-shaded arcade art)
   {
-    id: 'birds/cardinal',
+    id: 'birds/veery',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
@@ -740,10 +784,10 @@ const ASSETS = [
     outW: 420,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile perched illustration of an unmistakable male Northern Cardinal: vivid crimson-scarlet plumage, tall pointed red crest, crisp jet-black face mask, and bright orange-red conical beak, perched gracefully facing right with tail angled downward. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile perched illustration of an unmistakable Canadian Veery thrush: rich warm cinnamon-tawny back, wings, and tail, creamy-white breast with soft faint tawny spots only on the upper chest, large gentle dark eye, slender upright thrush posture perched on a mossy twig facing right. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
   },
   {
-    id: 'birds/chickadee',
+    id: 'birds/winter-wren',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
@@ -751,10 +795,10 @@ const ASSETS = [
     outW: 420,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile perched illustration of an adorable Black-capped Chickadee: plump round silhouette, crisp jet-black head cap and black bib, bright white cheeks, soft slate-gray wings, and warm buff flanks, perched cheerfully facing right. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile perched illustration of an unmistakable Canadian Winter Wren: adorable tiny plump round dark-cinnamon-brown body, crisp fine dark barring across the wings and belly, pale buff eyebrow stripe, tiny needle bill, and its signature stubby tail cocked steeply straight up! Perched on a mossy twig facing right. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
   },
   {
-    id: 'birds/common-loon',
+    id: 'birds/olive-sided-flycatcher',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
@@ -762,10 +806,10 @@ const ASSETS = [
     outW: 420,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile illustration of an unmistakable Canadian Common Loon: sleek glossy greenish-black head, glowing ruby-red eye, sharp dagger-like black bill, crisp black-and-white vertical-striped necklace band, and dramatic checkerboard black-and-white spotted back feathers. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile perched illustration of an unmistakable Canadian Olive-sided Flycatcher: stocky big-headed dark olive-gray silhouette with a subtle peaked crown, unmistakable dark olive-brown "unbuttoned vest" side patches framing a crisp bright white stripe straight down the center of the chest and belly, perched upright on a spruce twig facing right. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
   },
   {
-    id: 'birds/white-throated-sparrow',
+    id: 'birds/ovenbird',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
@@ -773,10 +817,10 @@ const ASSETS = [
     outW: 420,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile perched illustration of an unmistakable White-throated Sparrow: crisp black-and-white striped crown, bright lemon-yellow spot between eye and bill (lores), crisp pure-white throat patch, warm chestnut-streaked back, and soft gray breast, perched facing right. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile perched illustration of an unmistakable Canadian Ovenbird: plump olive-brown warbler with its signature bright fiery-orange crown stripe bordered cleanly by two bold black stripes, crisp bright white eye-ring, pink legs, and snowy white breast heavily streaked with neat bold black spots, perched on a woodland twig facing right. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
   },
   {
-    id: 'birds/red-winged-blackbird',
+    id: 'birds/american-bittern',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
@@ -784,7 +828,7 @@ const ASSETS = [
     outW: 420,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile perched illustration of an unmistakable male Red-winged Blackbird: sleek glossy jet-black plumage with vivid fiery-scarlet and bright-yellow shoulder epaulets proudly displayed, sharp pointed black beak open slightly in song, perched facing right. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Side-profile standing illustration of an unmistakable Canadian American Bittern: stocky golden-brown and buff marsh heron with rich brown-and-cream vertical neck streaks, its signature bold thick jet-black stripe running down the side of the neck, piercing yellow eye, sharp yellow-olive dagger bill tilted slightly upward, and greenish legs. Field-guide accurate markings rendered in bold clean cel-shaded arcade style.`,
   },
 
   // Chapter 6 — Vault Open keyframe (pixel-locked edit from vault/closed!)

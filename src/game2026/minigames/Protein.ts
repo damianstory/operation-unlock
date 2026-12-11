@@ -1,7 +1,7 @@
 /**
  * ROUND 3 — PROTEIN INVADERS (Austin).
- * Slide the shaker, hold the button to fire scoops. Clear two waves of junk food,
- * then beat the Mega Pizza boss. Three hearts. Do not let the junk food reach you.
+ * Slide the shaker, hold the button to fire scoops. Clear three waves of junk food,
+ * then beat the Mega Pizza boss. Dodge spilled conditioner or wiggle to wipe the screen.
  */
 import { BOARD, CONFIG } from '../config';
 import { drawCover, drawSprite } from '../render/assets';
@@ -16,6 +16,7 @@ const BOMB_ART: Record<string, string> = {
   '💧': 'protein/bomb-grease',
   '🧀': 'protein/bomb-cheese',
   '🍩': 'protein/enemy-donut',
+  '🧴': 'protein/hazard-conditioner',
 };
 
 const C = CONFIG.protein;
@@ -49,6 +50,8 @@ interface Bomb {
   r: number;
   /** Minions can be shot down. */
   hp: number;
+  /** Hair conditioner bottle: splatters the screen instead of costing a heart. */
+  goo?: boolean;
 }
 interface Shield {
   x: number;
@@ -69,6 +72,8 @@ export class Protein extends MiniGame {
   boss: { x: number; y: number; hp: number; maxHp: number; flash: number; t: number } | null = null;
   /** Seconds of triple shot left. */
   power = 0;
+  /** 0..1 hair conditioner spill blocking the view; wiggling wipes it away faster. */
+  conditioner = 0;
   powerUps: { x: number; y: number }[] = [];
   /** Seconds of "WAVE n" banner before the wave moves. */
   private intro = 1.6;
@@ -92,15 +97,16 @@ export class Protein extends MiniGame {
     this.bombs = [];
     this.enemies = [];
     this.dir = 1;
-    if (wave === 3) {
+    if (wave === 4) {
       const hp = this.easy ? Math.round(C.bossHp * 0.75) : C.bossHp;
       this.boss = { x: FIELD.cx, y: 230, hp, maxHp: hp, flash: 0, t: 0 };
       return;
     }
-    const rows = wave === 1 ? 3 : 4;
+    const rows = wave === 3 ? 4 : 3;
+    const toughRows = wave === 1 ? 0 : 2;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < COLS; col++) {
-        const tough = wave === 2 && row < 2;
+        const tough = row < toughRows;
         this.enemies.push({ col, row, hp: tough ? 2 : 1, icon: tough ? '🍔' : row % 2 === 0 ? '🍩' : '🍟', alive: true, flash: 0 });
       }
     }
@@ -119,6 +125,10 @@ export class Protein extends MiniGame {
   protected update(dt: number, input: MiniInput): void {
     const prevX = this.x;
     this.x = this.steer(this.x, input, C.shakerSpeed, dt, FIELD.left + SHAKER_HALF + 8, FIELD.right - SHAKER_HALF - 8);
+    if (this.conditioner > 0) {
+      const dx = Math.abs(this.x - prevX);
+      this.conditioner = Math.max(0, this.conditioner - dt * 0.19 - dx / 1800);
+    }
     const vx = dt > 0 ? (this.x - prevX) / dt : 0;
     this.tilt += (clamp(vx / 1400, -0.22, 0.22) - this.tilt) * Math.min(1, dt * 14);
     if (this.muzzle > 0) this.muzzle = Math.max(0, this.muzzle - dt * 10);
@@ -168,7 +178,8 @@ export class Protein extends MiniGame {
       return;
     }
     // Fewer left = faster march, like the classic.
-    const speed = C.marchSpeed * (this.wave === 2 ? 1.25 : 1) * (1 + 2.2 * (1 - alive.length / this.total)) * this.pace;
+    const waveMult = this.wave === 3 ? 1.32 : this.wave === 2 ? 1.2 : 1;
+    const speed = C.marchSpeed * waveMult * (1 + 2.2 * (1 - alive.length / this.total)) * this.pace;
     this.gridX += this.dir * speed * dt;
     let minX = Infinity;
     let maxX = -Infinity;
@@ -191,14 +202,21 @@ export class Protein extends MiniGame {
       return;
     }
 
-    // The lowest enemy of a random column drops grease.
+    // The lowest enemy of a random column drops grease (or a spilled hair conditioner bottle!).
     this.bombIn -= dt;
     if (this.bombIn <= 0) {
-      this.bombIn = ((this.wave === 2 ? 1.0 : 1.5) + this.rng() * 0.6) / this.pace;
+      const baseGap = this.wave === 3 ? 0.92 : this.wave === 2 ? 1.05 : 1.4;
+      this.bombIn = (baseGap + this.rng() * 0.5) / this.pace;
       const cols = [...new Set(alive.map((e) => e.col))];
       const col = cols[Math.floor(this.rng() * cols.length)];
       const shooter = alive.filter((e) => e.col === col).sort((a, b) => b.row - a.row)[0];
-      this.bombs.push({ x: this.ex(shooter), y: this.ey(shooter) + 30, vx: 0, vy: 330 * this.pace, icon: '💧', r: 16, hp: 0 });
+      const dropGoo =
+        this.wave >= 2 && this.conditioner <= 0.1 && !this.bombs.some((b) => b.goo) && this.rng() < 0.18;
+      if (dropGoo) {
+        this.bombs.push({ x: this.ex(shooter), y: this.ey(shooter) + 30, vx: 0, vy: 295 * this.pace, icon: '🧴', r: 24, hp: 0, goo: true });
+      } else {
+        this.bombs.push({ x: this.ex(shooter), y: this.ey(shooter) + 30, vx: 0, vy: 355 * this.pace, icon: '💧', r: 16, hp: 0 });
+      }
     }
   }
 
@@ -207,18 +225,25 @@ export class Protein extends MiniGame {
     boss.t += dt;
     if (boss.flash > 0) boss.flash -= dt;
     const rage = boss.hp < boss.maxHp / 2 ? 1.25 : 1;
-    boss.x = FIELD.cx + Math.sin(boss.t * 0.9 * rage * this.pace) * 430;
+    boss.x = FIELD.cx + Math.sin(boss.t * 0.95 * rage * this.pace) * 430;
     boss.y = 230 + Math.sin(boss.t * 2.1) * 26;
 
     this.bombIn -= dt;
     if (this.bombIn <= 0) {
-      this.bombIn = (1.9 / rage) / this.pace;
-      for (const vx of [-175, 0, 175]) this.bombs.push({ x: boss.x, y: boss.y + 80, vx, vy: 290 * this.pace, icon: '🧀', r: 20, hp: 0 });
+      this.bombIn = (1.75 / rage) / this.pace;
+      const tossGoo = this.conditioner <= 0.1 && !this.bombs.some((b) => b.goo) && this.rng() < 0.22;
+      for (const vx of [-180, 0, 180]) {
+        if (vx === 0 && tossGoo) {
+          this.bombs.push({ x: boss.x, y: boss.y + 80, vx: 0, vy: 295 * this.pace, icon: '🧴', r: 24, hp: 0, goo: true });
+        } else {
+          this.bombs.push({ x: boss.x, y: boss.y + 80, vx, vy: 310 * this.pace, icon: '🧀', r: 20, hp: 0 });
+        }
+      }
     }
     this.minionIn -= dt;
     if (this.minionIn <= 0) {
-      this.minionIn = 6.5 / this.pace;
-      for (const side of [-1, 1]) this.bombs.push({ x: clamp(boss.x + side * 200, FIELD.left + 60, FIELD.right - 60), y: boss.y, vx: 0, vy: 190 * this.pace, icon: '🍩', r: 32, hp: 2 });
+      this.minionIn = 6.0 / this.pace;
+      for (const side of [-1, 1]) this.bombs.push({ x: clamp(boss.x + side * 200, FIELD.left + 60, FIELD.right - 60), y: boss.y, vx: 0, vy: 200 * this.pace, icon: '🍩', r: 32, hp: 2 });
     }
   }
 
@@ -286,6 +311,14 @@ export class Protein extends MiniGame {
         }
       }
       if (Math.abs(b.x - this.x) < SHAKER_HALF + b.r - 8 && b.y > SHAKER_Y - 62 && b.y < SHAKER_Y + 40) {
+        if (b.goo) {
+          this.conditioner = 1;
+          this.shake = CONFIG.reducedMotion ? 0 : 6;
+          this.fx.burst(this.x, SHAKER_Y - 30, '#e0f2fe', 14, 340);
+          this.fx.text(this.x, SHAKER_Y - 120, 'CONDITIONER SPILL! WIGGLE!', '#a5f3fc', 48, 1.4);
+          this.sound('pop');
+          return false;
+        }
         this.loseLife(this.x, SHAKER_Y - 40, b.hp > 0 ? 'DONUT CRASH!' : 'SPLAT!');
         return false;
       }
@@ -303,6 +336,7 @@ export class Protein extends MiniGame {
     this.shake = CONFIG.reducedMotion ? 0 : 8;
     this.score += 3000;
     this.bombs = [];
+    this.conditioner = 0;
     this.sound('slam');
     this.win();
   }
@@ -314,9 +348,9 @@ export class Protein extends MiniGame {
     return {
       lives: this.lives,
       maxLives: this.maxLives,
-      goalLabel: this.wave === 3 ? 'BOSS WAVE' : 'WAVE',
-      goalValue: `${this.wave} / 3`,
-      progress: this.status === 'won' ? 1 : clamp((this.wave - 1 + part) / 3, 0, 1),
+      goalLabel: this.wave === 4 ? 'BOSS WAVE' : 'WAVE',
+      goalValue: `${this.wave} / 4`,
+      progress: this.status === 'won' ? 1 : clamp((this.wave - 1 + part) / 4, 0, 1),
       timeLeft: null,
       score: this.score,
     };
@@ -354,11 +388,11 @@ export class Protein extends MiniGame {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Chrome dumbbell barricades.
+    // Realistic matte-black hex gym dumbbell barricades.
     for (const sh of this.shields) {
       if (sh.hp <= 0) continue;
       ctx.globalAlpha = 0.45 + 0.09 * sh.hp;
-      const drewShield = drawSprite(ctx, 'protein/dumbbell', sh.x, 820, 184);
+      const drewShield = drawSprite(ctx, 'protein/dumbbell', sh.x, 820, 196);
       if (!drewShield) {
         ctx.fillStyle = '#e2e8f0';
         ctx.fillRect(sh.x - 60, 812, 120, 16);
@@ -451,11 +485,21 @@ export class Protein extends MiniGame {
       ctx.fillText(enraged ? 'MEGA PIZZA · ENRAGED!' : 'MEGA PIZZA', FIELD.cx, 81);
     }
 
-    // Incoming bombs & donut minions.
+    // Incoming bombs, conditioner bottles & donut minions.
     for (const b of this.bombs) {
+      if (b.goo) {
+        const pulse = 0.5 + 0.5 * Math.sin(this.time * 16);
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.26 + pulse * 0.22})`;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
       const art = BOMB_ART[b.icon];
-      const sz = b.hp > 0 ? 82 : b.r * 3.1;
-      const rot = b.hp > 0 ? this.time * 3.2 : 0;
+      const sz = b.goo ? 86 : b.hp > 0 ? 82 : b.r * 3.1;
+      const rot = b.goo ? Math.sin(this.time * 8) * 0.22 : b.hp > 0 ? this.time * 3.2 : 0;
       if (!art || !drawSprite(ctx, art, b.x, b.y, sz, { rot })) {
         this.emoji(ctx, b.icon, b.x, b.y, b.r * 2.3, rot);
       }
@@ -529,6 +573,8 @@ export class Protein extends MiniGame {
     }
     ctx.globalAlpha = 1;
 
+    if (this.conditioner > 0.01) this.drawConditionerSplat(ctx);
+
     if (this.intro > 0) {
       ctx.font = '106px "Lilita One", "Arial Black", sans-serif';
       ctx.textAlign = 'center';
@@ -536,10 +582,64 @@ export class Protein extends MiniGame {
       ctx.lineWidth = 14;
       ctx.strokeStyle = 'rgba(24, 16, 36, 0.94)';
       ctx.lineJoin = 'round';
-      const label = this.wave === 3 ? 'BOSS: MEGA PIZZA!' : `WAVE ${this.wave}`;
+      const label = this.wave === 4 ? 'BOSS: MEGA PIZZA!' : `WAVE ${this.wave}`;
       ctx.strokeText(label, FIELD.cx, 510);
       ctx.fillStyle = '#ffd24a';
       ctx.fillText(label, FIELD.cx, 510);
     }
+  }
+
+  /** Hair conditioner splatted across the screen; wiggling the slider scrubs it away! */
+  private drawConditionerSplat(ctx: CanvasRenderingContext2D): void {
+    const k = clamp(this.conditioner, 0, 1);
+    const drip = (1 - k) * 34;
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, k * 1.15);
+    if (!drawCover(ctx, 'protein/splat-conditioner', FIELD.left, 40, FIELD.width, 980, 0, drip)) {
+      ctx.fillStyle = '#e0f7fa';
+      for (const [ox, oy, rx, ry] of [
+        [-210, -40, 230, 140],
+        [200, -10, 250, 150],
+        [0, 120, 280, 130],
+        [-110, 230, 200, 100],
+      ]) {
+        ctx.beginPath();
+        ctx.ellipse(FIELD.cx + ox, 480 + oy + drip, rx, ry, -0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Pulsing wipe-it-off banner with live remaining-goo gauge.
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 16);
+    const bw = 650;
+    const bh = 86;
+    const bx = FIELD.cx - bw / 2;
+    const by = 116;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, k * 2.2);
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.92)';
+    ctx.strokeStyle = pulse > 0.5 ? '#38bdf8' : '#e0f2fe';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = '32px "Lilita One", "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('CONDITIONER SPILL! WIGGLE TO WIPE!', FIELD.cx, by + 32);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.beginPath();
+    ctx.roundRect(bx + 36, by + 58, bw - 72, 14, 7);
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.roundRect(bx + 36, by + 58, Math.max(12, (bw - 72) * k), 14, 7);
+    ctx.fill();
+    ctx.restore();
   }
 }

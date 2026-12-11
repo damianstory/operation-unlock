@@ -27,9 +27,10 @@ const DROP_ART: Record<string, string> = {
   '🌶️': 'boba/gross-chili',
   '🧦': 'boba/gross-sock',
   '🧅': 'boba/gross-onion',
+  '💄': 'boba/hazard-mascara',
 };
 
-type Kind = 'pearl' | 'fruit' | 'wrong' | 'gross' | 'gold';
+type Kind = 'pearl' | 'fruit' | 'wrong' | 'gross' | 'gold' | 'mascara';
 
 interface Drop {
   lane: number;
@@ -51,6 +52,8 @@ export class Boba extends MiniGame {
   patience: number = C.patience;
   maxPatience: number = C.patience;
   drops: Drop[] = [];
+  /** 0..1 mascara smudge blocking the view; wiggling the cup wipes it away faster. */
+  mascara = 0;
   /** Seconds until the next customer walks up (a short pause after each order). */
   private pause = 0;
   private spawnIn = 0.6;
@@ -79,7 +82,12 @@ export class Boba extends MiniGame {
 
   protected update(dt: number, input: MiniInput): void {
     const half = C.cupWidth / 2;
+    const prevCupX = this.cupX;
     this.cupX = this.steer(this.cupX, input, C.cupSpeed, dt, FIELD.left + half + 10, FIELD.right - half - 10);
+    if (this.mascara > 0) {
+      const dx = Math.abs(this.cupX - prevCupX);
+      this.mascara = Math.max(0, this.mascara - dt * 0.19 - dx / 1800);
+    }
     if (this.lid > 0) this.lid -= dt;
     if (this.cupBounce > 0) this.cupBounce = Math.max(0, this.cupBounce - dt * 5);
 
@@ -102,7 +110,7 @@ export class Boba extends MiniGame {
     this.spawnIn -= dt;
     if (this.spawnIn <= 0 && this.pause <= 0) {
       this.spawn();
-      this.spawnIn = (0.66 - 0.24 * this.progress) / this.pace;
+      this.spawnIn = (0.56 - 0.22 * this.progress) / this.pace;
     }
 
     const speed = C.fallSpeed * (1 + 0.5 * this.progress) * this.pace;
@@ -119,7 +127,8 @@ export class Boba extends MiniGame {
         this.catchDrop(d);
         d.y = 9999;
       } else if (d.y > FLOOR_Y && before <= FLOOR_Y) {
-        this.fx.burst(LANES[d.lane], FLOOR_Y, d.kind === 'gross' ? '#84cc16' : '#5a3520', 5, 180);
+        const splatColor = d.kind === 'gross' ? '#84cc16' : d.kind === 'mascara' ? '#181024' : '#5a3520';
+        this.fx.burst(LANES[d.lane], FLOOR_Y, splatColor, 5, 180);
       }
     }
     this.drops = this.drops.filter((d) => d.y < FLOOR_Y + 40);
@@ -127,11 +136,15 @@ export class Boba extends MiniGame {
 
   private spawn(): void {
     const r = this.rng();
-    const grossShare = this.served >= 1 ? 0.24 + 0.1 * this.progress : 0.12;
+    const grossShare = this.served >= 1 ? 0.24 + 0.08 * this.progress : 0.13;
+    const canMascara = this.served >= 1 && this.mascara <= 0.1 && !this.drops.some((d) => d.kind === 'mascara');
+    const mascaraShare = canMascara ? 0.1 : 0;
+    const wrongShare = canMascara ? 0.1 : 0.15;
     let kind: Kind;
     if (r < grossShare) kind = 'gross';
-    else if (r < grossShare + 0.17) kind = 'wrong';
-    else if (r < grossShare + 0.2 && this.served >= 3) kind = 'gold';
+    else if (r < grossShare + mascaraShare) kind = 'mascara';
+    else if (r < grossShare + mascaraShare + wrongShare) kind = 'wrong';
+    else if (r < grossShare + mascaraShare + wrongShare + 0.04 && this.served >= 3) kind = 'gold';
     else kind = this.rng() < 0.5 ? 'pearl' : 'fruit';
 
     let lane: number;
@@ -148,6 +161,7 @@ export class Boba extends MiniGame {
     let icon = '⚫';
     if (kind === 'fruit') icon = this.flavor;
     else if (kind === 'gold') icon = '⭐';
+    else if (kind === 'mascara') icon = '💄';
     else if (kind === 'gross') icon = GROSS[Math.floor(this.rng() * GROSS.length)];
     else if (kind === 'wrong') {
       const others = FRUITS.filter((f) => f !== this.flavor);
@@ -160,6 +174,14 @@ export class Boba extends MiniGame {
     const x = this.cupX;
     if (d.kind === 'gross') {
       this.loseLife(x, CUP_Y - 40, 'EWW! GROSS!');
+      return;
+    }
+    if (d.kind === 'mascara') {
+      this.mascara = 1;
+      this.shake = CONFIG.reducedMotion ? 0 : 6;
+      this.fx.burst(x, CUP_Y - 20, '#181024', 14, 340);
+      this.fx.text(x, CUP_Y - 90, 'MASCARA SMUDGE! WIGGLE!', '#f472b6', 48, 1.35);
+      this.sound('bumper');
       return;
     }
     if (this.pause > 0) return;
@@ -188,6 +210,7 @@ export class Boba extends MiniGame {
     this.sound('pop');
     this.sound('cheer');
     if (this.served >= C.orders) {
+      this.mascara = 0;
       this.win();
       return;
     }
@@ -244,12 +267,17 @@ export class Boba extends MiniGame {
       if (pending) {
         const pulse = 0.5 + 0.5 * Math.sin(this.time * 22);
         const bad = pending.kind === 'gross';
-        ctx.fillStyle = bad ? `rgba(239, 68, 68, ${0.55 + pulse * 0.45})` : `rgba(250, 204, 21, ${0.55 + pulse * 0.45})`;
+        const goo = pending.kind === 'mascara';
+        ctx.fillStyle = bad
+          ? `rgba(239, 68, 68, ${0.55 + pulse * 0.45})`
+          : goo
+            ? `rgba(236, 72, 153, ${0.55 + pulse * 0.45})`
+            : `rgba(250, 204, 21, ${0.55 + pulse * 0.45})`;
         ctx.beginPath();
         ctx.roundRect(LANES[i] - 42, 178, 84, 14, 7);
         ctx.fill();
-        ctx.fillStyle = bad ? 'rgba(127, 29, 29, 0.85)' : 'rgba(255, 250, 240, 0.92)';
-        ctx.strokeStyle = bad ? '#ef4444' : '#facc15';
+        ctx.fillStyle = bad ? 'rgba(127, 29, 29, 0.85)' : goo ? 'rgba(131, 24, 67, 0.88)' : 'rgba(255, 250, 240, 0.92)';
+        ctx.strokeStyle = bad ? '#ef4444' : goo ? '#ec4899' : '#facc15';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(LANES[i], 116, 36, 0, Math.PI * 2);
@@ -263,6 +291,7 @@ export class Boba extends MiniGame {
     this.drawTicket(ctx);
     for (const d of this.drops) if (d.warn <= 0) this.drawDrop(ctx, d, LANES[d.lane], d.y, 74);
     this.drawCup(ctx);
+    if (this.mascara > 0.01) this.drawMascaraSplat(ctx);
   }
 
   private drawDrop(ctx: CanvasRenderingContext2D, d: Drop, x: number, y: number, size: number): void {
@@ -275,6 +304,15 @@ export class Boba extends MiniGame {
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
       ctx.lineWidth = 3;
       ctx.stroke();
+    } else if (d.kind === 'mascara') {
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 18);
+      ctx.fillStyle = `rgba(236, 72, 153, ${0.26 + pulse * 0.22})`;
+      ctx.beginPath();
+      ctx.arc(x, y, size * 0.66, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(24, 16, 36, 0.9)';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
     } else if (d.kind === 'gold') {
       const glow = ctx.createRadialGradient(x, y, 6, x, y, size * 0.72);
       glow.addColorStop(0, 'rgba(255, 210, 74, 0.75)');
@@ -284,7 +322,14 @@ export class Boba extends MiniGame {
     }
 
     const art = DROP_ART[d.icon];
-    const rot = d.kind === 'gross' ? Math.sin(d.spin) * 0.28 : d.kind === 'pearl' ? 0 : Math.sin(d.spin * 0.5) * 0.12;
+    const rot =
+      d.kind === 'gross'
+        ? Math.sin(d.spin) * 0.28
+        : d.kind === 'mascara'
+          ? Math.sin(d.spin) * 0.24
+          : d.kind === 'pearl'
+            ? 0
+            : Math.sin(d.spin * 0.5) * 0.12;
     if (art && drawSprite(ctx, art, x, y, size * 1.08, { rot })) return;
     this.emoji(ctx, d.icon, x, y, size * 0.85, rot);
   }
@@ -337,7 +382,7 @@ export class Boba extends MiniGame {
     ctx.roundRect(x + 20, y + 148, Math.max(12, 296 * k), 20, 10);
     ctx.fill();
 
-    // Compact "AVOID" badge showing actual gross sprites.
+    // Compact "AVOID" badge showing gross sprites + mascara wand.
     ctx.fillStyle = 'rgba(24, 16, 36, 0.88)';
     ctx.strokeStyle = '#ef4444';
     ctx.lineWidth = 3;
@@ -347,11 +392,11 @@ export class Boba extends MiniGame {
     ctx.stroke();
     ctx.fillStyle = '#fca5a5';
     ctx.font = '24px "Lilita One", "Arial Black", sans-serif';
-    ctx.fillText('AVOID', x + 22, y + 234);
-    GROSS.forEach((g, i) => {
-      const gx = x + 154 + i * 60;
+    ctx.fillText('AVOID', x + 18, y + 234);
+    [...GROSS, '💄'].forEach((g, i) => {
+      const gx = x + 138 + i * 52;
       const art = DROP_ART[g];
-      if (!art || !drawSprite(ctx, art, gx, y + 232, 48)) this.emoji(ctx, g, gx, y + 232, 34);
+      if (!art || !drawSprite(ctx, art, gx, y + 232, 44)) this.emoji(ctx, g, gx, y + 232, 32);
     });
   }
 
@@ -441,5 +486,59 @@ export class Boba extends MiniGame {
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** Mario-Kart-style mascara smudge across the screen; wiggling the slider scrubs it away! */
+  private drawMascaraSplat(ctx: CanvasRenderingContext2D): void {
+    const k = clamp(this.mascara, 0, 1);
+    const drip = (1 - k) * 34;
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, k * 1.15);
+    if (!drawCover(ctx, 'boba/splat-mascara', FIELD.left, 40, FIELD.width, 980, 0, drip)) {
+      ctx.fillStyle = '#120b18';
+      for (const [ox, oy, rx, ry] of [
+        [-220, -40, 220, 130],
+        [210, -20, 240, 145],
+        [10, 110, 280, 120],
+        [-120, 210, 190, 95],
+      ]) {
+        ctx.beginPath();
+        ctx.ellipse(FIELD.cx + ox, 500 + oy + drip, rx, ry, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Pulsing wipe-it-off banner with live remaining-goo gauge.
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 16);
+    const bw = 660;
+    const bh = 86;
+    const bx = FIELD.cx - bw / 2;
+    const by = 198;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, k * 2.2);
+    ctx.fillStyle = 'rgba(24, 16, 36, 0.92)';
+    ctx.strokeStyle = pulse > 0.5 ? '#f472b6' : '#fdf2f8';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbcfe8';
+    ctx.font = '32px "Lilita One", "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MASCARA IN YOUR EYES! WIGGLE TO WIPE!', FIELD.cx, by + 32);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.beginPath();
+    ctx.roundRect(bx + 36, by + 58, bw - 72, 14, 7);
+    ctx.fill();
+    ctx.fillStyle = '#ec4899';
+    ctx.beginPath();
+    ctx.roundRect(bx + 36, by + 58, Math.max(12, (bw - 72) * k), 14, 7);
+    ctx.fill();
+    ctx.restore();
   }
 }

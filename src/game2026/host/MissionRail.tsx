@@ -13,7 +13,7 @@ const STOPS: Stop[] = [
   { screen: 'game2', label: 'BOBA', art: 'boba/cup', slot: 1 },
   { screen: 'game3', label: 'PROTEIN', art: 'protein/shaker', slot: 2 },
   { screen: 'game4', label: 'GYM', art: 'guinea/gerald-run1', slot: 3 },
-  { screen: 'birds', label: 'BIRDS', art: 'birds/cardinal' },
+  { screen: 'birds', label: 'BIRDS', art: 'birds/veery' },
   { screen: 'reveal', label: 'VAULT', art: 'vault/closed' },
 ];
 

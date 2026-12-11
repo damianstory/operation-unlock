@@ -38,15 +38,15 @@ export const CONFIG = {
   /** Round 1 — Austin — BUZZER BEATER. Slider = shot power, button = shoot. */
   hoops: {
     /** Points needed to win. */
-    targetPoints: 25,
+    targetPoints: 28,
     /** Seconds on the game clock. */
     seconds: 90,
     /** Half the width of the rim opening. Bigger = easier. */
-    rimHalfWidth: 62,
+    rimHalfWidth: 57,
     /** Hoop slide speed in the first, middle and last third of the game (pixels per second). */
-    hoopSpeed: [0, 130, 210] as [number, number, number],
+    hoopSpeed: [0, 150, 240] as [number, number, number],
     /** Seconds between defender jumps. */
-    defenderBeat: 2.5,
+    defenderBeat: 2.2,
     /** Every Nth shot is a gold "money ball" worth 5. */
     moneyBallEvery: 5,
     /** Seconds added when the Family Hype Meter fills up. */
@@ -56,29 +56,29 @@ export const CONFIG = {
   /** Round 2 — Maddy — BOBA RUSH. Slider = move the cup. */
   boba: {
     /** Customers to serve to win. */
-    orders: 8,
+    orders: 9,
     /** Shop stars (lives). */
     lives: 3,
     /** Good catches needed for order 1; later orders need a few more. */
     firstOrderSize: 5,
     /** Seconds a customer waits for order 1; later customers are less patient. */
-    patience: 17,
+    patience: 16.5,
     /** How fast things fall at the start (pixels per second). */
-    fallSpeed: 360,
-    cupWidth: 170,
-    cupSpeed: 1500,
+    fallSpeed: 400,
+    cupWidth: 164,
+    cupSpeed: 1550,
   },
 
   /** Round 3 — Austin — PROTEIN INVADERS. Slider = move, hold the button = fire. */
   protein: {
     lives: 3,
     /** Shots per second while the button is held. */
-    fireRate: 3.2,
-    shakerSpeed: 1300,
-    /** Hit points of the pizza boss in wave 3. */
-    bossHp: 30,
+    fireRate: 3.5,
+    shakerSpeed: 1350,
+    /** Hit points of the pizza boss in wave 4. */
+    bossHp: 34,
     /** How fast the rows march at the start of wave 1 (pixels per second). */
-    marchSpeed: 70,
+    marchSpeed: 77,
     /** Seconds of triple shot from a power-up. */
     powerSeconds: 6,
   },
@@ -88,10 +88,10 @@ export const CONFIG = {
     lives: 3,
     /** Seconds from start to the finish line. */
     seconds: 85,
-    /** Share of all carrot points on the course that the judges want for a 9.0 (0.5 = half). */
-    targetShare: 0.5,
+    /** Share of all carrot points on the course that the judges want for a 9.0 (0.56 = 56%). */
+    targetShare: 0.56,
     /** Scroll speed at the start and at the end (pixels per second). */
-    speed: [430, 640] as [number, number],
+    speed: [475, 705] as [number, number],
   },
 
   // ---------------------------------------------------------------------------
@@ -132,14 +132,27 @@ export const CONFIG = {
     /** Wrong answers before the birds fly off and the round restarts. */
     strikes: 3,
     clips: [
-      { name: 'Cardinal', audio: '/audio/birds/cardinal.mp3' },
-      { name: 'Chickadee', audio: '/audio/birds/chickadee.mp3' },
-      { name: 'Common Loon', audio: '/audio/birds/common-loon.mp3' },
-      { name: 'White-throated Sparrow', audio: '/audio/birds/white-throated-sparrow.mp3' },
-      { name: 'Red-winged Blackbird', audio: '/audio/birds/red-winged-blackbird.mp3' },
+      { name: 'Veery', audio: '/audio/2026/birds/veery.mp3' },
+      { name: 'Winter Wren', audio: '/audio/2026/birds/winter-wren.mp3' },
+      { name: 'Olive-sided Flycatcher', audio: '/audio/2026/birds/olive-sided-flycatcher.mp3' },
+      { name: 'Ovenbird', audio: '/audio/2026/birds/ovenbird.mp3' },
+      { name: 'American Bittern', audio: '/audio/2026/birds/american-bittern.mp3' },
     ] as BirdClip[],
-    /** Wrong answers to mix in. */
-    decoys: ['Blue Jay', 'Robin', 'Mourning Dove', 'Canada Goose', 'Crow', 'Goldfinch', 'Great Horned Owl', 'House Sparrow', 'Wood Thrush', 'Eastern Bluebird'],
+    /** Wrong answers to mix in (credible Canadian species). */
+    decoys: [
+      'Hermit Thrush',
+      "Swainson's Thrush",
+      'Eastern Wood-Pewee',
+      'Least Flycatcher',
+      'Great Crested Flycatcher',
+      'Scarlet Tanager',
+      'Bobolink',
+      'House Wren',
+      'Sora',
+      'Belted Kingfisher',
+      'Northern Saw-whet Owl',
+      'Rose-breasted Grosbeak',
+    ],
   },
 } as const;
 

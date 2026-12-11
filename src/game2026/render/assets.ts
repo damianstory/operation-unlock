@@ -78,6 +78,8 @@ export const GAME_ART = {
     'boba/gross-chili',
     'boba/gross-sock',
     'boba/gross-onion',
+    'boba/hazard-mascara',
+    'boba/splat-mascara',
   ],
   protein: [
     'protein/bg',
@@ -91,6 +93,8 @@ export const GAME_ART = {
     'protein/powerup-bolt',
     'protein/bomb-grease',
     'protein/bomb-cheese',
+    'protein/hazard-conditioner',
+    'protein/splat-conditioner',
   ],
   guinea: [
     'guinea/bg-far',
@@ -108,11 +112,11 @@ export const GAME_ART = {
   ],
   birds: [
     'birds/bg',
-    'birds/cardinal',
-    'birds/chickadee',
-    'birds/common-loon',
-    'birds/white-throated-sparrow',
-    'birds/red-winged-blackbird',
+    'birds/veery',
+    'birds/winter-wren',
+    'birds/olive-sided-flycatcher',
+    'birds/ovenbird',
+    'birds/american-bittern',
   ],
 } as const;
 

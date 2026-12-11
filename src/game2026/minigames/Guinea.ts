@@ -63,7 +63,7 @@ export class Guinea extends MiniGame {
     let safe = 0;
     for (let at = 1500; at < this.length - 900; at += BEAT) {
       const f = at / this.length;
-      const blocks = f < 0.28 ? 1 : this.rng() < (f < 0.68 ? 0.55 : 0.8) ? 2 : 1;
+      const blocks = f < 0.22 ? 1 : this.rng() < (f < 0.62 ? 0.62 : 0.85) ? 2 : 1;
       // The safe level never moves more than one step between beats: one tap is always enough.
       const options = [safe - 1, safe, safe + 1].filter((t) => t >= 0 && t <= 2);
       safe = options[Math.floor(this.rng() * options.length)];
