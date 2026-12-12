@@ -68,9 +68,9 @@ export const CONFIG = {
     /** Seconds a customer waits for order 1; later customers are less patient. */
     patience: 16.5,
     /** How fast things fall at the start (pixels per second). */
-    fallSpeed: 400,
+    fallSpeed: 440,
     cupWidth: 164,
-    cupSpeed: 1550,
+    cupSpeed: 1620,
   },
 
   /** Round 3 — Austin — PROTEIN INVADERS. Slider = move, hold the button = fire. */

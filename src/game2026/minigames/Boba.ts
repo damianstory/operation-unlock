@@ -12,7 +12,7 @@ const LANES = [520, 740, 960, 1180, 1400];
 const NOZZLE_Y = 170;
 const CUP_Y = 880;
 const FLOOR_Y = 1010;
-const WARN = 0.7;
+const WARN = 0.62;
 const FRUITS = ['🍓', '🥭', '🍑', '🫐', '🍈'];
 const GROSS = ['🌶️', '🧦', '🧅'];
 
@@ -116,7 +116,7 @@ export class Boba extends MiniGame {
     this.spawnIn -= dt;
     if (this.spawnIn <= 0 && this.pause <= 0) {
       this.spawn();
-      this.spawnIn = (0.56 - 0.22 * this.progress) / this.pace;
+      this.spawnIn = (0.45 - 0.18 * this.progress) / this.pace;
     }
 
     const speed = C.fallSpeed * (1 + 0.5 * this.progress) * this.pace;
@@ -142,10 +142,10 @@ export class Boba extends MiniGame {
 
   private spawn(): void {
     const r = this.rng();
-    const grossShare = this.served >= 1 ? 0.24 + 0.08 * this.progress : 0.13;
+    const grossShare = this.served >= 1 ? 0.28 + 0.09 * this.progress : 0.18;
     const canMascara = this.served >= 1 && this.mascara <= 0.1 && !this.drops.some((d) => d.kind === 'mascara');
-    const mascaraShare = canMascara ? 0.1 : 0;
-    const wrongShare = canMascara ? 0.1 : 0.15;
+    const mascaraShare = canMascara ? 0.12 : 0;
+    const wrongShare = canMascara ? 0.15 : 0.21;
     let kind: Kind;
     if (r < grossShare) kind = 'gross';
     else if (r < grossShare + mascaraShare) kind = 'mascara';
