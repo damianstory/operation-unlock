@@ -40,7 +40,7 @@ export const CONFIG = {
     /** Points needed to win. */
     targetPoints: 20,
     /** Seconds on the game clock. */
-    seconds: 30,
+    seconds: 45,
     /** Half the width of the rim opening. Bigger = easier. */
     rimHalfWidth: 57,
     /** Hoop slide speed in the first, middle and last third of the game (pixels per second). */

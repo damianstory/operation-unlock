@@ -297,8 +297,8 @@ describe('fails are real, retries get kinder', () => {
     expect(protein.hud().goalValue).toBe('4 / 4');
   });
 
-  it('BUZZER BEATER: clock starts at 30 seconds', () => {
-    expect(new Hoops(1, 1).timeLeft).toBe(30);
+  it('BUZZER BEATER: clock starts at 45 seconds', () => {
+    expect(new Hoops(1, 1).timeLeft).toBe(45);
   });
 
   it('BUZZER BEATER: shooting way over the hoop sails past the backboard instead of bouncing in', () => {
