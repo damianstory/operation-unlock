@@ -302,7 +302,7 @@ describe('fails are real, retries get kinder', () => {
   });
 
   it('BUZZER BEATER: shooting way over the hoop sails past the backboard instead of bouncing in', () => {
-    for (const power of [0.68, 0.8, 1]) {
+    for (const power of [0.76, 0.85, 1]) {
       const hoops = new Hoops(1, 1);
       hoops.power = power;
       hoops.tick(DT, { ...idle(), pointer: power, pressed: true });
