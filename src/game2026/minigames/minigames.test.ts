@@ -301,6 +301,16 @@ describe('fails are real, retries get kinder', () => {
     expect(new Hoops(1, 1).timeLeft).toBe(30);
   });
 
+  it('BUZZER BEATER: shooting way over the hoop sails past the backboard instead of bouncing in', () => {
+    for (const power of [0.68, 0.8, 1]) {
+      const hoops = new Hoops(1, 1);
+      hoops.power = power;
+      hoops.tick(DT, { ...idle(), pointer: power, pressed: true });
+      for (let i = 0; i < 180 && hoops.ball; i++) hoops.tick(DT, idle());
+      expect(hoops.points).toBe(0);
+    }
+  });
+
   it('BOBA RUSH: requires at least one boba pearl AND one matching fruit per order', () => {
     // Only pearls -> does not serve until a matching fruit is caught.
     const onlyPearls = new Boba(1, 1);

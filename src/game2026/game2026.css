@@ -2714,6 +2714,72 @@ html.ou26c-lock body {
   margin: 0 3px;
 }
 
+.ou26-hw-timer {
+  min-width: 132px;
+  padding: 10px 20px 12px;
+  border-radius: 22px;
+  background: rgba(14, 10, 26, 0.84);
+  border: 3px solid rgba(255, 247, 230, 0.32);
+  text-align: center;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.ou26-hw-timer small {
+  display: block;
+  font-size: 16px;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+}
+
+.ou26-hw-timer b {
+  display: block;
+  font-family: 'Lilita One', 'Arial Black', sans-serif;
+  font-weight: 400;
+  font-size: 46px;
+  line-height: 1.05;
+  color: var(--cream);
+  font-variant-numeric: tabular-nums;
+}
+
+.ou26-hw-timerbar {
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.ou26-hw-timerbar > div {
+  height: 100%;
+  background: #4ade80;
+  transition: width 0.1s linear, background 0.2s;
+}
+
+.ou26-hw-timer.is-warn {
+  border-color: rgba(250, 204, 21, 0.8);
+}
+
+.ou26-hw-timer.is-warn b {
+  color: #fde047;
+}
+
+.ou26-hw-timer.is-warn .ou26-hw-timerbar > div {
+  background: #facc15;
+}
+
+.ou26-hw-timer.is-urgent {
+  border-color: rgba(248, 113, 113, 0.92);
+  background: rgba(84, 12, 24, 0.88);
+}
+
+.ou26-hw-timer.is-urgent b {
+  color: #fca5a5;
+}
+
+.ou26-hw-timer.is-urgent .ou26-hw-timerbar > div {
+  background: #ef4444;
+}
+
 .ou26-hw-stage {
   display: flex;
   align-items: center;

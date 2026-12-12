@@ -167,6 +167,7 @@ export class Hoops extends MiniGame {
     const steps = 4;
     const h = dt / steps;
     for (let i = 0; i < steps && !b.dead; i++) {
+      const prevX = b.x;
       const prevY = b.y;
       b.vy += GRAVITY * h;
       b.x += b.vx * h;
@@ -187,11 +188,31 @@ export class Hoops extends MiniGame {
           this.sound('bumper');
         }
 
-        // Backboard.
-        const boardX = this.hoopX + this.rimHalf + 30;
-        if (b.vx > 0 && b.x + BALL_R > boardX && b.x < boardX + 30 && b.y > HOOP_Y - 170 && b.y < HOOP_Y + 20) {
+        // Backboard: only bounce shots that actually hit the FRONT glass face (never balls sailing over the top!).
+        const boardX = this.hoopX + this.rimHalf + 26;
+        const boardTop = HOOP_Y - 72;
+        if (
+          b.vx > 0 &&
+          prevX + BALL_R <= boardX + 6 &&
+          b.x + BALL_R > boardX &&
+          b.y >= boardTop &&
+          b.y < HOOP_Y + 18
+        ) {
           b.x = boardX - BALL_R;
-          b.vx = -b.vx * 0.55;
+          b.vx = -b.vx * 0.78;
+          b.touched = true;
+          this.sound('wall');
+        } else if (
+          b.vy > 0 &&
+          prevY + BALL_R <= boardTop + 8 &&
+          b.y + BALL_R > boardTop &&
+          b.x > boardX - BALL_R * 0.4 &&
+          b.x < boardX + 26
+        ) {
+          // Ball clipping the very top edge of the backboard deflects up and over (out of play).
+          b.y = boardTop - BALL_R;
+          b.vy = -Math.abs(b.vy) * 0.45;
+          b.vx = Math.max(b.vx * 0.7, 140);
           b.touched = true;
           this.sound('wall');
         }
@@ -357,10 +378,10 @@ export class Hoops extends MiniGame {
     const drew = drawSprite(ctx, 'hoops/hoop', x + 16, HOOP_Y - 8 + bounce * 30, (this.rimHalf * 2 + 88) * 1.15 * (1 + bounce * 0.6));
     if (!drew) {
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(boardX, HOOP_Y - 170, 16, 190);
+      ctx.fillRect(boardX, HOOP_Y - 96, 16, 116);
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 4;
-      ctx.strokeRect(boardX, HOOP_Y - 170, 16, 190);
+      ctx.strokeRect(boardX, HOOP_Y - 96, 16, 116);
       ctx.strokeStyle = 'rgba(255,255,255,0.88)';
       ctx.lineWidth = 3;
       for (let i = 0; i <= 6; i++) {

@@ -60,6 +60,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
   const [shakeCount, setShakeCount] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
+  const [timeLeft, setTimeLeft] = useState<number>(H.questionSeconds);
 
   const confetti = useRef<ConfettiHandle>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -131,6 +132,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
     setBossHit(false);
     setFeedback(null);
     setTyped('');
+    setTimeLeft(H.questionSeconds);
     setPhase('battle');
   }, []);
 
@@ -138,6 +140,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
     const s = state.current;
     if (s.phase === 'brief') {
       soundtrack.stopVoice();
+      setTimeLeft(H.questionSeconds);
       setPhase('battle');
       return;
     }
@@ -162,6 +165,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
       setBossHit(false);
       setFeedback(null);
       setTyped('');
+      setTimeLeft(H.questionSeconds);
     } else {
       winRound();
     }
@@ -293,6 +297,30 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
 
   useEffect(() => () => clearTimer(), []);
 
+  // Silent 10-second visual countdown per question for urgency (no ticking audio).
+  useEffect(() => {
+    if (phase !== 'battle' || locked) return;
+    let deadline = performance.now() + H.questionSeconds * 1000;
+    setTimeLeft(H.questionSeconds);
+    const id = setInterval(() => {
+      const s = state.current;
+      if (s.phase !== 'battle' || s.locked) return;
+      const rem = (deadline - performance.now()) / 1000;
+      if (rem <= 0) {
+        takeStrike("TIME'S UP! PROFESSOR CRUNCH LAUGHS!");
+        if (state.current.phase === 'battle') {
+          deadline = performance.now() + H.questionSeconds * 1000;
+          setTimeLeft(H.questionSeconds);
+        } else {
+          setTimeLeft(0);
+        }
+      } else {
+        setTimeLeft(rem);
+      }
+    }, 100);
+    return () => clearInterval(id);
+  }, [phase, index, attempt, locked, takeStrike]);
+
   useEffect(() => {
     session.setPublic({
       phase: phase === 'battle' ? 'idle' : 'card',
@@ -378,6 +406,16 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
                 {Array.from({ length: H.lives }, (_, i) => (
                   <span key={i}>{i < livesLeft ? '❤️' : '🖤'}</span>
                 ))}
+              </div>
+            </div>
+            <div
+              className={`ou26-hw-timer${timeLeft <= 3 ? ' is-urgent' : timeLeft <= 5 ? ' is-warn' : ''}`}
+              aria-label={`${Math.ceil(timeLeft)} seconds remaining`}
+            >
+              <small>TIME</small>
+              <b>{Math.max(0, Math.ceil(timeLeft))}</b>
+              <div className="ou26-hw-timerbar">
+                <div style={{ width: `${Math.max(0, Math.min(100, (timeLeft / H.questionSeconds) * 100))}%` }} />
               </div>
             </div>
           </div>

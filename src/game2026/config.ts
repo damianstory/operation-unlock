@@ -101,6 +101,8 @@ export const CONFIG = {
     lives: 3,
     /** Total questions to defeat the Homework Monster. */
     questions: 8,
+    /** Visual countdown seconds per question (silent — no ticking audio). */
+    questionSeconds: 10,
   },
 
   // ---------------------------------------------------------------------------

@@ -343,22 +343,7 @@ export class Guinea extends MiniGame {
       this.emoji(ctx, '🏁', finishX + 26, TIER_Y[2] - 110, 80);
     }
 
-    // Silky waving gymnastics ribbon trail behind the guinea pig!
     const blink = this.invulnerable > 0 && Math.floor(this.time * 12) % 2 === 0;
-    ctx.strokeStyle = 'rgba(236, 72, 153, 0.85)';
-    ctx.lineWidth = 11;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (let i = 0; i <= 10; i++) {
-      const px = PLAYER_X - 42 - i * 24;
-      const py = this.y - 58 + Math.sin(this.time * 10 - i * 0.7) * (8 + i * 1.7);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
-    ctx.lineWidth = 4;
-    ctx.stroke();
 
     // Soft grounded shadow on the current apparatus.
     ctx.fillStyle = 'rgba(24, 16, 36, 0.28)';
