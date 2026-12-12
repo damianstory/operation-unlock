@@ -40,7 +40,11 @@ export const CONFIG = {
     /** Points needed to win. */
     targetPoints: 20,
     /** Seconds on the game clock. */
-    seconds: 45,
+    seconds: 35,
+    /** Seconds elapsed before the hoop starts moving and the defender jumps in. */
+    defenderAtSeconds: 8,
+    /** Seconds elapsed before clutch time (faster hoop + faster defender). */
+    clutchAtSeconds: 22,
     /** Half the width of the rim opening. Bigger = easier. */
     rimHalfWidth: 57,
     /** Hoop slide speed in the first, middle and last third of the game (pixels per second). */

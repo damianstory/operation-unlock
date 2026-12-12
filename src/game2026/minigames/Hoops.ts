@@ -109,7 +109,7 @@ export class Hoops extends MiniGame {
       }
     }
     const elapsed = C.seconds - this.timeLeft;
-    const rawStage = elapsed < C.seconds / 3 ? 0 : elapsed < (C.seconds * 2) / 3 ? 1 : 2;
+    const rawStage = elapsed < C.defenderAtSeconds ? 0 : elapsed < C.clutchAtSeconds ? 1 : 2;
     const stage = this.timeLeft <= 0 ? this.stage : Math.max(this.stage, rawStage);
     if (stage > this.stage) {
       this.stage = stage;
