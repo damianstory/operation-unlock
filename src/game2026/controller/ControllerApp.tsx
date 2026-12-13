@@ -193,7 +193,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
         <p>
           ROOM <b>{room}</b>
         </p>
-        {reason === 'peer-unavailable' && <p className="ou26c-dim">No TV found with this code yet. Is the TV on operationunlock.ca?</p>}
+        {reason === 'peer-unavailable' && <p className="ou26c-dim">No TV found with this code yet. Is the TV on {window.location.host}?</p>}
         <button className="ou26c-small" onClick={onChangeRoom}>
           Change room code
         </button>

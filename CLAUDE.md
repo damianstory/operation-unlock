@@ -21,7 +21,7 @@ Operation Unlock is a yearly browser-based Christmas gift game for Austin and Ma
 - **2026 game:** HTML5 Canvas 2D mini-games, bespoke Nano Banana 3 cel-shaded sprites & parallax layers + Omni 1.2 Flash 24 fps vault video with an animated brass dial (`public/art2026/`, built via `npm run art:gen`), music, voice and Web Audio effects (plus the 5 bird calls in `public/audio/2026/birds`), `peerjs` + `BroadcastChannel` for phones, `qrcode` for the lobby QR
 - **2025 game:** Howler.js audio, sprites in `public/`
 - **State:** localStorage only, no backend. 2026 key: `operation-unlock-2026-state`. 2025 keys: `operation-unlock-state`, `operation-unlock-init-seen`, `operation-unlock-muted`.
-- **Hosting:** static site at operationunlock.ca
+- **Hosting:** static site at youcanjustdothings.ca
 
 ## Commands
 
