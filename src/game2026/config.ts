@@ -86,6 +86,8 @@ export const CONFIG = {
     marchSpeed: 77,
     /** Seconds of triple shot from a power-up. */
     powerSeconds: 6,
+    familyPowerSeconds: 4.5,
+    familyCooldown: 15,
   },
 
   /** Round 4 — Maddy — WHEEK-LYMPICS. Two buttons: up and down between floor, beam and high bar. */

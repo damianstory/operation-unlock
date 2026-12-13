@@ -146,7 +146,7 @@ export default function HostApp() {
         times.push(now);
         cheerTimes.current.set(clientId, times);
         // In the arena the stands and scoreboard respond. Keep flying props off the shot line.
-        if (viewRef.current !== 'game1' && viewRef.current !== 'game2') cheerLayer.current?.spawn(msg.kind);
+        if (viewRef.current !== 'game1' && viewRef.current !== 'game2' && viewRef.current !== 'game3') cheerLayer.current?.spawn(msg.kind);
         if (msg.kind === 'swish') sfx.swish();
         else if (msg.kind === 'boba') sfx.pop();
         else if (msg.kind === 'squeak') sfx.squeak();

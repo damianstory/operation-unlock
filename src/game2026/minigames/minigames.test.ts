@@ -293,6 +293,49 @@ describe('fails are real, retries get kinder', () => {
     expect(boba.drops.map((d) => d.kind)).toEqual(['pearl']);
   });
 
+  it('PROTEIN INVADERS: rage changes speed without jumping across the field', () => {
+    const game = new Protein(1, 7);
+    game.wave = 4;
+    game.enemies = [];
+    const maxHp = CONFIG.protein.bossHp;
+    game.boss = { x: 960, y: 230, hp: Math.floor(maxHp / 2) + 1, maxHp, flash: 0, t: 0 };
+    for (let i = 0; i < 460; i++) game.tick(DT, idle());
+    const { x, y } = game.boss;
+    game.shots = [{ x, y: y + 35, vx: 0 }];
+    game.tick(DT, idle());
+    expect(game.enraged).toBe(true);
+    game.bombs = [];
+    let prevX = game.boss.x;
+    for (let i = 0; i < 35; i++) {
+      game.tick(DT, idle());
+      expect(Math.abs(game.boss.x - prevX)).toBeLessThan(10);
+      prevX = game.boss.x;
+    }
+    expect(game.bombs).toHaveLength(0);
+  });
+
+  it('PROTEIN INVADERS: family helps once per wave, repairing damage before giving Triple Scoop', () => {
+    const game = new Protein(1, 7);
+    game.addLife();
+    expect(game.power).toBe(0);
+    for (let i = 0; i < 110; i++) game.tick(DT, idle());
+    game.addLife();
+    expect(game.power).toBe(CONFIG.protein.familyPowerSeconds);
+    game.lives--;
+    game.power = 0;
+    game.addLife();
+    expect(game.lives).toBe(CONFIG.protein.lives - 1);
+    game.enemies = [];
+    for (let i = 0; i < 110; i++) game.tick(DT, idle());
+    expect(game.wave).toBe(2);
+    expect(game.canUseHype).toBe(false);
+    game.time += CONFIG.protein.familyCooldown;
+    game.addLife();
+    expect(game.lives).toBe(CONFIG.protein.lives);
+    game.time += CONFIG.protein.familyCooldown;
+    expect(game.canUseHype).toBe(false);
+  });
+
   it('PROTEIN INVADERS: simultaneous lethal shots only kill the Mega Pizza boss once', () => {
     const protein = new Protein(1, 1);
     protein.wave = 4;

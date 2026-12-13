@@ -10,7 +10,6 @@ export interface CourtState {
   money: boolean;
   highShot: boolean;
   moreTime: boolean;
-  celebrate: boolean;
 }
 
 interface Props {
@@ -83,7 +82,6 @@ export function CourtOverlay({ phase, attempt, controller, hud, court, room, hyp
   const seconds = Math.max(0, Math.ceil(hud.timeLeft ?? 0));
   const onFire = court.streak >= 3;
   if (phase === 'brief') return <Introduction phone={phone} />;
-  if (court.celebrate) return <LockVictory slot={1} controller={controller} />;
   return (
     <div className={court.highShot ? 'court-hud high-shot' : 'court-hud'}>
       <div className="court-player">

@@ -6,6 +6,8 @@ import { effectiveRoles } from '../../minigames/roles';
 import { Hoops } from '../../minigames/Hoops';
 import { Boba } from '../../minigames/Boba';
 import { CourtOverlay, LockVictory, type CourtState } from './CourtOverlay';
+import { Protein } from '../../minigames/Protein';
+import { OrbitOverlay, type OrbitState } from './OrbitOverlay';
 import { CafeOverlay } from './CafeOverlay';
 import type { GameInfo } from '../../minigames/registry';
 import type { MiniGame, MiniHud, MiniInput } from '../../minigames/MiniGame';
@@ -49,6 +51,7 @@ interface View {
   controller: PlayerRole | null;
   hud: MiniHud;
   court?: CourtState;
+  orbit?: OrbitState;
   celebration: boolean;
   rewardLabel?: string;
 }
@@ -142,7 +145,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
         wipeout();
         return true;
       }
-      if (phase === 'won' && age > (info.id === 'boba' ? 1550 : 1200)) {
+      if (phase === 'won' && age > (info.id === 'hoops' ? 1200 : 1550)) {
         finish();
         return true;
       }
@@ -253,7 +256,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
         game.tick(dt, input);
         if (game.status === 'won') {
           sfx.fanfare();
-          if (info.slot > 2) soundtrack.say('tumbler');
+          if (info.id === 'guinea') soundtrack.say('tumbler');
           setPhase('won', now);
           live.current.onWin();
         } else if (game.status === 'lost') {
@@ -280,35 +283,40 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
       ctx.save();
       const reduced = CONFIG.reducedMotion || motion.matches;
       const winAge = phase === 'won' ? (now - phaseStart) / 1000 : 0;
-      const celebration = winAge >= (game instanceof Boba ? .9 : .7);
+      const celebration = winAge >= (game instanceof Hoops ? .7 : .9);
       if (game instanceof Hoops) game.frameCourt(ctx, dt, live.current.hype, winAge, reduced);
+      if (game instanceof Protein) game.reduced = reduced;
       if (game instanceof Boba) {
         game.reduced = reduced;
         game.winAge = winAge;
       }
-      if (info.slot <= 2 && !lockPlayed && winAge >= (game instanceof Boba ? 1.33 : 1.13)) {
+      if (info.id !== 'guinea' && !lockPlayed && winAge >= (game instanceof Hoops ? 1.13 : 1.33)) {
         lockPlayed = true;
         sfx.lock();
         soundtrack.say('tumbler');
       }
       if (!reduced && game.shake > 0.3) ctx.translate((Math.random() - 0.5) * game.shake * 2, (Math.random() - 0.5) * game.shake * 2);
-      game.draw(ctx);
+      if (game instanceof Protein && phase === 'brief') game.drawBackdrop(ctx);
+      else game.draw(ctx);
       game.fx.draw(ctx);
       ctx.restore();
-      if (info.slot > 2) ctx.drawImage(theatreFrame(), 0, 0);
+      if (info.id === 'guinea') ctx.drawImage(theatreFrame(), 0, 0);
 
       const hud = game.hud();
       const court = game instanceof Hoops ? {
         streak: game.streak, money: game.nextIsMoney && !game.ball, moreTime: game.moreTime,
-        stage: game.stage, celebrate: celebration, highShot: !!game.ball && game.ball.y < 235,
+        stage: game.stage, highShot: !!game.ball && game.ball.y < 235,
       } : undefined;
-      const rewardLabel = game instanceof Boba ? game.rewardLabel :
+      const orbit = game instanceof Protein ? {
+        wave: game.wave, power: Math.ceil(game.power), hair: Math.ceil(game.hairSplat * 20) * 5,
+      } : undefined;
+      const rewardLabel = game instanceof Boba || game instanceof Protein ? game.rewardLabel :
         game instanceof Hoops && !game.moreTime ? 'Time boosts used · Light up the stands!' : undefined;
-      const next: View = { phase, count, attempt, controller, hud, court, celebration, rewardLabel };
+      const next: View = { phase, count, attempt, controller, hud, court, orbit, celebration, rewardLabel };
       const key = [
         phase, count, attempt, controller, hud.lives, hud.maxLives, hud.goalValue,
         hud.timeLeft === null ? '' : Math.ceil(hud.timeLeft), hud.score, Math.round(hud.progress * 100),
-        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel,
+        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel, orbit?.power, orbit?.hair,
       ].join('|');
       if (key !== viewKey) {
         viewKey = key;
@@ -361,15 +369,15 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
     <div className={`ou26-screen ou26-stage is-${info.id}`}>
       <canvas ref={canvasRef} className="ou26-canvas" width={BOARD.width} height={BOARD.height} />
 
-      {info.id === 'hoops' && view?.court && (
-        <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />
-      )}
+      {view && info.id !== 'guinea' && (view.celebration
+        ? <LockVictory slot={info.slot} controller={view.controller} />
+        : <>
+            {view.court && <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />}
+            {info.id === 'boba' && <CafeOverlay {...view} lives={view.hud.lives} room={session.room} hype={hype} />}
+            {view.orbit && <OrbitOverlay {...view} orbit={view.orbit} room={session.room} hype={hype} />}
+          </>)}
 
-      {info.id === 'boba' && view && (view.celebration
-        ? <LockVictory slot={2} controller={view.controller} />
-        : <CafeOverlay {...view} lives={view.hud.lives} room={session.room} hype={hype} />)}
-
-      {info.slot > 2 && <>
+      {info.id === 'guinea' && <>
       <aside className="ou26-hud is-left">
         <div className="ou26-hud-stage">ROUND {info.slot} / 5</div>
         <div className={`ou26-try-pill${(view?.attempt ?? 1) >= MAX_TRIES ? ' is-final' : ''}`}>
@@ -495,7 +503,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
         </div>
       )}
 
-      {phase === 'won' && info.slot > 2 && (
+      {phase === 'won' && info.id === 'guinea' && (
         <div className="ou26-clearcard">
           <MissionRail current={(info.slot === 4 ? 'birds' : `game${info.slot + 1}`) as Screen} unlocked={unlocked} />
           <div className="ou26-kicker">ROUND {info.slot} CLEAR</div>

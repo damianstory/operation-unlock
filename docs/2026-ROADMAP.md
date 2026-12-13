@@ -81,10 +81,22 @@ moved the cup in Chrome. The last-tick catch and all five lane stops have unit t
 
 ## 4. Austin · Protein Invaders
 
-- [ ] Separate stars, planets and asteroid layers. Fly formations in from depth before play.
-- [ ] Show wear on dumbbells, powder bursts, power-up duration and hair recovery clearly.
-- [ ] Stage Mega Pizza eclipsing a planet, then transform at half health. Preserve all four waves.
-- [ ] Try a family-charged temporary boost and verify boss balance with and without spectators.
+- [x] Separate stars, planets and asteroid layers. Fly formations in from depth before play.
+- [x] Show wear on dumbbells, powder bursts, power-up duration and hair recovery clearly.
+- [x] Stage Mega Pizza eclipsing a planet, then transform at half health. Preserve all four waves.
+- [x] Try a family-charged temporary boost and verify boss balance with and without spectators.
+
+Gemini Neon Extra High caught a jump in the boss position at half health and a
+spread that missed the boss. The new orbit keeps its position through the change.
+One family reward per wave, at least 15 seconds apart, restores a missing heart
+or gives 4.5 seconds of Triple Scoop. A full meter waits through an active boost.
+
+Across 180 seeded plays per condition the scripted player won 84 solo and
+118 with frequent boosts. All reached the boss. An idle run lost despite help.
+Chrome touch emulation confirmed holding Fire through a second finger's drag
+and release, then stopping on the firing finger's release. Inspected the briefing,
+formations, boss transformation, portrait and landscape pads and third lock.
+Lint, build and 48 tests passed. Real device checks remain in §7.
 
 ## 5. Maddy · Wheek-lympics
 

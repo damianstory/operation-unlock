@@ -1833,11 +1833,15 @@ html.ou26c-lock body {
   inset: -11px -3px;
   background: radial-gradient(ellipse 3px 12px at center, #ffdf96 90%, transparent) center / calc((100% - 6px) / 4) 100% repeat-x;
 }
-.ou26c-game.is-hoops {
+.ou26c-game:is(.is-hoops,.is-protein) {
   --accent: #ffc453;
   padding-bottom: clamp(36px, 10dvh, 110px);
   gap: clamp(16px, 4dvh, 40px);
 }
+.ou26c-game.is-protein { --accent: #7cefff; }
+.ou26c-game.is-protein .ou26c-big.is-slam { color: #241639; animation: none; text-shadow: none; }
+.ou26c-game.is-protein .ou26c-track { background: linear-gradient(120deg, #333b7a, #182142); }
+.ou26c-game.is-protein .ou26c-hint { font-size: clamp(13px,4vw,21px); letter-spacing: .04em; }
 .ou26c-game.is-hoops .ou26c-track {
   background: linear-gradient(90deg, #17684e, #675126 55%, #882c24);
 }
@@ -1853,7 +1857,7 @@ html.ou26c-lock body {
   transform: none;
 }
 @media (max-height: 480px) {
-  .ou26c-game.is-hoops {
+  .ou26c-game:is(.is-hoops,.is-protein) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto 1fr;
@@ -1861,8 +1865,8 @@ html.ou26c-lock body {
     padding: 6px 18px 18px;
     gap: 6px 22px;
   }
-  .ou26c-game.is-hoops .ou26c-hint { grid-column: 1 / -1; }
-  .ou26c-game.is-hoops .ou26c-big { min-height: 118px; height: 90%; font-size: 36px; }
+  .ou26c-game:is(.is-hoops,.is-protein) .ou26c-hint { grid-column: 1 / -1; }
+  .ou26c-game:is(.is-hoops,.is-protein) .ou26c-big { min-height: 118px; height: 90%; font-size: 36px; }
 }
 
 .ou26c-track.is-tall {

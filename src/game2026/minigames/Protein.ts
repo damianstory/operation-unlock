@@ -3,7 +3,8 @@
  * Slide the shaker, hold the button to fire scoops. Clear three waves of junk food,
  * then beat the Mega Pizza boss. Dodge buzzing hair clippers or wiggle to brush hair off.
  */
-import { BOARD, CONFIG } from '../config';
+import { drawOrbit } from '../render/orbit';
+import { CONFIG } from '../config';
 import { drawCover, drawSprite } from '../render/assets';
 import { FIELD, MiniGame, clamp, type MiniHud, type MiniInput } from './MiniGame';
 
@@ -72,6 +73,7 @@ export class Protein extends MiniGame {
   boss: { x: number; y: number; hp: number; maxHp: number; flash: number; t: number } | null = null;
   /** Seconds of triple shot left. */
   power = 0;
+  private powerDuration: number = C.powerSeconds;
   /** 0..1 hair clippings covering the view after a buzzer hit; wiggling brushes them off faster. */
   hairSplat = 0;
   powerUps: { x: number; y: number }[] = [];
@@ -83,6 +85,40 @@ export class Protein extends MiniGame {
   private total = 0;
   private tilt = 0;
   private muzzle = 0;
+  private orbit = 0;
+  private transformLeft = 0;
+  private volley = 0;
+  private bonusWave = 0;
+  private bonusReady = 0;
+  reduced = false;
+
+  get enraged(): boolean {
+    return !!this.boss && this.boss.hp <= this.boss.maxHp / 2;
+  }
+
+  override get canUseHype(): boolean {
+    return this.intro <= 0 && this.power <= 0 && this.bonusWave !== this.wave && this.time >= this.bonusReady;
+  }
+
+  get rewardLabel(): string {
+    if (this.bonusWave === this.wave) return this.wave === 4 ? 'Boost used' : 'Next wave';
+    if (this.bonusReady > this.time) return 'Ready in ' + Math.ceil(this.bonusReady - this.time) + 's';
+    if (this.power > 0) return 'After Triple Scoop';
+    return this.lives < this.maxLives ? '+1 heart' : 'Triple Scoop';
+  }
+
+  override addLife(): void {
+    if (this.status !== 'playing' || !this.canUseHype) return;
+    this.bonusWave = this.wave;
+    this.bonusReady = this.time + C.familyCooldown;
+    if (this.lives < this.maxLives) {
+      super.addLife();
+      return;
+    }
+    this.power = this.powerDuration = C.familyPowerSeconds;
+    this.fx.ring(this.x, SHAKER_Y, '#70ffc6', 160);
+    this.sound('extraBall');
+  }
 
   constructor(attempt: number, seed: number) {
     super(C.lives, attempt, seed);
@@ -132,7 +168,7 @@ export class Protein extends MiniGame {
     const vx = dt > 0 ? (this.x - prevX) / dt : 0;
     this.tilt += (clamp(vx / 1400, -0.22, 0.22) - this.tilt) * Math.min(1, dt * 14);
     if (this.muzzle > 0) this.muzzle = Math.max(0, this.muzzle - dt * 10);
-    if (this.power > 0) this.power -= dt;
+    if (this.power > 0) this.power = Math.max(0, this.power - dt);
 
     // Hold to fire.
     this.fireIn -= dt;
@@ -140,7 +176,11 @@ export class Protein extends MiniGame {
       this.fireIn = 1 / C.fireRate;
       this.muzzle = 1;
       this.shots.push({ x: this.x, y: SHAKER_Y - 60, vx: 0 });
-      if (this.power > 0) this.shots.push({ x: this.x, y: SHAKER_Y - 60, vx: -260 }, { x: this.x, y: SHAKER_Y - 60, vx: 260 });
+      if (this.power > 0) {
+        const spread = this.boss ? 185 : 260;
+        this.shots.push({ x: this.x, y: SHAKER_Y - 60, vx: -spread }, { x: this.x, y: SHAKER_Y - 60, vx: spread });
+      }
+      if (!this.reduced) this.fx.burst(this.x, SHAKER_Y - 86, '#fff9dc', 7, 135);
       this.sound('shoot');
     }
 
@@ -159,7 +199,7 @@ export class Protein extends MiniGame {
     for (const p of this.powerUps) p.y += 260 * dt;
     this.powerUps = this.powerUps.filter((p) => {
       if (p.y > SHAKER_Y - 50 && p.y < SHAKER_Y + 40 && Math.abs(p.x - this.x) < SHAKER_HALF + 30) {
-        this.power = C.powerSeconds;
+        this.power = this.powerDuration = C.powerSeconds;
         this.fx.text(this.x, SHAKER_Y - 130, 'TRIPLE SCOOP!', '#7cf26b', 56, 1.3);
         this.fx.ring(this.x, SHAKER_Y, '#7cf26b', 160);
         this.sound('extraBall');
@@ -172,7 +212,6 @@ export class Protein extends MiniGame {
   private updateGrid(dt: number): void {
     const alive = this.enemies.filter((e) => e.alive);
     if (alive.length === 0) {
-      this.fx.text(FIELD.cx, 420, `WAVE ${this.wave} CLEAR!`, '#7cf26b', 84, 1.5);
       this.sound('wave');
       this.startWave(this.wave + 1);
       return;
@@ -224,15 +263,22 @@ export class Protein extends MiniGame {
     const boss = this.boss!;
     boss.t += dt;
     if (boss.flash > 0) boss.flash -= dt;
-    const rage = boss.hp < boss.maxHp / 2 ? 1.25 : 1;
-    boss.x = FIELD.cx + Math.sin(boss.t * 0.95 * rage * this.pace) * 430;
+    const rage = this.enraged ? 1.25 : 1;
+    // Integrate speed, so changing phase never teleports the boss across the screen.
+    this.orbit += dt * .95 * rage * this.pace;
+    boss.x = FIELD.cx + Math.sin(this.orbit) * 430;
     boss.y = 230 + Math.sin(boss.t * 2.1) * 26;
+    if (this.transformLeft > 0) {
+      this.transformLeft = Math.max(0, this.transformLeft - dt);
+      return;
+    }
 
     this.bombIn -= dt;
     if (this.bombIn <= 0) {
       this.bombIn = (1.75 / rage) / this.pace;
       const tossBuzzer = this.hairSplat <= 0.1 && !this.bombs.some((b) => b.goo) && this.rng() < 0.22;
-      for (const vx of [-180, 0, 180]) {
+      const wide = this.enraged && this.volley++ % 2 === 0;
+      for (const vx of wide ? [-235, 0, 235] : [-180, 0, 180]) {
         if (vx === 0 && tossBuzzer) {
           this.bombs.push({ x: boss.x, y: boss.y + 80, vx: 0, vy: 295 * this.pace, icon: '💈', r: 24, hp: 0, goo: true });
         } else {
@@ -253,20 +299,28 @@ export class Protein extends MiniGame {
       s.x += s.vx * dt;
     }
     this.shots = this.shots.filter((s) => {
-      if (s.y < 50 || s.x < FIELD.left || s.x > FIELD.right) return false;
+      if (s.y < (this.boss ? 125 : 50) || s.x < FIELD.left || s.x > FIELD.right) return false;
       // Minions.
       for (const b of this.bombs) {
         if (b.hp > 0 && Math.hypot(b.x - s.x, b.y - s.y) < b.r + 10) {
           b.hp--;
           this.fx.burst(s.x, s.y, '#f9a8d4', 6, 260);
           this.sound('hit');
-          if (b.hp <= 0) b.y = 9999;
+          if (b.hp <= 0) {
+            if (this.power <= 0 && !this.powerUps.length && this.rng() < .15) this.powerUps.push({ x: b.x, y: b.y });
+            b.y = 9999;
+          }
           return false;
         }
       }
       const boss = this.boss;
       if (boss && boss.hp > 0 && this.intro <= 0 && Math.hypot(boss.x - s.x, boss.y - s.y) < 120) {
         boss.hp--;
+        if (boss.hp === Math.floor(boss.maxHp / 2)) {
+          this.transformLeft = .6;
+          this.fx.ring(boss.x, boss.y, '#ff633f', 286);
+          this.sound('wave');
+        }
         boss.flash = 0.12;
         this.score += 150;
         this.fx.burst(s.x, s.y, '#fde047', 7, 320);
@@ -275,7 +329,7 @@ export class Protein extends MiniGame {
         return false;
       }
       for (const e of this.enemies) {
-        if (!e.alive || Math.hypot(this.ex(e) - s.x, this.ey(e) - s.y) > ENEMY_R + 8) continue;
+        if (this.intro > .6 || !e.alive || Math.hypot(this.ex(e) - s.x, this.ey(e) - s.y) > ENEMY_R + 8) continue;
         e.hp--;
         e.flash = 0.12;
         this.sound('hit');
@@ -304,7 +358,7 @@ export class Protein extends MiniGame {
       // Dumbbell shields soak up hits until they break.
       for (const sh of this.shields) {
         if (sh.hp > 0 && Math.abs(b.x - sh.x) < 78 && b.y > 792 && b.y < 850) {
-          sh.hp -= b.hp > 0 ? 2 : 1;
+          sh.hp = Math.max(0, sh.hp - (b.hp > 0 ? 2 : 1));
           this.fx.burst(b.x, 800, '#94a3b8', 8, 260);
           this.sound('wall');
           return false;
@@ -315,7 +369,7 @@ export class Protein extends MiniGame {
           this.hairSplat = 1;
           this.shake = CONFIG.reducedMotion ? 0 : 6;
           this.fx.burst(this.x, SHAKER_Y - 30, '#a16207', 14, 340);
-          this.fx.text(this.x, SHAKER_Y - 120, 'BUZZ CUT! WIGGLE!', '#fde047', 48, 1.4);
+          this.fx.text(170, 605, 'BUZZ CUT!', '#fde047', 42, 1.4);
           this.sound('bumper');
           return false;
         }
@@ -358,29 +412,16 @@ export class Protein extends MiniGame {
 
   // ---------------------------------------------------------------- drawing
 
+  drawBackdrop(ctx: CanvasRenderingContext2D): void {
+    drawOrbit(ctx, this.reduced ? 0 : this.time, this.reduced ? 0 : FIELD.cx - this.x, !!this.boss, this.enraged);
+  }
+
   draw(ctx: CanvasRenderingContext2D): void {
-    const camShift = -(this.x - FIELD.cx) * 0.03;
-    // Full-bleed illustrated cosmic gym space backdrop.
-    if (!drawCover(ctx, 'protein/bg', 0, 0, BOARD.width, BOARD.height, camShift, 0)) {
-      const sky = ctx.createLinearGradient(0, 0, 0, 1080);
-      sky.addColorStop(0, '#05081c');
-      sky.addColorStop(1, '#1b1247');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, BOARD.width, 1080);
-    }
-
-    // Subtle live drifting starfield parallax over the cosmic backdrop.
-    ctx.fillStyle = 'rgba(255, 250, 235, 0.55)';
-    for (let i = 0; i < 64; i++) {
-      const x = ((i * 7919) % BOARD.width);
-      const y = ((i * 4133 + this.time * (28 + (i % 5) * 18)) % 1040) + 40;
-      const sz = i % 4 === 0 ? 3.5 : 2;
-      ctx.fillRect(x, y, sz, sz);
-    }
-
-    // Danger defense line.
-    ctx.strokeStyle = 'rgba(255, 77, 109, 0.65)';
-    ctx.lineWidth = 4;
+    const t = this.reduced ? 0 : this.time;
+    this.drawBackdrop(ctx);
+    const danger = this.enemies.some(e => e.alive && this.ey(e) + ENEMY_R > LOSE_LINE - 100);
+    ctx.strokeStyle = danger ? '#ff365c' : 'rgba(255, 77, 109, 0.65)';
+    ctx.lineWidth = danger ? 8 + Math.sin(t * 13) * 3 : 4;
     ctx.setLineDash([18, 14]);
     ctx.beginPath();
     ctx.moveTo(FIELD.left, LOSE_LINE);
@@ -388,10 +429,15 @@ export class Protein extends MiniGame {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Realistic matte-black hex gym dumbbell barricades.
+    for (const x of [FIELD.left, FIELD.right]) {
+      ctx.fillStyle = '#65edff77';
+      ctx.fillRect(x - 3, LOSE_LINE, 6, 267);
+    }
+
+    // The dumbbells wear down in three visible stages.
     for (const sh of this.shields) {
       if (sh.hp <= 0) continue;
-      ctx.globalAlpha = 0.45 + 0.09 * sh.hp;
+      ctx.globalAlpha = 1;
       const drewShield = drawSprite(ctx, 'protein/dumbbell', sh.x, 820, 196);
       if (!drewShield) {
         ctx.fillStyle = '#e2e8f0';
@@ -402,20 +448,36 @@ export class Protein extends MiniGame {
           ctx.fillRect(sh.x + side * 84 - 10, 798, 20, 44);
         }
       }
-      // Subtle shield pips underneath so remaining durability is crystal clear.
-      ctx.globalAlpha = 0.85;
-      for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = i < sh.hp ? '#38bdf8' : 'rgba(15, 23, 42, 0.55)';
-        ctx.fillRect(sh.x - 42 + i * 15, 858, 10, 5);
+      if (sh.hp <= 4) {
+        ctx.strokeStyle = sh.hp > 2 ? '#f7d57f' : '#ff754e';
+        ctx.lineWidth = 4;
+        for (const side of sh.hp <= 2 ? [-1, 1] : [-1]) {
+          const x = sh.x + side * 50;
+          ctx.beginPath();
+          ctx.moveTo(x - 7, 780);
+          ctx.lineTo(x + 3, 800);
+          ctx.lineTo(x - 7, 809);
+          ctx.lineTo(x + 4, 831);
+          ctx.stroke();
+        }
       }
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#081028';
+      ctx.fillRect(sh.x - 61, 868, 122, 14);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i >= sh.hp ? '#403859' : sh.hp <= 2 ? '#ff6558' : '#59e6ff';
+        ctx.fillRect(sh.x - 57 + i * 19.5, 871, 16, 8);
+      }
     }
 
     // Junk food armada.
     for (const e of this.enemies) {
       if (!e.alive) continue;
-      const ex = this.ex(e);
-      const ey = this.ey(e) + Math.sin(this.time * 5 + e.col) * 5;
+      // Land every row before the first shot can reach it.
+      const depth = this.reduced ? 1 : clamp((1.6 - this.intro - .08 * e.row) / .75, 0, 1);
+      const approach = 1 - (1 - depth) ** 3;
+      const ex = FIELD.cx + (this.ex(e) - FIELD.cx) * approach;
+      const ey = 105 + (this.ey(e) - 105) * approach + Math.sin(t * 5 + e.col) * 5;
+      if (depth === 0) continue;
       if (e.flash > 0) {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
         ctx.beginPath();
@@ -423,8 +485,8 @@ export class Protein extends MiniGame {
         ctx.fill();
       }
       const art = ENEMY_ART[e.icon];
-      const sz = e.icon === '🍔' ? 104 : 92;
-      if (!art || !drawSprite(ctx, art, ex, ey, sz, { rot: Math.sin(this.time * 4 + e.row + e.col) * 0.07 })) {
+      const sz = (e.icon === '🍔' ? 104 : 92) * approach;
+      if (!art || !drawSprite(ctx, art, ex, ey, sz, { rot: Math.sin(t * 4 + e.row + e.col) * 0.07 })) {
         this.emoji(ctx, e.icon, ex, ey, 66);
       }
       if (e.icon === '🍔' && e.hp === 1) {
@@ -439,7 +501,9 @@ export class Protein extends MiniGame {
     // Mega Pizza Boss (calm vs below-50% rage phase!).
     const boss = this.boss;
     if (boss && boss.hp > 0) {
-      const enraged = boss.hp < boss.maxHp / 2;
+      const enraged = this.enraged;
+      const approach = this.reduced ? 1 : clamp((1.6 - this.intro) / 1.12, .03, 1);
+      const scale = .12 + .88 * approach + (this.reduced ? 0 : Math.sin(this.transformLeft * Math.PI / .6) * .22);
       if (enraged) {
         const rageAura = ctx.createRadialGradient(boss.x, boss.y, 40, boss.x, boss.y, 200);
         rageAura.addColorStop(0, 'rgba(255, 90, 20, 0.5)');
@@ -454,7 +518,7 @@ export class Protein extends MiniGame {
         ctx.fill();
       }
       const bossArt = enraged ? 'protein/boss-pizza-rage' : 'protein/boss-pizza';
-      const drewBoss = drawSprite(ctx, bossArt, boss.x, boss.y, 300, { rot: Math.sin(boss.t * (enraged ? 4 : 2)) * 0.13 });
+      const drewBoss = drawSprite(ctx, bossArt, boss.x, boss.y, 300 * scale, { rot: this.reduced ? 0 : Math.sin(boss.t * (enraged ? 4 : 2)) * .13 + (1 - approach) * .8 });
       if (!drewBoss) {
         this.emoji(ctx, '🍕', boss.x, boss.y, 220, Math.sin(boss.t * 2) * 0.15);
         this.emoji(ctx, enraged ? '😡' : '😈', boss.x, boss.y + 10, 70);
@@ -478,11 +542,11 @@ export class Protein extends MiniGame {
       ctx.beginPath();
       ctx.roundRect(FIELD.cx - 310, 62, 620, 36, 14);
       ctx.stroke();
-      ctx.fillStyle = '#181024';
-      ctx.font = '22px "Lilita One", sans-serif';
+      ctx.fillStyle = '#fff8df';
+      ctx.font = '30px "Lilita One", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(enraged ? 'MEGA PIZZA · ENRAGED!' : 'MEGA PIZZA', FIELD.cx, 81);
+      ctx.fillText(enraged ? 'MEGA PIZZA · ENRAGED!' : 'MEGA PIZZA', FIELD.cx, 37);
     }
 
     // Incoming bombs, buzzing hair clippers & donut minions.
@@ -543,6 +607,13 @@ export class Protein extends MiniGame {
       ctx.fillStyle = aura;
       ctx.fillRect(this.x - 100, SHAKER_Y - 100, 200, 200);
     }
+    if (this.power > 0) {
+      ctx.beginPath();
+      ctx.arc(this.x, SHAKER_Y - 9, 82, -Math.PI / 2, -Math.PI / 2 + this.power / this.powerDuration * 2 * Math.PI);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = this.power < 1.5 ? '#ffcf69' : '#80ffbb';
+      ctx.stroke();
+    }
     // Crisp athletic ground shadow / neon base pad under the shaker bottle.
     ctx.fillStyle = this.power > 0 ? 'rgba(124, 242, 107, 0.35)' : 'rgba(56, 189, 248, 0.28)';
     ctx.beginPath();
@@ -576,7 +647,7 @@ export class Protein extends MiniGame {
       ctx.lineWidth = 14;
       ctx.strokeStyle = 'rgba(24, 16, 36, 0.94)';
       ctx.lineJoin = 'round';
-      const label = this.wave === 4 ? 'BOSS: MEGA PIZZA!' : `WAVE ${this.wave}`;
+      const label = this.wave === 4 ? 'BOSS WAVE' : `WAVE ${this.wave}`;
       ctx.strokeText(label, FIELD.cx, 510);
       ctx.fillStyle = '#ffd24a';
       ctx.fillText(label, FIELD.cx, 510);
@@ -589,7 +660,7 @@ export class Protein extends MiniGame {
     const drift = (1 - k) * 34;
     ctx.save();
     ctx.globalAlpha = Math.min(0.96, k * 1.15);
-    if (!drawCover(ctx, 'protein/splat-hair', FIELD.left, 40, FIELD.width, 980, 0, drift)) {
+    if (!drawCover(ctx, 'protein/splat-hair', FIELD.left, 155, FIELD.width, 640, 0, drift)) {
       ctx.fillStyle = '#5c3317';
       for (const [ox, oy, rx, ry] of [
         [-210, -40, 230, 140],
@@ -602,38 +673,6 @@ export class Protein extends MiniGame {
         ctx.fill();
       }
     }
-    ctx.restore();
-
-    // Pulsing brush-it-off banner with live remaining-hair gauge.
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 16);
-    const bw = 680;
-    const bh = 86;
-    const bx = FIELD.cx - bw / 2;
-    const by = 116;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, k * 2.2);
-    ctx.fillStyle = 'rgba(13, 18, 36, 0.92)';
-    ctx.strokeStyle = pulse > 0.5 ? '#facc15' : '#fef08a';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, 18);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#fef08a';
-    ctx.font = '32px "Lilita One", "Arial Black", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('BUZZ CUT! WIGGLE TO BRUSH HAIR OFF!', FIELD.cx, by + 32);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-    ctx.beginPath();
-    ctx.roundRect(bx + 36, by + 58, bw - 72, 14, 7);
-    ctx.fill();
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.roundRect(bx + 36, by + 58, Math.max(12, (bw - 72) * k), 14, 7);
-    ctx.fill();
     ctx.restore();
   }
 }

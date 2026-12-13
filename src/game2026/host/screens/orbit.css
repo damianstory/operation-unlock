@@ -1,0 +1,56 @@
+.orbit-intro {
+  --brass: #7cefff;
+  background: radial-gradient(ellipse at 16% 36%, #4722778c, #0d1033ed 60%);
+}
+.orbit-intro .court-poster::before {
+  background: url('/art2026/protein/bg.webp') 20% center / cover;
+  box-shadow: 0 0 0 7px #090d27, 0 24px 0 #2452a7, 0 0 75px #28c5ff88;
+}
+.orbit-intro .court-poster .orbit-visitor {
+  position: absolute;
+  width: 210px;
+  right: -12px;
+  top: 44px;
+  margin: 0;
+  transform: rotate(18deg);
+}
+.orbit-intro h2 { font-size: 163px; text-shadow: 0 8px 0 #315baf, 0 16px 0 #100b24; }
+.orbit-intro .court-ready { background: linear-gradient(#fff694, #ffb043); }
+.orbit-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff6da;
+  font: 400 38px/1 'Lilita One', sans-serif;
+  text-align: center;
+  text-transform: uppercase;
+  filter: drop-shadow(0 6px 0 #080a24ae);
+}
+.orbit-hud > div {
+  --light: #7cefff;
+  position: absolute;
+  box-sizing: border-box;
+  width: 288px;
+  padding: 18px 8px;
+  border-block: 4px solid var(--light);
+  background: linear-gradient(107deg,#1a2450f5,#090c25ed);
+  clip-path: polygon(21px 0,100% 0,100% calc(100% - 21px),calc(100% - 21px) 100%,0 100%,0 21px);
+}
+.orbit-hud small { display: block; font: 900 23px/1.4 Nunito,sans-serif; text-transform: none; }
+.orbit-hud strong { font-weight: 400; font-size: 52px; color: var(--light); }
+.orbit-pilot { top: 54px; left: 32px; }
+.orbit-pilot span { display: inline-block; margin: 0 7px; color: #525474; font: 62px/.94 sans-serif; }
+.orbit-pilot .lit { color: #ff6268; text-shadow: 0 0 16px #ff39388a; }
+.orbit-wave { top: 98px; right: 32px; }
+.orbit-wave > div { display: flex; gap: 9px; justify-content: center; margin-top: 13px; }
+.orbit-wave i { width: 47px; height: 14px; background: #393c68; transform: skew(-18deg); }
+.orbit-wave .lit { background: var(--light); box-shadow: 0 0 14px #22ddff88; }
+.orbit-hud .orbit-hype { right: 32px; bottom: 158px; --light: #ffbd53; font-size: 34px; }
+.orbit-meter { margin: 13px 18px 6px; background: #393c68; transform: skew(-18deg); }
+.orbit-meter i { display: block; height: 18px; background: var(--light); }
+.orbit-hud .orbit-room { bottom: 40px; right: 32px; font-size: 29px; }
+.orbit-room b { font-weight: 400; font-size: 36px; letter-spacing: .08em; color: var(--light); }
+.orbit-hud .orbit-wipe { top: 460px; left: 32px; --light: #ff7e78; }
+.orbit-hud .orbit-power { top: 412px; right: 32px; --light: #82ffb6; font-size: 33px; }
+.orbit-power strong { display: block; margin-top: 10px; }
+.orbit-hud img { display: block; width: 100px; margin: 0 auto 8px; }

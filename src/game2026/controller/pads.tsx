@@ -47,7 +47,10 @@ function useThrottledSend<T>(send: (value: T) => void): (value: T) => void {
 /** A horizontal drag track. Value goes from 0 (left) to 1 (right). */
 function Track({ value, onChange, className, children }: { value: number; onChange(v: number): void; className: string; children?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  const dragging = useRef<number | null>(null);
+  const end = (e: ReactPointerEvent) => {
+    if (dragging.current === e.pointerId) dragging.current = null;
+  };
   const read = (e: ReactPointerEvent) => {
     const rect = ref.current!.getBoundingClientRect();
     const pad = 36;
@@ -58,7 +61,8 @@ function Track({ value, onChange, className, children }: { value: number; onChan
       ref={ref}
       className={`ou26c-track ${className}`}
       onPointerDown={(e) => {
-        dragging.current = true;
+        if (dragging.current !== null) return;
+        dragging.current = e.pointerId;
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
@@ -66,10 +70,10 @@ function Track({ value, onChange, className, children }: { value: number; onChan
         }
         read(e);
       }}
-      onPointerMove={(e) => dragging.current && read(e)}
-      onPointerUp={() => (dragging.current = false)}
-      onPointerCancel={() => (dragging.current = false)}
-      onLostPointerCapture={() => (dragging.current = false)}
+      onPointerMove={(e) => dragging.current === e.pointerId && read(e)}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
     >
       <div className="ou26c-track-line" />
       <div className="ou26c-thumb" style={{ left: `calc(36px + (100% - 72px) * ${value})` }}>
@@ -119,23 +123,23 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
     setX(clamped);
     sendX(clamped);
   };
-  const held = useRef(false);
+  const held = useRef<number | null>(null);
   const waitingForBall = state.screen === 'game1' && state.phase === 'playing' && state.canShoot === false;
   const down = (e: ReactPointerEvent<HTMLElement>) => {
     e.preventDefault();
-    if (waitingForBall) return;
+    if (waitingForBall || held.current !== null) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // ignore
     }
-    held.current = true;
+    held.current = e.pointerId;
     buzz(20);
     send({ t: 'action', down: true });
   };
-  const up = () => {
-    if (!held.current) return;
-    held.current = false;
+  const up = (e?: ReactPointerEvent) => {
+    if (held.current === null || (e && held.current !== e.pointerId)) return;
+    held.current = null;
     send({ t: 'action', down: false });
   };
   const tap2 = (e: ReactPointerEvent<HTMLElement>) => {
@@ -149,6 +153,7 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   const pad = state.pad;
   const hoops = state.screen === 'game1';
   const boba = state.screen === 'game2';
+  const protein = state.screen === 'game3';
   const playing = state.phase === 'playing';
   let label = pad?.action ?? 'GO!';
   let sub = pad?.hold ? 'tap or hold' : 'tap';
@@ -167,9 +172,9 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   }
 
   return (
-    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : boba ? ' is-boba' : ''}`}>
+    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : boba ? ' is-boba' : protein ? ' is-protein' : ''}`}>
       <div className="ou26c-hint">
-        {hoops ? 'AUSTIN · BUZZER BEATER' : boba ? 'MADDY · BOBA RUSH' : '👀 EYES ON THE TV'}
+        {hoops ? 'AUSTIN · BUZZER BEATER' : boba ? 'MADDY · BOBA RUSH' : protein ? 'AUSTIN · PROTEIN INVADERS' : '👀 EYES ON THE TV'}
         {state.lives > 0 && <> · {(boba ? '⭐' : '❤️').repeat(Math.min(6, state.lives))}</>}
       </div>
       {(pad?.action || !playing) && (
@@ -190,6 +195,7 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
           <Track value={x} onChange={set} className={pad.action ? 'is-aim is-tall' : 'is-catch'}>
             {boba ? <img src={artUrl('boba/cup')} alt="" className="ou26c-thumb-art" /> :
               hoops ? <img src={artUrl('hoops/ball')} alt="" className="ou26c-thumb-art" /> :
+              protein ? <img src={artUrl('protein/shaker')} alt="" className="ou26c-thumb-art" /> :
               PLAYER_ART[role] ? <img src={artUrl(PLAYER_ART[role])} alt="" className="ou26c-thumb-art" /> : '🎯'}
           </Track>
         </div>
