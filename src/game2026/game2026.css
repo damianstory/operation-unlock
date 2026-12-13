@@ -296,44 +296,6 @@
   }
 }
 
-/* Tumblers (four code slots). */
-.ou26-tumblers {
-  display: flex;
-  gap: 22px;
-  justify-content: center;
-}
-
-.ou26-tumbler {
-  width: 120px;
-  height: 140px;
-  display: grid;
-  place-items: center;
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 4px solid rgba(255, 210, 74, 0.5);
-  font-family: 'Lilita One', 'Arial Black', sans-serif;
-  font-size: 80px;
-  color: rgba(255, 247, 230, 0.35);
-}
-
-.ou26-tumbler.is-open {
-  background: linear-gradient(#fff7d6, #ffd24a);
-  border-color: #fff;
-  color: #166534;
-  box-shadow: 0 0 34px rgba(255, 210, 74, 0.7);
-}
-
-.ou26-tumblers.is-compact {
-  gap: 8px;
-}
-
-.ou26-tumblers.is-compact .ou26-tumbler {
-  width: 62px;
-  height: 76px;
-  border-radius: 12px;
-  border-width: 3px;
-  font-size: 42px;
-}
 
 /* ============================================================ TV: finale */
 
@@ -1293,6 +1255,7 @@ html.ou26c-lock body {
   .ou26c-root * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -1366,30 +1329,13 @@ html.ou26c-lock body {
 }
 
 .ou26-strikes {
-  margin-left: 30px;
-  letter-spacing: 6px;
-}
-
-.ou26-strikes i {
-  font-style: normal;
-  font-size: 34px;
-}
-
-.ou26-quiz-prompt.is-bird {
-  display: block;
-  width: 100%;
-  border: 0;
-}
-
-.ou26-quiz-prompt.is-bird small {
-  display: block;
-  margin-top: 6px;
-  font-family: 'Nunito', sans-serif;
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #9a1b30;
+  margin-left: 32px;
+  padding: 5px 24px;
+  background: #321328;
+  border: 3px solid #ffae8f;
+  color: #fff4c4;
+  border-radius: 30px;
+  letter-spacing: .05em;
 }
 
 .ou26-speaker {
@@ -1397,11 +1343,11 @@ html.ou26c-lock body {
   margin-right: 18px;
 }
 
-.ou26-quiz-prompt.is-playing .ou26-speaker {
+.ou26-bird-banner.is-playing .ou26-speaker {
   animation: ou26-pulse 0.3s ease-in-out infinite alternate;
 }
 
-.ou26-quiz-prompt.is-playing {
+.ou26-bird-banner.is-playing {
   box-shadow:
     0 0 0 6px var(--gold),
     0 0 70px rgba(255, 210, 74, 0.8);
@@ -1590,120 +1536,6 @@ html.ou26c-lock body {
   z-index: 2;
 }
 
-/* Mission Journey Rail (6 chapter stops across the 2026 campaign) */
-.ou26-rail {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  padding: 12px 18px 8px;
-  border-radius: 22px;
-  background: rgba(14, 10, 26, 0.74);
-  border: 2px solid rgba(255, 210, 74, 0.35);
-  backdrop-filter: blur(10px);
-}
-
-.ou26-rail-step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 14px;
-}
-
-.ou26-rail-line {
-  position: absolute;
-  top: 28px;
-  right: calc(50% + 28px);
-  width: 28px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 247, 230, 0.22);
-}
-
-.ou26-rail-line.is-lit {
-  background: var(--gold);
-  box-shadow: 0 0 10px rgba(255, 210, 74, 0.7);
-}
-
-.ou26-rail-node {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: rgba(255, 250, 240, 0.12);
-  border: 3px solid rgba(255, 247, 230, 0.32);
-  display: grid;
-  place-items: center;
-  overflow: visible;
-}
-
-.ou26-rail-node img {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-}
-
-.ou26-rail-node img.is-cover {
-  width: 50px;
-  height: 50px;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.ou26-rail-step.is-now .ou26-rail-node {
-  border-color: var(--gold);
-  background: rgba(255, 210, 74, 0.24);
-  transform: scale(1.12);
-  box-shadow: 0 0 20px rgba(255, 210, 74, 0.6);
-}
-
-.ou26-rail-step.is-done .ou26-rail-node {
-  border-color: #4ade80;
-  background: rgba(34, 197, 94, 0.22);
-}
-
-.ou26-rail-check {
-  position: absolute;
-  right: -6px;
-  bottom: -4px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #22c55e;
-  color: #052e16;
-  font-size: 14px;
-  font-weight: 900;
-  display: grid;
-  place-items: center;
-  border: 2px solid #fff7e6;
-}
-
-.ou26-rail-step small {
-  margin-top: 6px;
-  font-size: 13px;
-  letter-spacing: 0.14em;
-  color: rgba(255, 247, 230, 0.78);
-}
-
-.ou26-rail-step.is-now small {
-  color: var(--gold);
-}
-
-.ou26-rail-mystery {
-  font-family: 'Lilita One', 'Arial Black', sans-serif;
-  font-size: 36px;
-  line-height: 1;
-  color: var(--gold);
-  text-shadow: 0 0 14px rgba(255, 210, 74, 0.75);
-}
-
-.ou26-rail-step.is-mystery .ou26-rail-node {
-  border-style: dashed;
-  border-color: rgba(255, 210, 74, 0.7);
-  background: rgba(255, 210, 74, 0.12);
-}
-
 /* Brief & Clear cards: deep ink-framed cel-arcade elegance */
 .ou26-clearcard {
   background: linear-gradient(180deg, rgba(24, 14, 38, 0.95), rgba(14, 9, 26, 0.96));
@@ -1713,10 +1545,6 @@ html.ou26c-lock body {
     0 34px 90px rgba(0, 0, 0, 0.75);
 }
 
-.ou26-clearcard .ou26-rail {
-  margin: -10px auto 22px;
-  width: fit-content;
-}
 
 /* Bird Round: Snowy twilight sanctuary + silhouette-to-color field-guide reveal */
 .ou26-snow {
@@ -1789,7 +1617,7 @@ html.ou26c-lock body {
 
 .ou26-bird-stage.is-revealed .ou26-bird-img {
   filter: brightness(1) drop-shadow(0 14px 20px rgba(0, 0, 0, 0.4));
-  transform: scale(1.08);
+  transform: scale(1.35);
 }
 
 .ou26-bird-waves {
@@ -2336,7 +2164,7 @@ html.ou26c-lock body {
 }
 
 .ou26-hw-boss.is-hit img {
-  animation: ou26-shake-a 0.35s linear infinite;
+  animation: ou26-shake-a 0.35s linear 2;
   filter: drop-shadow(0 0 28px rgba(250, 204, 21, 0.95));
 }
 
@@ -2463,4 +2291,57 @@ html.ou26c-lock body {
   font-size: 34px;
   text-align: center;
   outline: none;
+}
+
+.ou26-finale-tumblers .court-locks b { width: 74px; height: 74px; }
+.ou26-hw-brief { position: relative; }
+.crunch-stamp {
+  position: absolute;
+  top: 8%; right: -65px;
+  font: 110px/1 'Lilita One', sans-serif;
+  padding: 14px 34px;
+  color: #b41b33;
+  border: 8px double currentColor;
+  background: repeating-linear-gradient(#fff6d7 0 29px, #c1cce5 29px 31px);
+  box-shadow: 0 10px 14px #10081688;
+  transform: rotate(14deg);
+  animation: crunch-slam .32s .38s backwards;
+}
+@keyframes crunch-slam {
+  from { opacity: 0; transform: rotate(34deg) scale(3.2); }
+  80% { transform: rotate(12deg) scale(.9); }
+}
+.ou26-hw-boss-preview {
+  width: 240px; height: 240px;
+  animation: crunch-crash .65s cubic-bezier(.2,.8,.2,1.3), ou26-bob 1.5s .65s ease-in-out infinite alternate;
+}
+@keyframes crunch-crash {
+  from { transform: translateY(-600px) rotate(30deg) scale(2); }
+}
+.ou26-hw-spell .is-go { background: #ffdc68; color: #2d1132; font: 32px 'Lilita One', sans-serif; }
+.ou26-hw-spell .is-go:disabled { opacity: .65; }
+.ou26c-root:has(.ou26c-textform), .ou26c-textform input, .ou26-hw-spell input {
+  touch-action: auto;
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.ou26c-quiet { justify-content: center; text-align: center; background: radial-gradient(ellipse at top, #5b335b, #20152e 80%); }
+.ou26c-quiet .ou26c-big, .ou26c-textform .ou26c-big { flex: none; min-height: 64px; font-size: 26px; }
+.ou26c-quiz { overflow: auto; touch-action: pan-y; }
+.ou26c-quiz .ou26c-hint { color: #fff1b0; font-size: 17px; }
+.ou26c-quiz .ou26c-answer.is-right { background: #116741; opacity: 1; border-color: #9bf9b8; }
+.ou26c-quiz .ou26c-correct { font-size: 21px; }
+.ou26c-miss { color: #fff0a2; text-align: center; min-height: 24px; }
+.ou26c-quiz:has(form) { gap: 8px; padding-block: 6px; }
+.ou26c-quiz:has(form) .ou26c-prompt { font-size: 19px; padding: 8px; }
+.ou26c-textform { gap: 8px; }
+.ou26c-textform input { font-size: 26px; padding: 8px; }
+@media (max-height: 540px) {
+  .ou26c-quiz { gap: 6px; padding-block: 6px; }
+  .ou26c-answers { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ou26c-answer { font-size: 17px; padding: 5px; gap: 6px; }
+  .ou26c-answer b { width: 32px; height: 32px; }
+  .ou26c-quiz .ou26c-prompt { padding: 6px; font-size: 18px; }
+  .ou26c-quiz .ou26c-small { min-height: 36px; padding: 4px; }
 }

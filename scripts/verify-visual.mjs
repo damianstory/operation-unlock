@@ -7,6 +7,7 @@
  * console errors and zero failed asset requests, saves individual screenshots, and stitches
  * an inspection contact sheet at `.cache/visual-check/contact-sheet.png`.
  */
+import { birdAnswer, verifyChallenges, verifyWipeout } from './verify-challenges.mjs';
 import { verifyRoom } from './verify-room.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
@@ -277,14 +278,9 @@ async function main() {
         await page.waitForTimeout(900);
       },
     });
-    // Also capture a revealed full-color bird (try choices until one locks green)
-    for (const k of ['Digit1', 'Digit2', 'Digit3', 'Digit4']) {
-      const revealed = await page.locator('.ou26-bird-stage.is-revealed').count();
-      if (revealed > 0) break;
-      await page.keyboard.press(k);
-      await page.waitForTimeout(220);
-    }
-    await page.waitForTimeout(550);
+    await page.keyboard.press('ABCD'[await birdAnswer(page)]);
+    await page.waitForSelector('.ou26-bird-stage.is-revealed', { timeout: 2000 });
+    await page.waitForTimeout(650);
     await page.screenshot({ path: path.join(OUT, '07b-birds-revealed.png') });
     console.log('  [cap] 07b-birds-revealed.png');
 
@@ -297,6 +293,8 @@ async function main() {
 
     await context.close();
     await verifyRoom(browser, BASE, OUT);
+    await verifyChallenges(browser, BASE, OUT);
+    await verifyWipeout(browser, BASE, OUT);
     await browser.close();
 
     // Stitch 8 TV/showcase screens into a crisp 4x2 contact sheet for human/agent review

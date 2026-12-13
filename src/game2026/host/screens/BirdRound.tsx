@@ -4,8 +4,7 @@ import { soundtrack } from '../../audio/soundtrack';
 import { BOARD, CONFIG, type BirdClip } from '../../config';
 import { artUrl } from '../../render/assets';
 import { ConfettiCanvas, type ConfettiHandle } from '../ConfettiCanvas';
-import { MissionRail } from '../MissionRail';
-import { Tumblers } from '../Tumblers';
+import { LockStrip } from './CourtOverlay';
 import type { HostSession, InputHandler } from '../useHostSession';
 import type { GameApi } from './MiniGameScreen';
 
@@ -57,6 +56,7 @@ function makeQuestions(): Question[] {
 function SnowCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
     const flakes = Array.from({ length: 75 }, (_, i) => ({
@@ -96,7 +96,7 @@ function SnowCanvas() {
 type Phase = 'call' | 'quiz' | 'flewOff' | 'done';
 
 /**
- * Round 5: a family member is called in to name five birds from their calls.
+ * Round 6: a family member is called in to name five birds from their calls.
  * Each bird perches as a glowing twilight silhouette on the snowy branch, then blooms
  * into a full painted field-guide illustration when named! Three strikes and they fly off.
  */
@@ -108,6 +108,10 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
   const [locked, setLocked] = useState(false);
   const [strikes, setStrikes] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [audioError, setAudioError] = useState(false);
+  const autoPlay = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const protectedUntil = useRef(0);
+  const advanceAfter = useRef(performance.now() + 650);
   const confetti = useRef<ConfettiHandle>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -119,7 +123,11 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
   const question = questions[index];
 
   const stopAudio = useCallback(() => {
-    audio.current?.pause();
+    if (autoPlay.current) clearTimeout(autoPlay.current);
+    if (audio.current) {
+      audio.current.onplaying = audio.current.onended = audio.current.onerror = null;
+      audio.current.pause();
+    }
     audio.current = null;
     setPlaying(false);
   }, []);
@@ -130,15 +138,21 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
 
   const playCall = useCallback(() => {
     const s = state.current;
-    if (s.phase !== 'quiz') return;
+    if (s.phase !== 'quiz' || s.locked) return;
+    setAudioError(false);
     stopAudio();
     if (live.current.muted || sfx.isMuted()) return;
     const a = new Audio(s.questions[s.index].clip.audio);
     audio.current = a;
-    a.onplay = () => setPlaying(true);
+    a.onplaying = () => setPlaying(true);
     a.onended = () => setPlaying(false);
-    a.onerror = () => setPlaying(false);
-    a.play().catch(() => setPlaying(false));
+    const fail = () => {
+      if (audio.current !== a) return;
+      setPlaying(false);
+      setAudioError(true);
+    };
+    a.onerror = fail;
+    a.play().catch(fail);
   }, [stopAudio]);
 
   const clearTimer = () => {
@@ -157,6 +171,7 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
     if (state.current.phase === 'done') return;
     clearTimer();
     stopAudio();
+    advanceAfter.current = performance.now() + 600;
     setPhase('done');
     state.current = { ...state.current, phase: 'done' };
     live.current.onWin();
@@ -172,6 +187,17 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
 
   const next = useCallback(() => {
     const s = state.current;
+    if (performance.now() < advanceAfter.current) return;
+    if (s.phase === 'flewOff') {
+      setQuestions(makeQuestions());
+      setIndex(0);
+      setEliminated([]);
+      setLocked(false);
+      setStrikes(0);
+      protectedUntil.current = 0;
+      setPhase('quiz');
+      return;
+    }
     if (s.phase === 'call') {
       soundtrack.stopVoice();
       setPhase('quiz');
@@ -184,6 +210,7 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
     if (s.phase !== 'quiz' || !s.locked) return;
     clearTimer();
     if (s.index + 1 < s.questions.length) {
+      protectedUntil.current = 0;
       setIndex(s.index + 1);
       setEliminated([]);
       setLocked(false);
@@ -198,52 +225,52 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
       if (s.phase !== 'quiz' || s.locked || q !== s.index) return;
       if (!Number.isInteger(choice) || choice < 0 || choice > 3 || s.eliminated.includes(choice)) return;
       if (choice === s.questions[s.index].answer) {
+        advanceAfter.current = performance.now() + 550;
+        stopAudio();
         sfx.correct();
-        sfx.cheer();
         setLocked(true);
         state.current = { ...s, locked: true };
-        timer.current = setTimeout(next, CONFIG.timing.funFactSeconds * 1000);
+        timer.current = setTimeout(next, CONFIG.timing.birdRevealSeconds * 1000);
         return;
       }
+      if (performance.now() < protectedUntil.current) return;
+      protectedUntil.current = performance.now() + 1000;
+      stopAudio();
       sfx.nope();
       const total = s.strikes + 1;
+      s.strikes = total;
+      s.eliminated = [...s.eliminated, choice];
       setStrikes(total);
-      setEliminated([...s.eliminated, choice]);
+      setEliminated(s.eliminated);
       if (total >= B.strikes) {
-        stopAudio();
+        advanceAfter.current = performance.now() + 600;
         sfx.fail();
         setPhase('flewOff');
         state.current = { ...s, phase: 'flewOff' };
-        timer.current = setTimeout(() => {
-          setQuestions(makeQuestions());
-          setIndex(0);
-          setEliminated([]);
-          setLocked(false);
-          setStrikes(0);
-          setPhase('quiz');
-        }, 4200);
       }
     },
     [next, stopAudio],
   );
 
   useEffect(() => {
-    if (phase !== 'quiz') return;
-    const t = setTimeout(playCall, 600);
-    return () => clearTimeout(t);
-  }, [phase, index, questions, playCall]);
+    if (phase !== 'quiz' || locked || muted) return;
+    autoPlay.current = setTimeout(playCall, 600);
+    return () => { if (autoPlay.current) clearTimeout(autoPlay.current); };
+  }, [phase, index, questions, playCall, locked, muted]);
 
   useEffect(() => {
     inputRef.current = (msg, role) => {
+      if (role === 'crowd') return;
       if (msg.t === 'quizAnswer') answer(msg.choice, msg.q);
       else if (msg.t === 'action' && msg.down) playCall();
-      else if (msg.t === 'advance' && role !== 'crowd') next();
+      else if (msg.t === 'advance') next();
     };
     apiRef.current = {
       debugWin: winRound,
     };
     const onKey = (e: KeyboardEvent) => {
-      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const n = LETTERS.findIndex((letter, i) => e.code === 'Key' + letter || e.code === 'Digit' + (i + 1));
       if (n >= 0) answer(n, state.current.index);
       else if (e.code === 'KeyR') playCall();
       else if (e.code === 'KeyK' && live.current.debugOpen) winRound();
@@ -263,9 +290,9 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
   useEffect(
     () => () => {
       clearTimer();
-      audio.current?.pause();
+      stopAudio();
     },
-    [],
+    [stopAudio],
   );
 
   useEffect(() => {
@@ -276,7 +303,11 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
       pad: null,
       quiz:
         phase === 'quiz'
-          ? { index, total: questions.length, prompt: 'Which bird is calling?', options: question.options, eliminated, locked, strikes, maxStrikes: B.strikes }
+          ? {
+              kind: 'birds', index, total: questions.length, prompt: locked ? question.clip.name : 'Which bird is calling?',
+              options: question.options, eliminated, locked, strikes, maxStrikes: B.strikes,
+              correctChoice: locked ? question.answer : undefined,
+            }
           : null,
     });
   }, [session, phase, index, eliminated, locked, strikes, questions, question]);
@@ -286,14 +317,13 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
       <SnowCanvas />
       <ConfettiCanvas ref={confetti} />
       <header className="ou26-finale-head">
-        <div className="ou26-kicker">THE FINAL LOCK · SECRET SPECIALIST</div>
+        <div className="ou26-kicker">WINTER FIELD GUIDE</div>
         <h1 className="ou26-title is-small">OPERATION BIRD CALL</h1>
-        <div className="ou26-sub">Calling in a specialist: {B.agent}</div>
+        <div className="ou26-sub">On assignment with {B.agent}</div>
       </header>
 
       {phase === 'call' && (
         <button className="ou26-clearcard is-inline is-call" onClick={next}>
-          <MissionRail current="birds" unlocked={unlocked} homeworkDone revealFinal />
           <div className="ou26-bird-flock" aria-hidden>
             {['winter-wren', 'veery', 'olive-sided-flycatcher', 'ovenbird', 'american-bittern'].map((slug, i) => (
               <img key={slug} src={artUrl(`birds/${slug}`)} alt="" style={{ animationDelay: `${i * 0.12}s` }} />
@@ -301,11 +331,11 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
           </div>
           <h2>CALLING {B.agent}…</h2>
           <p>
-            Four tumblers cracked and Professor Crunch is defeated! The last lock opens only for someone who knows birds by ear.
+            Pass either player phone to Meredith, or let her use the laptop.
             <br />
-            Name all {B.clips.length} birds. {B.strikes} wrong answers and they fly off (no team penalty — just try the birds again!).
+            Listen for {B.clips.length} calls. After {B.strikes} strikes, retry just the birds.
           </p>
-          <div className="ou26-skip">{B.agent}: press Space or click to take the mission</div>
+          <div className="ou26-skip">Quiet in the room! Press Space, click or tap Continue to listen.</div>
         </button>
       )}
 
@@ -313,25 +343,19 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
         <div className="ou26-quiz ou26-bird-quiz" key={`${questions[0].clip.name}-${index}`}>
           <div className="ou26-quiz-count">
             BIRD {index + 1} OF {questions.length}
-            <span className="ou26-strikes">
-              {Array.from({ length: B.strikes }, (_, i) => (
-                <i key={i} className={i < strikes ? 'is-hit' : ''}>
-                  {i < strikes ? '❌' : '🪶'}
-                </i>
-              ))}
-            </span>
+            <span className="ou26-strikes">STRIKES {strikes} / {B.strikes}</span>
           </div>
 
           <div className={`ou26-bird-stage${playing ? ' is-playing' : ''}${locked ? ' is-revealed' : ''}`}>
-            <button className="ou26-bird-perch" onClick={playCall} title="Replay bird call (R)">
+            <button className="ou26-bird-perch" onClick={locked ? next : playCall} title={locked ? "Next" : "Replay bird call (R)"}>
               <span className="ou26-bird-waves" aria-hidden />
               <img src={artUrl(`birds/${question.slug}`)} alt={locked ? question.clip.name : 'Mystery bird silhouette'} className="ou26-bird-img" />
             </button>
-            <button className={`ou26-bird-banner${playing ? ' is-playing' : ''}`} onClick={playCall}>
-              <span className="ou26-speaker">{playing ? '🔊' : '🔈'}</span>
+            <button className={`ou26-bird-banner${playing ? ' is-playing' : ''}`} onClick={locked ? next : playCall}>
+              <span className="ou26-speaker">{locked ? '✓' : playing ? '🔊' : '🔈'}</span>
               <span>
-                <b>{locked ? `It is the ${question.clip.name}!` : 'Which bird is calling?'}</b>
-                <small>{muted ? 'Sound is muted. Press M to hear the birds.' : 'click here or press R to hear it again'}</small>
+                <b>{locked ? question.clip.name : 'Which bird is calling?'}</b>
+                <small>{locked ? 'Identified! Click or press Space to continue' : muted ? 'Sound is muted. Press M to hear the birds.' : audioError ? 'Call unavailable. Click here on the laptop to retry.' : playing ? 'Listening…' : 'Click or press R to replay the call'}</small>
               </span>
             </button>
           </div>
@@ -348,32 +372,33 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
               );
             })}
           </div>
-          <div className="ou26-quiz-foot">{locked ? <span className="ou26-fact">✅ Correct!</span> : <span>Click an answer, press 1 – 4, or tap it on any phone.</span>}</div>
+          <div className="ou26-quiz-foot">{locked ? <span className="ou26-fact">Nicely spotted, Meredith!</span> : <span>Tap a player phone, click or press A – D or 1 – 4.</span>}</div>
         </div>
       )}
 
       {phase === 'flewOff' && (
-        <div className="ou26-clearcard is-inline is-lost">
+        <button className="ou26-clearcard is-inline is-call is-lost" onClick={next}>
           <div className="ou26-bird-flyoff">
             <img src={artUrl(`birds/${question.slug}`)} alt="" />
           </div>
           <div className="ou26-kicker">{B.strikes} WRONG ANSWERS</div>
           <h2>THE BIRDS FLEW OFF!</h2>
-          <p>New birds are landing on the branch. The round starts again…</p>
-        </div>
+          <p>All four locks are safe. Professor Crunch stays defeated.</p>
+          <div className="ou26-skip">Space, click or tap Continue to try the birds again</div>
+        </button>
       )}
 
       {phase === 'done' && (
-        <div className="ou26-clearcard is-inline">
+        <button className="ou26-clearcard is-inline is-call" onClick={next}>
           <div className="ou26-kicker">{B.agent} DID IT</div>
           <h2>THE LAST LOCK IS OPEN!</h2>
           <div className="ou26-clear-tile">🔓</div>
-          <p>To the vault!</p>
-        </div>
+          <p>Hand the phone back to Austin and Maddy. To the vault!</p>
+        </button>
       )}
 
       <div className="ou26-finale-tumblers">
-        <Tumblers unlocked={unlocked} compact />
+        <LockStrip unlocked={unlocked} />
       </div>
     </div>
   );

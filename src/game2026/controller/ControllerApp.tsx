@@ -211,8 +211,16 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
   } else {
     const player = role !== 'crowd';
     const inGame = state.screen.startsWith('game');
-    if ((state.screen === 'birds' || state.screen === 'homework') && state.quiz) {
-      body = <QuizPad state={state} role={role} send={send} />;
+    if (state.screen === 'birds' || state.screen === 'homework') {
+      const listening = state.screen === 'birds';
+      body = player && state.quiz ? <QuizPad key={state.quiz.index} state={state} send={send} /> : (
+        <div className="ou26c-pad ou26c-quiet">
+          <h1>{listening ? 'Quiet in the room' : 'Austin & Maddy'}</h1>
+          <p>{!player ? (listening ? 'Listen along with Meredith.' : 'Let the team answer together.') :
+            listening ? 'Meredith’s turn. Follow the TV.' : 'Team up and watch the TV.'}</p>
+          {player && state.phase === 'card' && <button className="ou26c-big is-skip" onClick={() => send({ t: 'advance' })}>CONTINUE ▶</button>}
+        </div>
+      );
     } else if (inGame && role === state.controller) {
       body = <GamePad key={state.screen} state={state} role={role} send={send} />;
     } else if (state.screen === 'intro' || state.screen === 'lobby') {
@@ -229,26 +237,6 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       );
     } else if (state.screen === 'reveal') {
       body = <CheerPad state={state} send={send} title="🎁 OPERATION COMPLETE! LOOK AT THE TV" />;
-    } else if (state.screen === 'homework') {
-      body = (
-        <CheerPad state={state} send={send} title="👹 HOMEWORK HAVOC · TEAM BATTLE!">
-          {player && (
-            <button className="ou26c-big is-skip" onClick={() => send({ t: 'advance' })}>
-              CONTINUE ▶
-            </button>
-          )}
-        </CheerPad>
-      );
-    } else if (state.screen === 'birds') {
-      body = (
-        <CheerPad state={state} send={send} title="🐦 THE BIRD ROUND · LOOK AT THE TV">
-          {player && (
-            <button className="ou26c-big is-skip" onClick={() => send({ t: 'advance' })}>
-              CONTINUE ▶
-            </button>
-          )}
-        </CheerPad>
-      );
     } else {
       const starName = state.star ? ROLE_NAME[state.star] : 'THEM';
       body = <CheerPad state={state} send={send} title={state.support === role ? 'TEAM UP WITH ' + starName : 'CHEER FOR ' + starName + '!'} support={state.support === role} />;

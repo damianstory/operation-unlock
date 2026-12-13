@@ -147,10 +147,21 @@ The room check in `npm run verify:visual` exercises late join, sibling boost,
 shared control, leaving, a closed phone, refresh, resume and confirmed reset in
 Chrome tabs with reduced motion. Lint, build, 51 tests and the room check passed.
 
-- [ ] Interrupt the fourth win with Professor Crunch. Keep team answers with Austin and Maddy,
-      give typing enough time, verify iOS text selection and keyboard, and retain the silent clock.
-- [ ] Give Meredith a clear handoff, quiet listening, high-contrast strikes, replay and a
+- [x] Interrupt the fourth win with Professor Crunch. Keep team answers with Austin and Maddy,
+      give typing enough time, test text selection and keyboard in WebKit, and retain the silent clock.
+- [x] Give Meredith a clear handoff, quiet listening, high-contrast strikes, replay and a
       full-colour bird reveal. Retain independent bird retries.
+
+Gemini Neon Extra High caught spectator input, double strikes, timer and audio races.
+The team gets one second of protection after a miss, at least four seconds to recover
+and 25 seconds for spelling. Quiz pads retain typos. Either sibling can hand a phone
+to Meredith. A correct answer silences the call and reveals the bird for six seconds.
+Chrome and WebKit passed four handoffs, all eight questions, a short 375×350 spelling
+viewport, rejected spectator input, a bird retry and all five identifications. Chrome
+also passed a silent timeout, two losses and team reset. The four game wins in this
+specific test use the debug shortcut. Lint, build and 51 unit tests passed.
+
+- [ ] Check typing, selecting and correcting with the actual iPhone software keyboard.
 - [ ] Give both players keys to hold together. Include single-device, disconnect and host alternatives.
 - [ ] Sequence hush, bolts, unobstructed vault opening, light, gift close-up, legible combination
       and personal greeting. Hold for the real gift. Keep one confirmed restart.

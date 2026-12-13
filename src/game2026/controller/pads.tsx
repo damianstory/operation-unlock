@@ -266,16 +266,22 @@ export function CheerPad({ state, send, title, children, support }: { support?: 
 
 // ---------------------------------------------------------------- quiz
 
-export function QuizPad({ state, role, send }: { state: PublicState; role: Role; send: Send }) {
+export function QuizPad({ state, send }: { state: PublicState; send: Send }) {
   const quiz = state.quiz;
   const [text, setText] = useState('');
-  const prevIndex = useRef(quiz?.index ?? -1);
+  const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (quiz && quiz.index !== prevIndex.current) {
-      prevIndex.current = quiz.index;
-      setText('');
-    }
-  }, [quiz]);
+    const viewport = window.visualViewport;
+    const root = form.current?.closest<HTMLElement>('.ou26c-root');
+    if (!root || !viewport) return;
+    const resize = () => { root.style.height = viewport.height + 'px'; };
+    resize();
+    viewport.addEventListener('resize', resize);
+    return () => {
+      viewport.removeEventListener('resize', resize);
+      root.style.removeProperty('height');
+    };
+  }, []);
 
   if (!quiz) return null;
   const isHomework = quiz.kind === 'homework';
@@ -284,29 +290,21 @@ export function QuizPad({ state, role, send }: { state: PublicState; role: Role;
   return (
     <div className="ou26c-pad ou26c-quiz">
       <div className="ou26c-hint">
-        {isHomework ? (
-          <>
-            👹 CHALLENGE {quiz.index + 1} OF {quiz.total} · {'❤️'.repeat(heartsLeft)}
-            {'🖤'.repeat(quiz.strikes)}
-          </>
-        ) : (
-          <>
-            🐦 BIRD CALL {quiz.index + 1} OF {quiz.total} · {'❌'.repeat(quiz.strikes)}
-            {'⚪'.repeat(heartsLeft)}
-          </>
-        )}
+        {isHomework ? 'QUIZ' : 'BIRD'} {quiz.index + 1} / {quiz.total} · {isHomework
+          ? heartsLeft + ' ♥ · ' + quiz.seconds + 's'
+          : 'STRIKES ' + quiz.strikes + ' / ' + quiz.maxStrikes}
       </div>
       <div className="ou26c-prompt">{quiz.prompt}</div>
 
       {quiz.mode === 'text' ? (
         <form
+          ref={form}
           className="ou26c-textform"
           onSubmit={(e) => {
             e.preventDefault();
             if (!text.trim() || quiz.locked) return;
             buzz();
             send({ t: 'quizText', q: quiz.index, text: text.trim() });
-            setText('');
           }}
         >
           <input
@@ -317,6 +315,8 @@ export function QuizPad({ state, role, send }: { state: PublicState; role: Role;
             disabled={quiz.locked}
             autoComplete="off"
             autoCorrect="off"
+            spellCheck={false}
+            aria-label="Spelling answer"
             enterKeyHint="send"
           />
           <button className="ou26c-big is-fire" type="submit" disabled={quiz.locked || !text.trim()}>
@@ -328,7 +328,7 @@ export function QuizPad({ state, role, send }: { state: PublicState; role: Role;
           {quiz.options.map((option, i) => (
             <button
               key={`${quiz.index}-${i}`}
-              className="ou26c-answer"
+              className={'ou26c-answer' + (quiz.correctChoice === i ? ' is-right' : '')}
               disabled={quiz.locked || quiz.eliminated.includes(i)}
               onClick={() => {
                 buzz();
@@ -344,19 +344,17 @@ export function QuizPad({ state, role, send }: { state: PublicState; role: Role;
 
       {quiz.locked ? (
         <div className="ou26c-correct">
-          ✅ CORRECT!
-          {role !== 'crowd' && (
-            <button className="ou26c-small" onClick={() => send({ t: 'advance' })}>
-              NEXT ▶
-            </button>
-          )}
-        </div>
-      ) : (
-        !isHomework && (
-          <button className="ou26c-small" onClick={() => send({ t: 'action', down: true })}>
-            🔊 PLAY THE CALL AGAIN
+          {quiz.feedback ?? 'Correct!'}
+          <button className="ou26c-small" onClick={() => send({ t: 'advance' })}>
+            NEXT ▶
           </button>
-        )
+        </div>
+      ) : isHomework ? (
+        <div className="ou26c-miss" role="status">{quiz.feedback}</div>
+      ) : (
+        <button className="ou26c-small" onClick={() => send({ t: 'action', down: true })}>
+          🔊 PLAY THE CALL AGAIN
+        </button>
       )}
     </div>
   );

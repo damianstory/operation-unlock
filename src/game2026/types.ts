@@ -64,6 +64,9 @@ export interface QuizPublic {
   strikes: number;
   maxStrikes: number;
   placeholder?: string;
+  seconds?: number;
+  feedback?: string;
+  correctChoice?: number;
 }
 
 export function screenGame(screen: Screen): GameSlot | null {

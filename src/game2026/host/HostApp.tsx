@@ -215,9 +215,9 @@ export default function HostApp() {
   const joined = session.roster.filter((r) => r.connected).length;
   const joinedBefore = useRef(0);
   useEffect(() => {
-    if (joined > joinedBefore.current) sfx.join();
+    if (view !== 'birds' && view !== 'reveal' && joined > joinedBefore.current) sfx.join();
     joinedBefore.current = joined;
-  }, [joined]);
+  }, [joined, view]);
 
   const reset = () => {
     sfx.stopLoops();

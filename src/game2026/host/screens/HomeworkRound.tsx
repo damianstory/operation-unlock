@@ -5,8 +5,7 @@ import { CONFIG } from '../../config';
 import { isTextAnswerCorrect, makeHomeworkDeck, type HomeworkQuestion } from '../../minigames/homeworkQuestions';
 import { artUrl } from '../../render/assets';
 import { ConfettiCanvas, type ConfettiHandle } from '../ConfettiCanvas';
-import { MissionRail } from '../MissionRail';
-import { Tumblers } from '../Tumblers';
+import { LockStrip } from './CourtOverlay';
 import type { HostSession, InputHandler } from '../useHostSession';
 import type { GameApi } from './MiniGameScreen';
 
@@ -62,6 +61,10 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
   const [typed, setTyped] = useState('');
   const [timeLeft, setTimeLeft] = useState<number>(H.questionSeconds);
 
+  const [answerBy, setAnswerBy] = useState('');
+  const protectedUntil = useRef(0);
+  const advanceAfter = useRef(performance.now() + 700);
+  const deadline = useRef(0);
   const confetti = useRef<ConfettiHandle>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
@@ -74,6 +77,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
   live.current = { onWin, onDone, onTeamWipeout, debugOpen };
 
   const question = questions[index];
+  const seconds = question.mode === 'text' ? H.spellingSeconds : H.questionSeconds;
   const bossHp = Math.max(0, questions.length - index - (locked ? 1 : 0));
   const livesLeft = Math.max(0, H.lives - strikes);
 
@@ -89,7 +93,8 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
 
   useEffect(() => {
     if (phase === 'battle' && question?.mode === 'text' && !locked) {
-      setTimeout(() => textInputRef.current?.focus(), 60);
+      const focus = setTimeout(() => textInputRef.current?.focus(), 60);
+      return () => clearTimeout(focus);
     }
   }, [phase, index, question?.mode, locked]);
 
@@ -111,6 +116,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
     if (state.current.phase === 'done') return;
     clearTimer();
     setBossHit(true);
+    advanceAfter.current = performance.now() + 700;
     setPhase('done');
     state.current = { ...state.current, phase: 'done' };
     live.current.onWin();
@@ -123,6 +129,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
   const startRetry = useCallback(() => {
     clearTimer();
     const nextAttempt = state.current.attempt + 1;
+    protectedUntil.current = 0;
     setAttempt(nextAttempt);
     setQuestions(nextFreshDeck());
     setIndex(0);
@@ -138,6 +145,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
 
   const next = useCallback(() => {
     const s = state.current;
+    if (performance.now() < advanceAfter.current) return;
     if (s.phase === 'brief') {
       soundtrack.stopVoice();
       setTimeLeft(H.questionSeconds);
@@ -159,6 +167,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
     if (s.phase !== 'battle' || !s.locked) return;
     clearTimer();
     if (s.index + 1 < s.questions.length) {
+      protectedUntil.current = 0;
       setIndex(s.index + 1);
       setEliminated([]);
       setLocked(false);
@@ -171,15 +180,27 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
     }
   }, [finish, startRetry, triggerWipeout, winRound]);
 
-  const takeStrike = useCallback((wrongMessage: string) => {
+  const takeStrike = useCallback((wrongMessage: string, by: string, choice?: number) => {
     const s = state.current;
+    const now = performance.now();
+    if (now < protectedUntil.current) return;
+    protectedUntil.current = now + 1000;
+    // Give the team time to recover from a last-second miss without a second penalty.
+    deadline.current = Math.max(deadline.current, now + 4000);
+    if (choice !== undefined) {
+      s.eliminated = [...s.eliminated, choice];
+      setEliminated(s.eliminated);
+    }
+    setAnswerBy(by);
     sfx.nope();
     setShakeCount((n) => n + 1);
     setFeedback(wrongMessage);
     const total = s.strikes + 1;
+    s.strikes = total;
     setStrikes(total);
     if (total >= H.lives) {
       clearTimer();
+      advanceAfter.current = now + 650;
       sfx.fail();
       if (s.attempt >= MAX_TRIES) {
         soundtrack.say('wipeout');
@@ -194,7 +215,9 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
   }, []);
 
   const markCorrect = useCallback(
-    (q: HomeworkQuestion) => {
+    (q: HomeworkQuestion, by: string) => {
+      setAnswerBy(by);
+      advanceAfter.current = performance.now() + 400;
       const s = state.current;
       sfx.correct();
       sfx.hit();
@@ -210,24 +233,23 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
   );
 
   const answerChoice = useCallback(
-    (choice: number, qIdx: number) => {
+    (choice: number, qIdx: number, by = 'Laptop') => {
       const s = state.current;
       if (s.phase !== 'battle' || s.locked || qIdx !== s.index) return;
       const q = s.questions[s.index];
       if (q.mode !== 'choice') return;
       if (!Number.isInteger(choice) || choice < 0 || choice >= q.options.length || s.eliminated.includes(choice)) return;
       if (choice === q.answer) {
-        markCorrect(q);
+        markCorrect(q, by);
         return;
       }
-      setEliminated([...s.eliminated, choice]);
-      takeStrike(q.wrongText);
+      takeStrike(q.wrongText, by, choice);
     },
     [markCorrect, takeStrike],
   );
 
   const answerText = useCallback(
-    (raw: string, qIdx: number) => {
+    (raw: string, qIdx: number, by = 'Laptop') => {
       const s = state.current;
       if (s.phase !== 'battle' || s.locked || qIdx !== s.index) return;
       const q = s.questions[s.index];
@@ -235,25 +257,27 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
       if (!raw.trim()) return;
       if (isTextAnswerCorrect(q, raw)) {
         setTyped(raw.trim());
-        markCorrect(q);
+        markCorrect(q, by);
         return;
       }
-      setTyped('');
-      takeStrike(q.wrongText);
+      takeStrike(q.wrongText, by);
     },
     [markCorrect, takeStrike],
   );
 
   useEffect(() => {
     inputRef.current = (msg, role) => {
-      if (msg.t === 'quizAnswer') answerChoice(msg.choice, msg.q);
-      else if (msg.t === 'quizText') answerText(msg.text, msg.q);
-      else if (msg.t === 'advance' && role !== 'crowd') next();
+      if (role === 'crowd') return;
+      const by = role === 'austin' ? 'Austin' : 'Maddy';
+      if (msg.t === 'quizAnswer') answerChoice(msg.choice, msg.q, by);
+      else if (msg.t === 'quizText') answerText(msg.text, msg.q, by);
+      else if (msg.t === 'advance') next();
     };
     apiRef.current = {
       debugWin: winRound,
     };
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.code !== 'KeyK')) return;
       const s = state.current;
       const q = s.questions[s.index];
       const typing = s.phase === 'battle' && q?.mode === 'text' && !s.locked;
@@ -263,7 +287,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
         return;
       }
       if (s.phase === 'battle' && q?.mode === 'choice' && !s.locked) {
-        const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+        const n = LETTERS.findIndex((letter, i) => e.code === 'Key' + letter || e.code === 'Digit' + (i + 1));
         if (n >= 0 && n < q.options.length) {
           answerChoice(n, s.index);
           return;
@@ -296,20 +320,20 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
 
   useEffect(() => () => clearTimer(), []);
 
-  // Silent 10-second visual countdown per question for urgency (no ticking audio).
+  // Silent visual countdown per question for urgency (no ticking audio).
   useEffect(() => {
     if (phase !== 'battle' || locked) return;
-    let deadline = performance.now() + H.questionSeconds * 1000;
-    setTimeLeft(H.questionSeconds);
+    deadline.current = performance.now() + seconds * 1000;
+    setTimeLeft(seconds);
     const id = setInterval(() => {
       const s = state.current;
       if (s.phase !== 'battle' || s.locked) return;
-      const rem = (deadline - performance.now()) / 1000;
+      const rem = (deadline.current - performance.now()) / 1000;
       if (rem <= 0) {
-        takeStrike("TIME'S UP! PROFESSOR CRUNCH LAUGHS!");
+        takeStrike("TIME'S UP! PROFESSOR CRUNCH LAUGHS!", 'Time up');
         if (state.current.phase === 'battle') {
-          deadline = performance.now() + H.questionSeconds * 1000;
-          setTimeLeft(H.questionSeconds);
+          deadline.current = performance.now() + seconds * 1000;
+          setTimeLeft(seconds);
         } else {
           setTimeLeft(0);
         }
@@ -318,7 +342,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
       }
     }, 100);
     return () => clearInterval(id);
-  }, [phase, index, attempt, locked, takeStrike]);
+  }, [phase, index, attempt, locked, seconds, takeStrike]);
 
   useEffect(() => {
     session.setPublic({
@@ -340,10 +364,13 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
               strikes,
               maxStrikes: H.lives,
               placeholder: question.placeholder,
+              seconds: Math.ceil(timeLeft),
+              feedback: feedback ? answerBy + (locked ? ' got it!' : ' · Try again') : undefined,
+              correctChoice: locked && question.mode === 'choice' ? question.answer : undefined,
             }
           : null,
     });
-  }, [session, phase, index, eliminated, locked, strikes, questions, question]);
+  }, [session, phase, index, eliminated, locked, strikes, questions, question, timeLeft, feedback, answerBy]);
 
   const onSubmitForm = (e: FormEvent) => {
     e.preventDefault();
@@ -354,7 +381,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
     <div className="ou26-screen ou26-finale ou26-homework" style={{ backgroundImage: `url(${artUrl('homework/bg')})` }}>
       <ConfettiCanvas ref={confetti} />
       <header className="ou26-finale-head">
-        <div className="ou26-kicker">SURPRISE BOSS AMBUSH · SHARED TEAM BATTLE</div>
+        <div className="ou26-kicker">POP QUIZ · CHRISTMAS EDITION</div>
         <h1 className="ou26-title is-small">HOMEWORK HAVOC</h1>
         <div className="ou26-sub">
           Austin &amp; Maddy vs. {H.bossName} ·{' '}
@@ -366,7 +393,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
 
       {phase === 'brief' && (
         <button className="ou26-clearcard is-inline is-call ou26-hw-brief" onClick={next}>
-          <MissionRail current="homework" unlocked={unlocked} />
+          <span className="crunch-stamp" aria-hidden>F−</span>
           <div className="ou26-hw-versus">
             <img src={artUrl('hub/austin-portrait')} alt="Austin" className="ou26-hw-hero" />
             <img src={artUrl('hub/maddy-portrait')} alt="Maddy" className="ou26-hw-hero" />
@@ -375,9 +402,9 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
           </div>
           <h2>{H.bossName}!</h2>
           <p>
-            The Homework Monster is blocking the path to the final lock!
+            “Nobody opens presents until the homework is done!”
             <br />
-            Team up to answer {questions.length} challenges — 12×12 math, spelling, and true/false.
+            Beat {questions.length} challenges together. You get 10 seconds each and 25 for spelling.
             <br />
             <b>{H.lives} hearts per try · 2 tries max before a team reset!</b>
           </p>
@@ -414,7 +441,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
               <small>TIME</small>
               <b>{Math.max(0, Math.ceil(timeLeft))}</b>
               <div className="ou26-hw-timerbar">
-                <div style={{ width: `${Math.max(0, Math.min(100, (timeLeft / H.questionSeconds) * 100))}%` }} />
+                <div style={{ width: `${Math.max(0, Math.min(100, (timeLeft / seconds) * 100))}%` }} />
               </div>
             </div>
           </div>
@@ -478,7 +505,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
                 ) : question.mode === 'text' ? (
                   <span>Type on the laptop keyboard (or on Austin/Maddy&apos;s phone) and press Enter!</span>
                 ) : (
-                  <span>Answer together on any phone, click, or press {question.kind === 'truefalse' ? 'T / F (or 1 – 2)' : '1 – 4'}.</span>
+                  <span>Use either player phone, click or press {question.kind === 'truefalse' ? 'T / F (or 1 – 2)' : 'A – D or 1 – 4'}.</span>
                 )}
               </div>
             </div>
@@ -514,17 +541,16 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
 
       {phase === 'done' && (
         <button className="ou26-clearcard is-inline is-call" onClick={next}>
-          <MissionRail current="birds" unlocked={unlocked} homeworkDone />
           <div className="ou26-kicker">AMBUSH CLEARED · TEAM VICTORY</div>
           <h2>{H.bossName} DEFEATED!</h2>
           <div className="ou26-clear-tile">🏆</div>
-          <p>No more homework on Christmas! Now onto the mystery final lock…</p>
+          <p>No more homework on Christmas! Wait… did you hear that?</p>
           <div className="ou26-skip">Space, click, or phone to continue</div>
         </button>
       )}
 
       <div className="ou26-finale-tumblers">
-        <Tumblers unlocked={unlocked} compact />
+        <LockStrip unlocked={unlocked} />
       </div>
     </div>
   );

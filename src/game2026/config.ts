@@ -25,9 +25,6 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------
   code: ['2', '0', '2', '6'] as [string, string, string, string],
 
-  /** false = characters stay hidden until the final Vault Reveal. true = show each one when its game is won. */
-  revealCharactersEarly: false,
-
   /** true = no screen shake. */
   reducedMotion: false,
 
@@ -110,6 +107,7 @@ export const CONFIG = {
     questions: 8,
     /** Visual countdown seconds per question (silent — no ticking audio). */
     questionSeconds: 10,
+    spellingSeconds: 25,
   },
 
   // ---------------------------------------------------------------------------
@@ -140,7 +138,7 @@ export const CONFIG = {
 
   timing: {
     stageClearSeconds: 6,
-    funFactSeconds: 3.5,
+    birdRevealSeconds: 6,
     revealLockSeconds: 1.2,
   },
 
