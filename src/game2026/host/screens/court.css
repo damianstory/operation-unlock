@@ -168,29 +168,69 @@
 }
 .court-victory { flex-direction: column; background: radial-gradient(ellipse,#182b41ed,#080e22df); }
 .court-victory h2 { font-size: 124px; }
-.court-mechanism { position: relative; margin: 0 0 66px; }
+.court-mechanism {
+  position: relative;
+  margin: 0 0 66px;
+  isolation: isolate;
+}
+/* The case and alignment stud stay fixed while the inner cartridge turns. */
+.court-mechanism::before, .court-mechanism::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.court-mechanism::before {
+  inset: -26px;
+  background: conic-gradient(from -35deg,#ffdc89,#fff2ba 14%,#ca7229 34%,#fff1ac 48%,#cc7424 66%,#ffdf80 85%,#ffdc89);
+  box-shadow: inset 0 4px 0 #fff9cf, inset 0 -7px 0 #ae551e, 0 0 0 7px #130f23, 0 14px 0 6px #090c17;
+}
+.court-mechanism::after {
+  width: 16px;
+  height: 16px;
+  left: 142px;
+  top: -21px;
+  background: radial-gradient(circle at 36% 24%,#ffcab8,#e82b28 55%,#8d181e);
+  box-shadow: 0 2px 1px #732b1c,0 0 0 2px #fff0ad;
+}
 .court-dial {
+  position: relative;
   width: 300px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 15px solid #ffcf63;
-  background: radial-gradient(circle,#16604a 56%,transparent 57%),repeating-conic-gradient(#ffdf82 0 7deg,#9a531e 7deg 15deg);
-  box-shadow: inset 0 0 0 8px #4d2919,0 0 0 9px #462721,0 0 0 23px #d99943,0 0 0 30px #101529,0 13px 0 30px #080c16;
-  animation: court-crank .45s cubic-bezier(.32,.95,.48,1.27) both;
+  border: 5px solid #362034;
+  background: radial-gradient(circle,#268562 43%,#10483b 56%,#ffe39a 56.5% 58%,transparent 59%),
+    repeating-conic-gradient(#ad5f26 0 1deg,#ffda80 1deg 7deg,#fff1b3 7deg 8deg,#392539 8deg 15deg);
+  box-shadow: inset 0 0 0 5px #21172c, inset 0 4px 20px 4px #1e0d2a99, 0 0 0 4px #fff2af;
+  animation: court-crank .63s ease-out both;
 }
-.court-dial img { width: 175px; filter: drop-shadow(0 9px 0 #10152999); }
+.court-dial img { width: 207px; filter: drop-shadow(0 9px 0 #10152999); }
 .court-bolt {
   position: absolute;
+  z-index: -1;
   inset: 113px -46px;
   border: 6px solid #111528;
   border-radius: 12px;
   background: linear-gradient(#ffda89,#fff6bd 22%,#d58e3b 68%,#895018);
-  animation: court-retract .22s .28s ease-out both;
+  animation: court-retract .26s .32s ease-out both;
 }
-@keyframes court-crank { from { transform: rotate(-135deg); } }
-@keyframes court-retract { from { transform: scaleX(1.6); } }
+@keyframes court-crank {
+  from { transform: rotate(-144deg); }
+  19% { transform: rotate(-129deg); }
+  58% { transform: rotate(8deg); }
+  74% { transform: rotate(-5deg); }
+  91% { transform: rotate(1deg); }
+  to { transform: rotate(0); }
+}
+@keyframes court-retract {
+  from { transform: scaleX(1.6); }
+  70% { transform: scaleX(.94); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .court-bolt, .court-dial { animation: none; }
+}
 .court-locks { display: flex; gap: 13px; }
 .court-locks b { border: 3px solid #ad853e; border-radius: 10px; padding: 10px 17px; background: #111528; }
 .court-locks b:first-child { background: var(--brass); color: #135c44; }

@@ -55,8 +55,9 @@ and the living-room TV are still untested.
 **All Blender rendering, including test frames and previews, runs on Colab only.**
 Verify the GPU and OptiX each session. Stop if unavailable. Disconnect after download.
 
-- [ ] Compare the still with the native lock at TV size. Only export a small optimized sequence
-      if the style, legibility and loading cost earn it. Preserve a lightweight fallback.
+- [x] Compare both locks at equal size on the 1920 × 1080 victory screen. Keep the
+      illustrated basketball and use the Blender study's fixed brass case, alignment stud
+      and spring movement in CSS. No frame sequence to preload. Physical TV check remains in §7.
 - [ ] Review each subsequent round with Gemini Neon Extra High before implementing it.
       Use Nano Banana 3 with the style bible for new characters, poses and background layers.
 
