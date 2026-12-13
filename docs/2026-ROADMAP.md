@@ -39,18 +39,22 @@ the court open during play and use the existing victory window for the first loc
 The production build, lint, 42 tests and visual checks passed. Repeat with
 `npm run build`, `npm run lint`, `npx vitest run` and `npm run verify:visual`.
 An additional browser playthrough with a simulated phone and spectator reached the target
-in five shots, saved the next round and handed off to Maddy automatically. Physical phones,
-the living-room TV and the first Colab frame are still untested.
+in five shots, saved the next round and handed off to Maddy automatically. Physical phones
+and the living-room TV are still untested.
 
 ## 2. Small 3D experiment · separate from gameplay
 
 - [x] Install and verify Blender 5.3.1 for Apple silicon. Locate Antigravity's colab-mcp configuration.
 - [x] Author one reusable brass and evergreen mechanism with a basketball centre, rotating
       dial, spring settle and retracting bolt. Save without a preview. Keep the game independent.
-- [ ] **All Blender rendering, including test frames and previews, runs on Colab only.**
-      Use Antigravity's Colab GPU rule. Verify NVIDIA GPU and OptiX before any render,
-      use compatible Linux Blender, inspect one transparent still, record time and GPU use.
-      Stop if no GPU. Never fall back to this Mac. Disconnect the runtime afterwards.
+- [x] Render and inspect [frame 22](../art-source/proofs/basketball-lock-frame-22.png)
+      on Colab. Verified Cycles with OptiX on an NVIDIA L4, 4.79 seconds at 768 × 768,
+      1,318 MiB sampled peak GPU memory. Verified the PNG checksum and zero active sessions.
+      See [render notes](../art-source/README.md) for the next run.
+
+**All Blender rendering, including test frames and previews, runs on Colab only.**
+Verify the GPU and OptiX each session. Stop if unavailable. Disconnect after download.
+
 - [ ] Compare the still with the native lock at TV size. Only export a small optimized sequence
       if the style, legibility and loading cost earn it. Preserve a lightweight fallback.
 - [ ] Review each subsequent round with Gemini Neon Extra High before implementing it.
