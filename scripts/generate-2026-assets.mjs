@@ -14,7 +14,7 @@
  *   node scripts/generate-2026-assets.mjs --no-video       # skip Omni 1.2 Flash vault clip
  */
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -980,21 +980,19 @@ async function generateImage(spec) {
 }
 
 async function generateVaultSequence() {
-  const framesDir = path.join(OUT_DIR, 'vault', 'frames');
-  const lastFrame = path.join(framesDir, 'f048.webp');
-  if (!FORCE && existsSync(lastFrame)) {
-    console.log('  [skip] vault/frames (48 WebP frames already exist)');
+  const output = path.join(OUT_DIR, 'vault', 'reveal.mp4');
+  if (!FORCE && existsSync(output)) {
+    console.log('  [skip] vault/reveal.mp4 already exists');
     return;
   }
-  const closedRaw = rawPathFor('vault/closed');
-  const openRaw = rawPathFor('vault/open');
-  if (!existsSync(closedRaw) || !existsSync(openRaw)) {
-    throw new Error('Cannot generate vault video: missing vault/closed or vault/open raw PNG');
-  }
-
   const rawMp4 = path.join(RAW_DIR, 'vault', 'reveal.mp4');
   ensureDir(rawMp4);
   if (FORCE || !existsSync(rawMp4)) {
+    const closedRaw = rawPathFor('vault/closed');
+    const openRaw = rawPathFor('vault/open');
+    if (!existsSync(closedRaw) || !existsSync(openRaw)) {
+      throw new Error('Cannot generate vault video: missing vault/closed or vault/open raw PNG');
+    }
     console.log('  [vid]  Generating 6s Vault Door opening clip via gemini-omni-1.2-flash...');
     const t0 = Date.now();
     const prompt =
@@ -1011,31 +1009,12 @@ async function generateVaultSequence() {
     console.log(`  [vid]  vault/reveal.mp4 ready (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   }
 
-  if (existsSync(framesDir)) rmSync(framesDir, { recursive: true, force: true });
-  mkdirSync(framesDir, { recursive: true });
-
-  // Extract 48 evenly-spaced crisp 1280x720 WebP frames across the 6s clip (8 fps -> 48 frames)
-  await execFileAsync(
-    'ffmpeg',
-    [
-      '-y',
-      '-i',
-      rawMp4,
-      '-vf',
-      'fps=8,scale=1280:720:flags=lanczos',
-      '-vframes',
-      '48',
-      '-c:v',
-      'libwebp',
-      '-quality',
-      '82',
-      '-compression_level',
-      '5',
-      path.join(framesDir, 'f%03d.webp'),
-    ],
-    { timeout: 120_000 },
-  );
-  console.log('  [ok]   vault/frames (48 scrubbable WebP frames extracted)');
+  // Preserve all 24 fps. Game audio supplies the mechanical cues and music.
+  ensureDir(output);
+  await execFileAsync('ffmpeg', [
+    '-y', '-i', rawMp4, '-map', '0:v:0', '-c:v', 'copy', '-an', '-movflags', '+faststart', output,
+  ]);
+  console.log('  [ok]   vault/reveal.mp4');
 }
 
 async function runPool(items, worker, concurrency) {
@@ -1065,8 +1044,8 @@ async function main() {
     console.log(`\n=== Tier ${tier} (${batch.length} asset${batch.length === 1 ? '' : 's'}) ===`);
     await runPool(batch, generateImage, tier === 0 ? 1 : CONCURRENCY);
   }
-  if (!NO_VIDEO && MAX_TIER >= 3 && (!ONLY || 'vault/frames'.startsWith(ONLY) || ONLY === 'vault/')) {
-    console.log('\n=== Tier 3 (Vault Door frame-scrubbing sequence) ===');
+  if (!NO_VIDEO && MAX_TIER >= 3 && (!ONLY || 'vault/reveal'.startsWith(ONLY) || ONLY === 'vault/frames')) {
+    console.log('\n=== Tier 3 (Vault Door movie) ===');
     await generateVaultSequence();
   }
   console.log('\nAll requested 2026 assets generated.');

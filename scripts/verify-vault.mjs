@@ -24,36 +24,7 @@ export async function verifyVault(browser, base, out) {
       tv.on('request', req => {
         if (req.url().includes('/art2026/')) requests.push(req.url().split('/art2026/')[1]);
       });
-      if (mode === 'shared') {
-        await tv.route('**/vault/frames/*.webp', async route => {
-          if (/f0[12].\.webp/.test(route.request().url())) return route.abort();
-          await new Promise(resolve => setTimeout(resolve, 90));
-          await route.continue();
-        });
-      }
-      await tv.addInitScript(() => {
-        const decode = window.createImageBitmap.bind(window);
-        const stats = window.filmStats = { live: 0, peak: 0, frames: [], gaps: [] };
-        window.createImageBitmap = async (...args) => {
-          const image = await decode(...args);
-          const close = image.close.bind(image);
-          stats.peak = Math.max(++stats.live, stats.peak);
-          image.close = () => { stats.live--; close(); };
-          return image;
-        };
-        let last;
-        const observe = () => {
-          const value = Number(document.querySelector('.vault-film')?.dataset.frame);
-          if (value && stats.frames.at(-1) !== value) {
-            const now = performance.now();
-            if (value > 19 && last) stats.gaps.push(Math.round(now - last));
-            last = now;
-            stats.frames.push(value);
-          }
-          if (!document.querySelector('.vault-code')) requestAnimationFrame(observe);
-        };
-        requestAnimationFrame(observe);
-      });
+      if (mode === 'shared') await tv.route('**/vault/reveal.mp4', route => route.abort());
       await tv.goto(base + '/?transport=bc');
       await tv.locator('.arcade-curtain').click();
       await tv.waitForSelector('.ou26-intro .ou26-skip');
@@ -68,16 +39,34 @@ export async function verifyVault(browser, base, out) {
         return p;
       }
       const a = mode === 'host' ? null : await join('austin');
-      const m = mode === 'host' ? null : await join('maddy');
+      let m = mode === 'dual' ? await join('maddy') : null;
       const family = await join('crowd');
       assert.equal(requests.some(r => /^(vault|birds|homework)\/|^(boba|protein|guinea)\/bg/.test(r)), false);
       await tv.keyboard.press('Shift+D');
-      await tv.locator('.ou26-dev button', { hasText: 'Final Reveal' }).click();
+      await tv.locator('.ou26-dev button', { hasText: '6 Birds' }).click();
       await tv.keyboard.press('Shift+D');
+      await tv.waitForSelector('.ou26-bird-flock');
+      if (!a) assert.doesNotMatch(await tv.locator('.ou26-birds').innerText(), /phone/i);
+      await tv.keyboard.press('Shift+N');
+      const handoff = tv.locator('.bird-handoff');
+      await handoff.waitFor();
+      const cue = mode === 'dual' ? /both phone keys/i : mode === 'shared' ? /shared phone key/i : /hold space.*brass dial/i;
+      assert.match(await handoff.innerText(), cue);
+      if (!a) assert.doesNotMatch(await handoff.innerText(), /phone/i);
+      await tv.waitForTimeout(700);
+      await shot(tv, 'bird-handoff-' + mode);
+      await handoff.locator('.ou26-clear-tile').click();
       await tv.waitForSelector('.vault-keys');
       await family.waitForSelector('.ou26c-quiet');
       assert.equal(await family.locator('.ou26c-key').count(), 0);
       await tv.waitForTimeout(700);
+      if (mode === 'shared') {
+        assert.match(await tv.locator('.vault-hint').innerText(), /share one phone/i);
+        m = await join('maddy');
+      } else if (!a) {
+        assert.doesNotMatch(await tv.locator('.vault-keys').innerText(), /phone/i);
+        await shot(tv, 'vault-laptop');
+      }
       if (a && m) {
         await a.getByText('austin’s key', { exact: true }).waitFor();
         await m.waitForSelector('.ou26c-key');
@@ -115,7 +104,13 @@ export async function verifyVault(browser, base, out) {
       await tv.keyboard.up('Space');
       assert.equal(await tv.locator('.vault-combination').count(), 0);
       if (mode === 'dual') {
-        await tv.waitForTimeout(3010);
+        const spin = () => tv.locator('.vault-dial').evaluate(el => getComputedStyle(el).transform);
+        const first = await spin();
+        await tv.waitForFunction(() => document.querySelector('.vault-film').currentTime > 0.75);
+        assert.notEqual(await spin(), first);
+        await shot(tv, 'vault-spin');
+        await tv.waitForFunction(() => document.querySelector('.vault-film').currentTime > 2.6);
+        assert.equal(await tv.locator('.vault-dial').evaluate(el => el.style.opacity), '0');
         await shot(tv, 'vault-swing');
       }
       await tv.waitForSelector('.vault-gifts');
@@ -124,14 +119,21 @@ export async function verifyVault(browser, base, out) {
       if (mode === 'dual') await shot(tv, 'vault-gifts');
       await tv.waitForSelector('.vault-code');
       await tv.waitForTimeout(850);
-      const count = requests.filter(r => r.includes('vault/frames/')).length;
-      const stats = await tv.evaluate(() => window.filmStats);
-      assert.equal(count, mode === 'host' ? 0 : 48);
-      assert.equal(stats.live, 0);
-      assert.ok(stats.peak <= 8);
-      assert.ok(stats.frames.every((n, i) => !i || n > stats.frames[i-1]));
-      if (mode === 'dual') assert.ok(stats.frames.length >= 30, 'Too few distinct vault frames: ' + stats.frames.length);
-      else assert.equal(stats.frames.length, 0, 'Reduced motion and incomplete movies should use the stills');
+      const count = requests.filter(r => r.endsWith('vault/reveal.mp4')).length;
+      assert.equal(count > 0, mode !== 'host');
+      const film = await tv.locator('.vault-film').evaluateAll(([v]) => {
+        if (!v) return;
+        const quality = v.getVideoPlaybackQuality?.();
+        return {
+          ended: v.ended, seconds: v.currentTime,
+          frames: quality?.totalVideoFrames, dropped: quality?.droppedVideoFrames,
+        };
+      });
+      if (mode === 'dual') {
+        assert.ok(film.ended && film.seconds > 5.9, 'The entire movie should play');
+        if (film.frames) assert.ok(film.frames - film.dropped > 100, 'Too few visible frames during the opening');
+      } else if (mode === 'shared') assert.equal(film.seconds, 0);
+      else assert.equal(film, undefined);
       assert.equal(await tv.locator('.vault-combination b').count(), 4);
       assert.ok(await tv.locator('.vault-combination b').evaluateAll(tiles =>
         tiles.every(tile => tile.textContent.length === 1 && tile.scrollWidth <= tile.clientWidth)));
@@ -145,7 +147,7 @@ export async function verifyVault(browser, base, out) {
       await tv.waitForSelector('.ou26-lobby');
       assert.equal(await tv.locator('.court-locks .open').count(), 0);
       assert.deepEqual(errors, []);
-      console.log('  [vault]', mode, count, 'requests,', stats.frames.length, 'distinct frames, peak', stats.peak, 'bitmaps, longest swing frame', Math.max(0, ...stats.gaps), 'ms');
+      console.log('  [vault]', mode, count, 'video requests', film ?? 'reduced motion');
     } finally { await ctx.close(); }
   }
 }

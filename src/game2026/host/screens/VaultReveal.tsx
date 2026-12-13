@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import { sfx } from '../../audio/sfx';
 import { soundtrack } from '../../audio/soundtrack';
-import { BOARD, CONFIG } from '../../config';
-import { artUrl, VAULT_FRAME_COUNT } from '../../render/assets';
-import type { VaultFilm } from '../../render/vaultFilm';
+import { CONFIG } from '../../config';
+import { artUrl } from '../../render/assets';
 import type { VaultKeys } from '../../types';
 import { ConfettiCanvas, type ConfettiHandle } from '../ConfettiCanvas';
 import type { HostSession, InputHandler } from '../useHostSession';
@@ -13,25 +12,41 @@ import './vault.css';
 
 interface Props {
   session: HostSession;
-  film: MutableRefObject<VaultFilm | null>;
   inputRef: MutableRefObject<InputHandler | null>;
   apiRef: MutableRefObject<GameApi | null>;
   onRestart(): void;
 }
 
-const BOLTS = [6, 12, 18, VAULT_FRAME_COUNT];
-const BOLT_MS = CONFIG.timing.revealLockSeconds * 1000;
+const BOLTS = [0.38, 0.88, 1.38, 1.9];
 type Stage = 'keys' | 'opening' | 'gifts' | 'code';
 
-export function VaultReveal({ session: { present, setPublic }, film, inputRef, apiRef, onRestart }: Props) {
+// Warm the movie during Birds. Only mount the vault controls after the handoff.
+export function VaultReveal({ active, ...props }: Props & { active: boolean }) {
+  const film = useRef<HTMLVideoElement>(null);
+  const [reduced] = useState(() => CONFIG.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return (
+    <div className={'ou26-screen ou26-reveal' + (reduced ? ' is-still' : '')} hidden={!active}
+      style={{ backgroundImage: 'url(' + artUrl('vault/closed') + ')' }}>
+      {!reduced && <video className="vault-film" ref={film} src="/art2026/vault/reveal.mp4" preload="auto" muted playsInline aria-hidden />}
+      {active && <VaultSequence {...props} film={film} reduced={reduced} />}
+    </div>
+  );
+}
+
+function VaultSequence({ session: { present, setPublic }, film, reduced, inputRef, apiRef, onRestart }:
+  Props & { film: RefObject<HTMLVideoElement>; reduced: boolean }) {
   const [stage, setStage] = useState<Stage>('keys');
   const [keys, setKeys] = useState<VaultKeys>({ mode: 'host', percent: 0, austin: false, maddy: false });
   const [confirming, setConfirming] = useState(false);
   const confetti = useRef<ConfettiHandle>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const dial = useRef<HTMLDivElement>(null);
   const host = useRef(false);
 
   const waiting = stage === 'keys';
+  useEffect(() => {
+    if (waiting) film.current?.classList.remove('visible');
+  }, [waiting, film]);
+
   useEffect(() => {
     if (!waiting) return;
     const hold = new VaultHold();
@@ -82,46 +97,64 @@ export function VaultReveal({ session: { present, setPublic }, film, inputRef, a
 
   useEffect(() => {
     if (stage !== 'opening') return;
-    const ctx = canvas.current?.getContext('2d');
-    const start = performance.now();
-    const movie = film.current;
-    let animate = false;
-    let raf = 0, bolt = -1, drawn = 0;
-    const play = (now: number) => {
-      const age = now - start - 700;
-      const step = Math.min(3, Math.floor(age / BOLT_MS));
-      if (bolt === -1 && step >= 0) {
-        animate = !!movie?.playable;
-        if (!animate) movie?.dispose();
-      }
-      if (step > bolt) {
-        bolt = step;
-        sfx.lock();
-        if (bolt === 3) {
-          sfx.whoosh();
-          soundtrack.setTrack('vault');
+    const video = film.current;
+    const wheel = dial.current;
+    let playing = !!video && !video.error;
+    let lastAdvance = performance.now();
+    let elapsed = 0, bolt = 0, raf = 0;
+    if (video && playing) {
+      video.currentTime = 0;
+      video.play().catch(() => { playing = false; });
+    }
+
+    // Follow the media clock through the bolt release. If playback fails or
+    // stalls, finish from the same point on a wall clock using the two stills.
+    const tick = (now: number) => {
+      if (playing && video) {
+        if (video.currentTime > elapsed) {
+          elapsed = video.currentTime;
+          lastAdvance = now;
+          video.classList.add('visible');
+        } else if (video.error || now - lastAdvance > 850) {
+          playing = false;
+          lastAdvance = now;
+          video.pause();
         }
       }
-      const from = BOLTS[bolt - 1] ?? 1;
-      const duration = bolt === 3 ? (animate ? 2100 : 180) : 360;
-      const t = Math.min(1, (age - bolt * BOLT_MS) / duration);
-      const frame = bolt < 0 ? 1 : Math.round(from + (BOLTS[bolt] - from) * t);
-      const image = animate ? movie?.at(frame) : null;
-      if (ctx && image && frame !== drawn) {
-        ctx.drawImage(image, 0, 0, BOARD.width, BOARD.height);
-        drawn = frame;
-        ctx.canvas.dataset.frame = String(frame);
+      if (!playing) {
+        elapsed += (now - lastAdvance) / 1000;
+        lastAdvance = now;
       }
-      if (bolt === 3 && t >= 1) {
-        movie?.dispose();
+      if (wheel && !reduced) {
+        // Wind back under the player's hand, then spin twice, brake and
+        // retract flush with the door just before it swings out at 2.2s.
+        const t = Math.min(1, elapsed / 1.9);
+        const retract = Math.min(1, Math.max(0, (elapsed - 1.9) / 0.3));
+        const angle = -60 + 360 * (1 - Math.cos(Math.PI * t));
+        wheel.style.transform = `rotate(${angle}deg) scale(${1 - 0.12 * retract})`;
+        wheel.style.opacity = String(1 - retract);
+      }
+      if (bolt < BOLTS.length && elapsed >= BOLTS[bolt]) {
+        sfx.lock();
+        bolt++;
+      }
+      if (bolt === BOLTS.length && elapsed >= 2.2) {
+        sfx.whoosh();
+        soundtrack.setTrack('vault');
+        bolt++;
+      }
+      if (playing ? video?.ended : elapsed >= 2.6) {
         setStage('gifts');
         return;
       }
-      raf = requestAnimationFrame(play);
+      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(play);
-    return () => cancelAnimationFrame(raf);
-  }, [stage, film]);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      video?.pause();
+    };
+  }, [stage, film, reduced]);
 
   useEffect(() => {
     if (stage !== 'gifts') return;
@@ -129,10 +162,10 @@ export function VaultReveal({ session: { present, setPublic }, film, inputRef, a
     const timer = setTimeout(() => {
       setStage('code');
       soundtrack.say('vault');
-      confetti.current?.cannons();
+      if (!reduced) confetti.current?.cannons();
     }, 1950);
     return () => clearTimeout(timer);
-  }, [stage]);
+  }, [stage, reduced]);
 
   useEffect(() => {
     if (!confirming) return;
@@ -142,21 +175,27 @@ export function VaultReveal({ session: { present, setPublic }, film, inputRef, a
   }, [confirming]);
 
   const hint = keys.mode === 'dual' ? 'Hold both phone keys together' :
-    keys.mode === 'shared' ? 'Share one phone and hold its key together' : 'Hold Space together';
+    keys.mode === 'shared' ? 'Share one phone and hold its key together' : 'Hold Space to unlock';
   return (
-    <div className={'ou26-screen ou26-reveal vault-' + stage} style={{ backgroundImage: 'url(' + artUrl('vault/closed') + ')' }}>
-      {stage !== 'code' && <canvas className="vault-film" ref={canvas} width={BOARD.width} height={BOARD.height} aria-hidden />}
+    <div className={'ou26-screen vault-' + stage}>
       <div className="vault-light" style={{ backgroundImage: 'url(' + artUrl('vault/open') + ')' }} />
       <ConfettiCanvas ref={confetti} />
-      {stage === 'keys' && <>
+      {(waiting || stage === 'opening') && !reduced && (
+        <div ref={dial} className="vault-dial" aria-hidden
+          style={{ transform: 'rotate(' + (-0.6 * keys.percent) + 'deg)' }}>
+          {[0, 120, 240].map(angle => <i key={angle} style={{ transform: 'rotate(' + angle + 'deg)' }} />)}
+          <b>★</b>
+        </div>
+      )}
+      {(waiting || stage === 'opening') && <div className="vault-controls" aria-hidden={!waiting}>
         {(['austin', 'maddy'] as const).map(name => (
           <div key={name} className={'vault-player ' + name + (keys[name] ? ' held' : '')}>
             <img src={artUrl('hub/' + name + '-portrait')} alt="" />
             <strong>{name}</strong>
-            <span>{keys[name] ? '✓ Ready' : 'Hold key'}</span>
+            <span>{keys[name] ? '✓ Ready' : keys.mode === 'host' ? 'Team key' : 'Hold key'}</span>
           </div>
         ))}
-        <button className="vault-hold"
+        <button className="vault-hold" disabled={!waiting}
           onPointerDown={e => {
             if (!e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -173,7 +212,7 @@ export function VaultReveal({ session: { present, setPublic }, film, inputRef, a
           <span>{keys.percent ? keys.percent + '%' : 'Hold here'}</span>
         </button>
         <div className="vault-hint">{hint}<small>{keys.mode === 'host' ? 'Or press and hold the brass dial' : 'Or hold Space on the laptop'}</small></div>
-      </>}
+      </div>}
       {stage === 'code' && <>
         <div className="vault-letter">
           <p>★ Christmas 2026 ★</p>

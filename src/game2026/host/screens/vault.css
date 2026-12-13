@@ -12,11 +12,64 @@
   height: 100%;
   pointer-events: none;
 }
+.ou26-reveal[hidden] { display: none; }
+.vault-film { opacity: 0; transition: opacity .25s; }
+.vault-film.visible { opacity: 1; }
+.vault-dial {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 394px; height: 394px;
+  margin: -193px 0 0 -197px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #382226, #153532 66%, #061716 68%);
+  box-shadow: inset 0 0 0 5px #2b1416, inset 0 0 0 9px #df9441, 0 0 16px #261411;
+}
+.vault-keys .vault-dial { transition: transform 80ms linear; }
+.vault-dial::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#fff4ab 0 2deg, transparent 2deg 30deg),
+    repeating-conic-gradient(#e6a554 0 1deg, transparent 1deg 6deg);
+  mask: radial-gradient(transparent 62%, black 63%);
+}
+.vault-dial i {
+  position: absolute;
+  left: calc(50% - 21px); bottom: 50%;
+  width: 42px; height: 154px;
+  transform-origin: 50% 100%;
+  border: 4px solid #431b10;
+  border-radius: 22px;
+  background: linear-gradient(90deg, #ae5624, #fff3aa 26%, #dda049 65%, #894020);
+  box-shadow: 4px 6px 9px #0c0909;
+}
+.vault-dial i::after {
+  content: '';
+  position: absolute;
+  top: -15px; left: -15px;
+  width: 64px; height: 64px;
+  background: radial-gradient(circle at 35% 26%, #fff6b5, #dc913b 57%, #592514 64%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #431b10;
+}
+.vault-dial i:first-child::after {
+  background: radial-gradient(circle at 35% 26%, #ffd5a0, #dc2a28 40%, #75101a 56%, #ffe083 60%, #9a4a17);
+}
+.vault-dial b {
+  position: absolute; inset: 129px;
+  border-radius: 50%;
+  background: linear-gradient(135deg,#fff5aa,#ec9d37 74%,#86361c);
+  box-shadow: inset 0 0 0 7px #613122, inset 0 0 0 12px #fff3a6, 0 6px 10px #1d1012;
+  color: #5a2218;
+  font: 78px/136px sans-serif;
+}
 .vault-light {
   opacity: 0;
   background: center / cover;
   transform-origin: 50% 65%;
-  transition: opacity .35s, transform 2.5s cubic-bezier(.35,.05,.15,1);
+  transition: opacity .35s, transform 1.85s cubic-bezier(.35,.05,.15,1) .25s;
 }
 .vault-gifts .vault-light, .vault-code .vault-light { opacity: 1; transform: scale(2.25); }
 .vault-gifts .vault-light::after {
@@ -27,6 +80,9 @@
   animation: vault-flare 1.6s both;
 }
 @keyframes vault-flare { 0%,100% { opacity: 0; } 30% { opacity: 1; } }
+.vault-controls { transition: opacity .25s; }
+.vault-opening .vault-controls { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.ou26-reveal:not(.is-still) .vault-opening .vault-hold { transform: translate(-50%, -50%) scale(.45); }
 .vault-player {
   position: absolute;
   top: 339px;
@@ -49,6 +105,7 @@
   position: absolute;
   top: 50%; left: 50%;
   width: 306px; height: 306px;
+  transition: transform .28s cubic-bezier(.3,0,.3,1);
   transform: translate(-50%,-50%);
   background: radial-gradient(circle at 27% 22%,#fff1af,#efa437 72%,#8f4725);
   border-radius: 50%;
@@ -99,7 +156,5 @@
 .vault-restart { z-index: 7; position: absolute; bottom: 35px; right: 48px; display: flex; gap: 20px; align-items: center; padding: 10px 20px; background: #160d1dde; border-radius: 40px; font-size: 24px; }
 .vault-restart button { color: #ffdc83; padding: 8px 16px; }
 .vault-restart button:hover { color: white; }
-@media (prefers-reduced-motion: reduce) {
-  .vault-gifts .vault-light, .vault-code .vault-light { transform: none; transition: opacity .45s !important; }
-  .vault-gifts .vault-light::after { display: none; }
-}
+.ou26-reveal.is-still .vault-light { transform: none; transition: opacity .45s !important; }
+.ou26-reveal.is-still .vault-light::after { display: none; }

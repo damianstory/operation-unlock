@@ -4,7 +4,6 @@ import { sfx } from '../audio/sfx';
 import { soundtrack, type MusicTrack } from '../audio/soundtrack';
 import { BOARD, CONFIG } from '../config';
 import { preload, warmScene } from '../render/assets';
-import { VaultFilm } from '../render/vaultFilm';
 import { clearProgress, freshProgress, loadProgress, saveProgress, type Progress } from '../state/progress';
 import { GAMES } from '../minigames/registry';
 import { SCREEN_ORDER, screenGame, type Screen } from '../types';
@@ -78,18 +77,11 @@ export default function HostApp() {
 
   useEffect(() => saveProgress(progress), [progress]);
 
-  const film = useRef<VaultFilm | null>(null);
   const nearVault = view === 'birds' || view === 'reveal';
   useEffect(() => warmScene(SCREEN_ORDER.indexOf(view)), [view]);
   useEffect(() => {
     if (!nearVault) return;
     void preload(['vault/closed', 'vault/open']);
-    if (CONFIG.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof createImageBitmap !== 'function') return;
-    film.current = new VaultFilm();
-    return () => {
-      film.current?.dispose();
-      film.current = null;
-    };
   }, [nearVault]);
 
   const addHype = useCallback((amount: number) => {
@@ -300,7 +292,7 @@ export default function HostApp() {
               onDone={cardDone}
             />
           )}
-          {view === 'reveal' && <VaultReveal key={viewKey} film={film} session={session} inputRef={screenInput} apiRef={gameApi} onRestart={reset} />}
+          {nearVault && <VaultReveal active={view === 'reveal'} session={session} inputRef={screenInput} apiRef={gameApi} onRestart={reset} />}
 
           <CheerLayer ref={cheerLayer} />
 

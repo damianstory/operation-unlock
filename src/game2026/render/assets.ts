@@ -6,15 +6,8 @@
 const cache = new Map<string, HTMLImageElement>();
 const promises = new Map<string, Promise<void>>();
 
-export const VAULT_FRAME_COUNT = 48;
-
 export function artUrl(id: string): string {
   return `/art2026/${id}.webp`;
-}
-
-export function vaultFrameId(index: number): string {
-  const clamped = Math.max(1, Math.min(VAULT_FRAME_COUNT, Math.round(index)));
-  return `vault/frames/f${String(clamped).padStart(3, '0')}`;
 }
 
 /** Return the loaded image if ready; starts loading it on first request. */

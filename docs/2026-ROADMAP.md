@@ -178,7 +178,7 @@ Only the TV displays it. As in the original static app, it is in the client bund
 ## 7. Rehearsal and release
 
 - [x] Prioritize initial assets, load upcoming scenes progressively, check memory and smoothness
-      during the existing 48-frame vault sequence. Check cold and slow starts.
+      during the vault opening. Check cold and slow starts.
 - [x] Extend repeatable captures to all briefings, victories, wipeouts, phone pads, quizzes,
       revealed bird and vault. Check saved progress, controls, audio and reduced motion.
 - [ ] Rehearse on the actual TV with two physical phones and a spectator on home Wi-Fi.
@@ -204,7 +204,7 @@ warms the next in batches. Two cold Chrome runs showed the start control
 at 198–204 ms locally and 929–943 ms at a simulated 4 Mbps with 120 ms latency.
 The backdrop finished at 121–136 ms and 2,674–2,679 ms respectively.
 
-The 48 vault frames total 6,189,350 compressed bytes. Chrome displayed all
+The original 48 vault frames totalled 6,189,350 compressed bytes. Chrome displayed all
 48 in both two-phone runs. The longest measured swing interval was 85 ms.
 WebKit showed 47 frames and passed all three vault paths.
 The peak of eight live 1280 × 720 bitmaps represents about 28 MiB of RGBA
@@ -213,6 +213,25 @@ covers pixel storage alone. Zero live film bitmaps remained at the greeting. Wit
 seconds mid-opening. The revised fallback checks the sequence before playback
 and uses the two full-size stills if a run of frames is missing. Reduced motion
 skips all frame requests. Both routes reached the greeting and confirmed reset.
+
+### Playtest follow-up · December 13
+
+- [x] Deduct 0.2 per heart lost after capping the judges’ mark at 10.0.
+      A restored heart keeps Gerald in play and leaves the deduction intact.
+      The target stays at 9.0. A late hurdle in Chrome turned 10.0 into
+      9.7 / 9.8 / 9.9 on the paddles and a 9.8 gold medal. The same 240
+      simulated courses produced unchanged win counts at four reaction speeds.
+- [x] Show **Go to the vault** after Meredith’s last bird. The laptop, one
+      player phone and two player phones each get their own instructions.
+      Spectators never count as a player phone.
+- [x] Replace the stepped WebPs with the original six-second, 24 fps movie.
+      Removing its audio and moving the MP4 index to the front produced a
+      3,499,077-byte file. It preloads during Birds. The dial winds back,
+      spins twice and retracts at the door swing. The game supplies the
+      sounds. The video and spin are skipped under reduced motion.
+      Chrome and WebKit reached the end of the 144-frame clip and also
+      finished with the movie blocked. Separate Chrome checks covered
+      denied playback and a stall mid-spin. Check casting on the actual TV.
 
 The contact sheet masks the combination. It still spoils the two surprise rounds.
 Only share it with people helping to prepare the game. See the rehearsal guide

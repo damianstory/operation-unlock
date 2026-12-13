@@ -44,6 +44,8 @@ The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
       Verify the turn switches, sibling assist, family cheers and J for late joining.
 - [ ] Try a shot, a quick cup switch, two-finger fire and steering, and rapid
       lane changes. Check that casting latency feels fair.
+- [ ] Check Gerald's score on a late hit. A 10.0 should drop to 9.8 and
+      stay there even if the family restores the heart.
 - [ ] Sleep one phone mid-round. Try the shared controller, then reconnect.
       Refresh the TV after a win and confirm the saved locks. Close both
       controller tabs and try a round with just the laptop.
@@ -52,6 +54,10 @@ The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
 - [ ] Hand a player phone to Meredith. Check replay, the three-strike retry
       and return to the two players. Hold both keys for 1.5 seconds. Check
       the shared key or hold Space if a phone goes away.
+- [ ] With only the laptop, choose **Go to the vault** after the birds.
+      Hold Space or press and hold the brass dial. Watch for two turns,
+      the bolts releasing and the door swinging clear. Reduced motion
+      uses a still transition instead.
 - [ ] Read the final combination from the couch. Leave it up while opening
       the gift. Play Again asks for confirmation. Escape cancels the reset.
 
@@ -80,7 +86,7 @@ but still shows the surprises. The skill game captures use a real first
 basket and control gestures, then the win shortcut. Unit tests play the game
 simulations. The loss checks accelerate the browser clock. Quiz checks solve
 the questions, attempt simultaneous and spectator answers, and retry the birds.
-The vault tests exercise independent holds, dropped input, missing frames,
+The vault tests exercise laptop and phone prompts, independent holds, dropped input, movie playback, a failed download,
 reduced motion and confirmed reset. Use `VERIFY_PEER=1 npm run verify:visual`
 to also connect separate local Chrome contexts through the live PeerJS broker.
 That extra check needs internet access. It cannot measure home casting latency.

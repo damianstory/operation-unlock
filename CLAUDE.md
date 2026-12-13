@@ -18,7 +18,7 @@ Operation Unlock is a yearly browser-based Christmas gift game for Austin and Ma
 
 - **Framework:** React 18 + TypeScript (strict), Vite
 - **Styling:** Tailwind (2025) + scoped plain CSS (`src/game2026/game2026.css`, root classes `.ou26-root` / `.ou26c-root`; 2025 lives under `.legacy2025-root`)
-- **2026 game:** HTML5 Canvas 2D mini-games, bespoke Nano Banana 3 cel-shaded sprites & parallax layers + Omni 1.2 Flash 48-frame scrubbed Vault Reveal (`public/art2026/`, built via `npm run art:gen`), music, voice and Web Audio effects (plus the 5 bird calls in `public/audio/2026/birds`), `peerjs` + `BroadcastChannel` for phones, `qrcode` for the lobby QR
+- **2026 game:** HTML5 Canvas 2D mini-games, bespoke Nano Banana 3 cel-shaded sprites & parallax layers + Omni 1.2 Flash 24 fps vault video with an animated brass dial (`public/art2026/`, built via `npm run art:gen`), music, voice and Web Audio effects (plus the 5 bird calls in `public/audio/2026/birds`), `peerjs` + `BroadcastChannel` for phones, `qrcode` for the lobby QR
 - **2025 game:** Howler.js audio, sprites in `public/`
 - **State:** localStorage only, no backend. 2026 key: `operation-unlock-2026-state`. 2025 keys: `operation-unlock-state`, `operation-unlock-init-seen`, `operation-unlock-muted`.
 - **Hosting:** static site at operationunlock.ca
@@ -48,7 +48,7 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 | 1 | `game1` | BUZZER BEATER (`minigames/Hoops.ts`) | Austin | slider = shot power, button = shoot | 20 points in 35 s, up to two 5 s extensions |
 | 2 | `game2` | BOBA RUSH (`minigames/Boba.ts`) | Maddy | slider = move the cup | serve 9 customers / lose 3 shop stars |
 | 3 | `game3` | PROTEIN INVADERS (`minigames/Protein.ts`) | Austin | slider = move, hold button = fire | 3 waves + pizza boss / 3 hearts, or junk food reaches the line |
-| 4 | `game4` | WHEEK-LYMPICS (`minigames/Guinea.ts`) | Maddy | two buttons: up / down between 3 levels | finish with judges' 9.0 / 3 crashes or a low score |
+| 4 | `game4` | WHEEK-LYMPICS (`minigames/Guinea.ts`) | Maddy | two buttons: up / down between 3 levels | finish with at least 9.0 and a heart left, −0.2 per heart lost |
 | 5 | `homework` | HOMEWORK HAVOC (`host/screens/HomeworkRound.tsx`) | Austin and Maddy | choose or type on either player phone or the laptop | 8 questions, 3 hearts, 10 s each and 25 s to spell |
 | 6 | `birds` | OPERATION BIRD CALL (`host/screens/BirdRound.tsx`) | "Agent" in `CONFIG.birds.agent` | pick 1 of 4 | name 5 bird calls / 3 strikes restart only the birds |
 | Finale | `reveal` | `host/screens/VaultReveal.tsx` | Both | hold both keys, one shared key, Space or the TV dial | hold 1.5 s and leave the code on screen |
@@ -59,11 +59,11 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 - **`host/`** — `HostApp.tsx` (screen flow, progress, cheers, hype), `useHostSession.ts` (room code, roster, presence), `screens/` (Intro, Lobby, MiniGameScreen, HomeworkRound, BirdRound, VaultReveal), `DevToolbar.tsx`. `MiniGameScreen` runs any mini-game: how-to card, 3-2-1, play, win card or try-again card.
 - **`controller/`** — `ControllerApp.tsx` (link, join, reconnect) and `pads.tsx` (role picker, game pad, cheers, sibling assist, quizzes, vault keys). The game pad is built from the game's `PadSpec`: a slide track and/or one or two buttons.
 - **`net/`** — `transport.ts` (the `ControllerTransport` interfaces and message types), `protocol.ts` (envelope filter + input checks), `broadcastTransport.ts`, `peerTransport.ts`, `createTransport.ts` (TV listens on both; a phone races both). Swap in another transport in `createTransport.ts`.
-- `render/` holds the illustrated stages, particles, progressive art loading and vault film. `audio/sfx.ts` synthesizes effects. `audio/soundtrack.ts` manages the music and announcer.
+- `render/` holds the illustrated stages, particles and progressive art loading. `VaultReveal.tsx` warms the movie during Birds and synchronizes the dial and audio to playback. `audio/sfx.ts` synthesizes effects. `audio/soundtrack.ts` manages the music and announcer.
 - Sibling assists share the crowd's hype meter. Rewards have limits per game. No gameplay bonuses before play or during the secret rounds.
 - Screen order: `intro` → `lobby` → `game1` → `game2` → `game3` → `game4` → `homework` → `birds` → `reveal`. A win and the next screen are saved the moment a round is won (`operation-unlock-2026-state`).
 - **Dev toolbar:** `?debug=1` or `Shift + D` on the TV: jump to any round, open a mock phone tab, reset progress, `K` = win the current game. `Shift + N` wins the current game without the toolbar (emergency skip). `?transport=bc|peer` forces one transport.
-- Controls on the laptop: ← → or mouse to move, Space or click for the button, ↑ ↓ in the guinea pig game, A–D or 1–4 for options, R to replay birds, J for the join ticket during play, M for mute. Hold Space to open the vault.
+- Controls on the laptop: ← → or mouse to move, Space or click for the button, ↑ ↓ in the guinea pig game, A–D or 1–4 for options, R to replay birds, J for the join ticket during play, M for mute. Hold Space or the brass dial to open the vault.
 - History: the first 2026 pass was a Peggle-style peg game. It was replaced because it felt too random and too short.
 
 ## 2025 Architecture (`src/legacy2025/`)
