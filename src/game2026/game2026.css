@@ -282,6 +282,7 @@
 }
 
 .ou26-clearcard.is-inline {
+  animation-name: ou26-rise;
   position: relative;
   left: auto;
   top: auto;
@@ -1465,6 +1466,22 @@ html.ou26c-lock body {
     0 34px 90px rgba(0, 0, 0, 0.75);
 }
 
+
+.bird-handoff .ou26-clear-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 36px;
+  margin: 30px 0 18px;
+  border-radius: 24px;
+  padding: 18px 44px;
+  background: linear-gradient(#ffe889, #ffbf44);
+  color: #27162d;
+  box-shadow: 0 7px #a34c20;
+  font: 400 47px/1 'Lilita One', sans-serif;
+  text-transform: uppercase;
+}
+.bird-handoff small { display: block; color: #ffefcf; font-size: 26px; }
+.bird-handoff:active .ou26-clear-tile { transform: translateY(5px); box-shadow: 0 2px #a34c20; }
 
 /* Bird Round: Snowy twilight sanctuary + silhouette-to-color field-guide reveal */
 .ou26-snow {

@@ -121,6 +121,10 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
   const live = useRef({ onWin, onDone, muted, debugOpen });
   live.current = { onWin, onDone, muted, debugOpen };
   const question = questions[index];
+  const phones = Number(session.present('austin')) + Number(session.present('maddy'));
+  const vaultHint = phones === 2 ? 'Hold both phone keys together or hold Space on the laptop.' :
+    phones === 1 ? 'Hold the shared phone key together or hold Space on the laptop.' :
+    'Hold Space or press and hold the brass dial with the mouse.';
 
   const stopAudio = useCallback(() => {
     if (autoPlay.current) clearTimeout(autoPlay.current);
@@ -331,11 +335,11 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
           </div>
           <h2>CALLING {B.agent}…</h2>
           <p>
-            Pass either player phone to Meredith, or let her use the laptop.
+            {phones ? 'Meredith can use a player phone or the laptop.' : 'Meredith, listen to each call and answer on the laptop.'}
             <br />
             Listen for {B.clips.length} calls. After {B.strikes} strikes, retry just the birds.
           </p>
-          <div className="ou26-skip">Quiet in the room! Press Space, click or tap Continue to listen.</div>
+          <div className="ou26-skip">Press Space or click to listen{phones > 0 && ' · Or tap Continue on a player phone'}</div>
         </button>
       )}
 
@@ -372,7 +376,7 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
               );
             })}
           </div>
-          <div className="ou26-quiz-foot">{locked ? <span className="ou26-fact">Nicely spotted, Meredith!</span> : <span>Tap a player phone, click or press A – D or 1 – 4.</span>}</div>
+          <div className="ou26-quiz-foot">{locked ? <span className="ou26-fact">Nicely spotted, Meredith!</span> : <span>Click or press A–D or 1–4.{phones > 0 && ' You can also tap a player phone.'}</span>}</div>
         </div>
       )}
 
@@ -384,16 +388,17 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
           <div className="ou26-kicker">{B.strikes} WRONG ANSWERS</div>
           <h2>THE BIRDS FLEW OFF!</h2>
           <p>All four locks are safe. Professor Crunch stays defeated.</p>
-          <div className="ou26-skip">Space, click or tap Continue to try the birds again</div>
+          <div className="ou26-skip">Press Space or click to try again{phones > 0 && ' · Or tap Continue'}</div>
         </button>
       )}
 
       {phase === 'done' && (
-        <button className="ou26-clearcard is-inline is-call" onClick={next}>
-          <div className="ou26-kicker">{B.agent} DID IT</div>
-          <h2>THE LAST LOCK IS OPEN!</h2>
-          <div className="ou26-clear-tile">🔓</div>
-          <p>Hand the phone back to Austin and Maddy. To the vault!</p>
+        <button className="ou26-clearcard is-inline is-call bird-handoff" onClick={finish}>
+          <div className="ou26-kicker">{B.agent} NAMED ALL {questions.length} BIRDS!</div>
+          <h2>AUSTIN &amp; MADDY,<br />YOU’RE UP!</h2>
+          <p>On the next screen, open the vault together.<br />{vaultHint}</p>
+          <span className="ou26-clear-tile">Go to the vault <b>▶</b></span>
+          <small>Click or press Space to continue{phones > 0 && ' · Or tap Continue'}</small>
         </button>
       )}
 
