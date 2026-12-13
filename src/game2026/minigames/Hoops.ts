@@ -59,6 +59,7 @@ export class Hoops extends MiniGame {
   private follow = 0;
   private lastHype = 0;
   private cheer = 0;
+  private timeBonuses = 0;
   private winAge = 0;
   private reduced = false;
 
@@ -95,11 +96,17 @@ export class Hoops extends MiniGame {
     return this.status === 'playing' && !this.ball && this.cooldown <= 0 && this.timeLeft > 0;
   }
 
-  /** Family Hype Meter: more time on the clock. */
+  get moreTime(): boolean {
+    return this.timeBonuses < C.maxTimeBonuses && this.timeLeft > 0;
+  }
+
+  /** At the time cap the crowd still lights up on each filled meter. */
   override addLife(): void {
     if (this.status !== 'playing') return;
-    this.timeLeft += C.hypeSeconds;
     this.cheer = 1;
+    if (!this.moreTime) return;
+    this.timeBonuses++;
+    this.timeLeft += C.hypeSeconds;
     this.fx.text(FIELD.cx, 300, `FAMILY HYPE! +${C.hypeSeconds} SECONDS`, '#ff8fd0', 70, 2);
     this.fx.confetti(FIELD.cx, 200, 60, Math.PI / 2, Math.PI * 2, 600);
     this.sound('extraBall');

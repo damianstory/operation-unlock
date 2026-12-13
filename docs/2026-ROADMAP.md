@@ -102,6 +102,9 @@ moved the cup in Chrome. The last-tick catch and all five lane stops have unit t
       Hand off with the next portrait and explicit instructions if sharing a device.
 - [ ] Try distinct sibling assists and useful audience reactions per world. Check rapid cheering,
       unused rewards at the life cap and the impact of repeat time bonuses on difficulty.
+      Buzzer Beater now limits time rewards to two per attempt. Continuous cheers kept an
+      idle game running past 240 seconds before this change. It now ends at 45 seconds.
+      Later cheers still move the stands. No bonus can restart an expired clock.
 - [ ] Preserve real risk. Decide how extra help should work given the current third-attempt
       assistance and two-try reset. Playtest before changing tuning.
 - [ ] Interrupt the fourth win with Professor Crunch. Keep team answers with Austin and Maddy,

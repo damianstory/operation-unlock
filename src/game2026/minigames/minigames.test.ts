@@ -204,6 +204,13 @@ describe('fails are real, retries get kinder', () => {
     expect(new Guinea(1, 5).things).toEqual(new Guinea(1, 5).things);
   });
 
+  it('BUZZER BEATER: even continuous cheers cannot keep an idle player in the game', () => {
+    const game = play(new Hoops(1, 3), g => g.addLife(), 47);
+    expect(game.status).toBe('lost');
+    expect(game.time).toBeCloseTo(CONFIG.hoops.seconds + 2 * CONFIG.hoops.hypeSeconds, 1);
+    expect(game.moreTime).toBe(false);
+  });
+
   it('BUZZER BEATER: Family Hype time bonus never regresses the stage', () => {
     const hoops = new Hoops(1, 1);
     hoops.timeLeft = CONFIG.hoops.seconds * (2 / 3) - 0.5;

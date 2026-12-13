@@ -55,6 +55,7 @@ export const CONFIG = {
     moneyBallEvery: 5,
     /** Seconds added when the Family Hype Meter fills up. */
     hypeSeconds: 5,
+    maxTimeBonuses: 2,
   },
 
   /** Round 2 — Maddy — BOBA RUSH. Slider = move the cup. */

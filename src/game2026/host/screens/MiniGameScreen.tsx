@@ -299,10 +299,11 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
 
       const hud = game.hud();
       const court = game instanceof Hoops ? {
-        streak: game.streak, money: game.nextIsMoney && !game.ball,
+        streak: game.streak, money: game.nextIsMoney && !game.ball, moreTime: game.moreTime,
         stage: game.stage, celebrate: celebration, highShot: !!game.ball && game.ball.y < 235,
       } : undefined;
-      const rewardLabel = game instanceof Boba ? game.rewardLabel : undefined;
+      const rewardLabel = game instanceof Boba ? game.rewardLabel :
+        game instanceof Hoops && !game.moreTime ? 'Time boosts used · Light up the stands!' : undefined;
       const next: View = { phase, count, attempt, controller, hud, court, celebration, rewardLabel };
       const key = [
         phase, count, attempt, controller, hud.lives, hud.maxLives, hud.goalValue,

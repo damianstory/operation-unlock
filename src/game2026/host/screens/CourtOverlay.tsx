@@ -9,6 +9,7 @@ export interface CourtState {
   stage: number;
   money: boolean;
   highShot: boolean;
+  moreTime: boolean;
   celebrate: boolean;
 }
 
@@ -98,7 +99,7 @@ export function CourtOverlay({ phase, attempt, controller, hud, court, room, hyp
         </div>
       </div>
       <div className="court-family">
-        <div>Family hype <strong>+{rules.hypeSeconds}s</strong></div>
+        <div>Family hype <strong>{court.moreTime ? '+' + rules.hypeSeconds + 's' : '★'}</strong></div>
         <div className="court-bulbs" role="meter" aria-label="Family hype" aria-valuenow={hype}>
           {Array.from({ length: 13 }, (_, i) => <i key={i} className={hype > i * 100 / 13 ? 'lit' : ''} />)}
         </div>
