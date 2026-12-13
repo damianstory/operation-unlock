@@ -69,9 +69,8 @@ export function LockStrip({ unlocked, slots = [1, 2, 3, 4] }: { unlocked: boolea
   );
 }
 
-export function LockVictory({ slot, controller, unlocked, sharing }: { slot: GameSlot; controller: PlayerRole | null; unlocked: boolean[]; sharing: boolean }) {
+export function LockVictory({ slot, unlocked, sharing }: { slot: GameSlot; unlocked: boolean[]; sharing: boolean }) {
   const { art, owner, ordinal, next, title } = locks[slot];
-  const pass = sharing && controller && next && controller !== next.toLowerCase();
   return (
     <div className="court-victory">
       <div className="court-mechanism">
@@ -83,7 +82,7 @@ export function LockVictory({ slot, controller, unlocked, sharing }: { slot: Gam
       <LockStrip unlocked={unlocked} />
       {!next && <div className="court-billing">All four locks open…</div>}
       {next && <div className="court-next"><img src={artUrl('hub/' + next.toLowerCase() + '-portrait')} alt="" /> {next}, you’re up! <span>{title} ▶</span></div>}
-      <small>{pass ? 'Sharing one phone? Pass it to ' + next + '.' : 'Tap Continue, click or press Space'}</small>
+      <small>{sharing && next ? 'Pass the phone to ' + next + '.' : 'Tap Continue, click or press Space'}</small>
     </div>
   );
 }

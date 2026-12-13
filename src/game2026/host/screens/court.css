@@ -231,6 +231,7 @@
 @media (prefers-reduced-motion: reduce) {
   .court-bolt, .court-dial { animation: none; }
 }
+.court-locks + .court-billing { margin-top: 28px; }
 .court-locks { display: flex; gap: 26px; }
 .court-locks b {
   position: relative;

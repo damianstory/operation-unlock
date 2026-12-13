@@ -403,7 +403,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
       <canvas ref={canvasRef} className="ou26-canvas" width={BOARD.width} height={BOARD.height} />
 
       {view && (view.celebration
-        ? <LockVictory slot={info.slot} controller={view.controller} unlocked={unlocked}
+        ? <LockVictory slot={info.slot} unlocked={unlocked}
             sharing={session.present('austin') !== session.present('maddy')} />
         : <>
             {view.court && <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />}

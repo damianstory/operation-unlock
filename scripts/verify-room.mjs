@@ -63,7 +63,7 @@ export async function verifyRoom(browser, base, out) {
     await tv.waitForSelector('.arcade-handoff', { state: 'hidden' });
     await tv.keyboard.press('Shift+N');
     await tv.waitForSelector('.court-victory');
-    assert.doesNotMatch(await tv.locator('.court-victory').innerText(), /Pass it/i);
+    assert.doesNotMatch(await tv.locator('.court-victory').innerText(), /Pass (it|the phone)/i);
     await tv.locator('.ou26-home-btn').click();
     await tv.reload();
     await tv.waitForSelector('.arcade-agent.austin.joined');
@@ -77,6 +77,11 @@ export async function verifyRoom(browser, base, out) {
     await austin.waitForSelector('.ou26c-game.is-boba');
     await austin.reload();
     await austin.waitForSelector('.ou26c-game.is-boba');
+    // Maddy just played on Austin's device. It still needs to go back to him.
+    await tv.keyboard.press('Shift+N');
+    await tv.waitForSelector('.court-victory');
+    assert.match(await tv.locator('.court-victory').innerText(), /Pass the phone to Austin/i);
+    await shot(tv, 'room-pass-back');
     await tv.locator('.ou26-home-btn').click();
     await tv.locator('.arcade-reset').click();
     await tv.getByRole('button', { name: 'Reset game' }).click();
