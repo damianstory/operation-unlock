@@ -33,7 +33,7 @@ export interface PublicState {
   vault?: VaultKeys | null;
   screen: Screen;
   /** brief = how-to card, ready = countdown, playing, card = win / lose card, idle = no game. */
-  phase: 'idle' | 'brief' | 'ready' | 'playing' | 'judging' | 'card';
+  phase: 'idle' | 'film' | 'brief' | 'ready' | 'playing' | 'judging' | 'card';
   tier?: number;
   support?: PlayerRole | null;
   assistWait?: number;

@@ -31,6 +31,8 @@ export async function verifyPeer(browser, base) {
     const family = await join('crowd');
     await tv.waitForSelector('.arcade-agent.maddy.joined');
     await tv.keyboard.press('Enter');
+    await austin.waitForSelector('.ou26c-film');
+    await tv.waitForSelector('.court-intro', { timeout: 60000 });
     await austin.waitForSelector('.ou26c-game.is-hoops');
     await tv.waitForTimeout(750);
     await austin.locator('.ou26c-game .ou26c-big').click();

@@ -13,6 +13,8 @@ export interface Progress {
   screen: Screen;
   muted: boolean;
   roomCode: string | null;
+  /** Completed this mission's opening, even if the team has no locks yet. */
+  openingSeen?: boolean;
   /** Set once Austin & Maddy defeat Professor Crunch (Round 5). */
   homeworkDone?: boolean;
 }
@@ -48,6 +50,7 @@ export function loadProgress(storage: StorageLike | null = defaultStorage()): Pr
       roomCode: typeof p.roomCode === 'string' && /^[A-Z]{4}$/.test(p.roomCode) ? p.roomCode : null,
     };
     if (p.homeworkDone === true) out.homeworkDone = true;
+    if (p.openingSeen === true) out.openingSeen = true;
     return out;
   } catch {
     return freshProgress();

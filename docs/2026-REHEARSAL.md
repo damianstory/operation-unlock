@@ -42,6 +42,11 @@ The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
       music balance and all five bird calls on the TV speakers.
 - [ ] Connect Austin, Maddy and one spectator over the actual home Wi-Fi.
       Verify the turn switches, sibling assist, family cheers and J for late joining.
+- [ ] Wait for both names to show Connected, then select **Start mission** on
+      the TV. The same opening plays for shared phone and laptop starts. Check
+      that phones stay quiet, the film fills the stage, and the ball bounces
+      into Austin’s instructions. M toggles mute and film captions. Return Home
+      and resume without replaying the film. Reset for a fresh screening.
 - [ ] Try a shot, a quick cup switch, two-finger fire and steering, and rapid
       lane changes. Check that casting latency feels fair.
 - [ ] Check Gerald's score on a late hit. A 10.0 should drop to 9.8 and

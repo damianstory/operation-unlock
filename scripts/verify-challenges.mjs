@@ -59,6 +59,10 @@ export async function verifyChallenges(browser, base, out) {
     };
     // Keep the same roster through all four victories and both surprise rounds.
     await tv.keyboard.press('Enter');
+    await tv.waitForSelector('.ou26-opening video');
+    await tv.waitForFunction(() => document.querySelector('.ou26-opening video')?.currentTime > 0);
+    await tv.locator('.ou26-opening video').evaluate(video => { video.currentTime = video.duration - 0.5; });
+    await tv.waitForSelector('.court-intro');
     for (let n = 1; n <= 4; n++) {
       await tv.waitForSelector('.court-victory', { state: 'hidden' });
       await tv.waitForTimeout(450);

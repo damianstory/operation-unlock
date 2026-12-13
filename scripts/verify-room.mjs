@@ -30,7 +30,22 @@ export async function verifyRoom(browser, base, out) {
     const crowd = await join('crowd');
     await tv.waitForSelector('.arcade-agent.maddy.joined');
     await shot(tv, 'room-both');
+    assert.match(await tv.locator('.arcade-start').innerText(), /start mission/i);
     await tv.keyboard.press('Enter');
+    await tv.waitForSelector('.ou26-opening video');
+    for (const phone of [austin, maddy, crowd]) {
+      await phone.waitForSelector('.ou26c-film');
+      assert.equal(await phone.locator('.ou26c-pad button').count(), 0);
+    }
+    await shot(austin, 'room-film');
+    await tv.keyboard.press('Space');
+    await tv.keyboard.press('Shift+N');
+    await tv.mouse.click(410, 250);
+    assert.equal(await tv.locator('.ou26-stage, .ou26-skip, .ou26-dev, .arcade-start:visible').count(), 0);
+    await tv.locator('.ou26-opening video').evaluate(video => {
+      if (video.paused || video.controls) throw Error('The movie must be playing without controls');
+      video.currentTime = video.duration - 1.25;
+    });
     await austin.waitForSelector('.ou26c-game.is-hoops');
     await maddy.waitForSelector('.ou26c-assist:disabled');
     assert.equal(await crowd.locator('.ou26c-assist').count(), 0);
@@ -85,6 +100,7 @@ export async function verifyRoom(browser, base, out) {
     await tv.locator('.ou26-home-btn').click();
     await tv.locator('.arcade-reset').click();
     await tv.getByRole('button', { name: 'Reset game' }).click();
+    await tv.waitForSelector('.ou26-opening video', { state: 'attached' });
     assert.equal(await tv.locator('.court-locks .open').count(), 0);
     assert.equal(await tv.locator('.ou26-room b').innerText(), room);
     assert.deepEqual(errors, []);

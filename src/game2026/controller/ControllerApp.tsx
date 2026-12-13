@@ -211,7 +211,14 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
   } else {
     const player = role !== 'crowd';
     const inGame = state.screen.startsWith('game');
-    if (state.screen === 'birds' || state.screen === 'homework') {
+    if (state.phase === 'film') {
+      body = (
+        <div className="ou26c-pad ou26c-quiet ou26c-film">
+          <h1>Eyes on the TV</h1>
+          <p>Stay connected. Your controls will appear after the movie.</p>
+        </div>
+      );
+    } else if (state.screen === 'birds' || state.screen === 'homework') {
       const listening = state.screen === 'birds';
       body = player && state.quiz ? <QuizPad key={state.quiz.index} state={state} send={send} /> : (
         <div className="ou26c-pad ou26c-quiet">

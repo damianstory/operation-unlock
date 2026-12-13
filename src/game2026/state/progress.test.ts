@@ -16,6 +16,14 @@ describe('2026 progress', () => {
     expect(loadProgress(memoryStorage())).toEqual(freshProgress());
   });
 
+  it('remembers the opening before any locks are earned and clears it on a fresh start', () => {
+    const store = memoryStorage();
+    saveProgress({ ...freshProgress(), screen: 'lobby', openingSeen: true }, store);
+    expect(loadProgress(store).openingSeen).toBe(true);
+    saveProgress(freshProgress(), store);
+    expect(loadProgress(store).openingSeen).toBeUndefined();
+  });
+
   it('keeps unlocks and the screen through save and load', () => {
     const store = memoryStorage();
     saveProgress({ v: 1, unlocked: [true, true, false, false], screen: 'game3', muted: true, roomCode: 'BCDF' }, store);

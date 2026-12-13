@@ -13,6 +13,7 @@ import { BirdRound } from './screens/BirdRound';
 import { HomeworkRound } from './screens/HomeworkRound';
 import { Intro } from './screens/Intro';
 import { Lobby } from './screens/Lobby';
+import { OpeningFilm, type OpeningHandle } from './screens/OpeningFilm';
 import { MiniGameScreen, type GameApi } from './screens/MiniGameScreen';
 import { VaultReveal } from './screens/VaultReveal';
 import { useHostSession, type InputHandler } from './useHostSession';
@@ -55,6 +56,9 @@ export default function HostApp() {
   /** What is on screen. It can trail `progress.screen` while a "cleared" card shows. */
   const [view, setView] = useState<Screen>(progress.screen);
   const [viewKey, setViewKey] = useState(0);
+  const [opening, setOpening] = useState<'idle' | 'playing' | 'arrival'>('idle');
+  const film = useRef<OpeningHandle>(null);
+  const watching = opening === 'playing';
   const [debug, setDebug] = useState(() => new URLSearchParams(window.location.search).get('debug') === '1');
   const [soundLocked, setSoundLocked] = useState(true);
   const [hype, setHype] = useState(0);
@@ -131,7 +135,7 @@ export default function HostApp() {
     soundtrack.stopVoice();
     hypeRef.current = 0;
     setHype(0);
-    setProgress((p) => ({ ...freshProgress(), roomCode: p.roomCode, muted: p.muted, screen: 'game1' }));
+    setProgress((p) => ({ ...freshProgress(), roomCode: p.roomCode, muted: p.muted, screen: 'game1', openingSeen: true }));
     sessionRef.current.setPublic({ screen: 'game1', phase: 'idle', controller: null, star: null, pad: null, quiz: null });
     setView('game1');
     setViewKey((k) => k + 1);
@@ -140,6 +144,7 @@ export default function HostApp() {
   // Only active stages award hype. Keep the quiz and listening rounds quiet.
   useEffect(() => {
     session.setInputHandler((msg, role, clientId) => {
+      if (watching) return;
       if (msg.t === 'cheer' || msg.t === 'assist') {
         const kind = msg.t === 'cheer' ? msg.kind : role === 'maddy' ? 'boba' : 'swish';
         const now = Date.now();
@@ -163,7 +168,7 @@ export default function HostApp() {
     return () => session.setInputHandler(null);
     // The session's methods are stable; `session` itself is a new object each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.setInputHandler, addHype]);
+  }, [session.setInputHandler, addHype, watching]);
 
   // Sound: browsers need one click or key press on THIS page before audio can start.
   useEffect(() => {
@@ -171,8 +176,8 @@ export default function HostApp() {
     soundtrack.setMuted(progress.muted);
   }, [progress.muted]);
   useEffect(() => {
-    soundtrack.setTrack(SCREEN_TRACK[view]);
-  }, [view]);
+    soundtrack.setTrack(watching ? null : SCREEN_TRACK[view]);
+  }, [view, watching]);
   useEffect(() => {
     const unlock = () => {
       sfx.unlock();
@@ -197,12 +202,13 @@ export default function HostApp() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.code === 'KeyM') setProgress((p) => ({ ...p, muted: !p.muted }));
+      else if (watching) return;
       else if (e.shiftKey && e.code === 'KeyD') setDebug((d) => !d);
       else if (e.shiftKey && e.code === 'KeyN') gameApi.current?.debugWin();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [watching]);
 
   const unlockedCount = progress.unlocked.filter(Boolean).length;
   useEffect(() => {
@@ -214,9 +220,9 @@ export default function HostApp() {
   const joined = session.roster.filter((r) => r.connected).length;
   const joinedBefore = useRef(0);
   useEffect(() => {
-    if (view !== 'birds' && view !== 'reveal' && joined > joinedBefore.current) sfx.join();
+    if (!watching && view !== 'birds' && view !== 'reveal' && joined > joinedBefore.current) sfx.join();
     joinedBefore.current = joined;
-  }, [joined, view]);
+  }, [joined, view, watching]);
 
   const reset = () => {
     sfx.stopLoops();
@@ -234,22 +240,38 @@ export default function HostApp() {
   const resumeScreen: Screen =
     nextIdx === -1 ? (progress.homeworkDone ? 'birds' : 'homework') : (`game${nextIdx + 1}` as Screen);
   const slot = screenGame(view);
+  const showOpening = view === 'lobby' && resumeScreen === 'game1' && !progress.openingSeen;
+
+  // Keep the save in the lobby until the last frame, so a reload can't skip the mission.
+  const start = () => {
+    if (!showOpening) return go(resumeScreen);
+    soundtrack.setTrack(null);
+    session.setPublic({ phase: 'film' });
+    setOpening('playing');
+    film.current?.play();
+  };
+  const filmDone = () => {
+    setOpening('arrival');
+    setProgress(p => ({ ...p, openingSeen: true }));
+    go('game1');
+  };
 
   return (
     <div className="ou26-root">
       <div className="ou26-fit" style={{ width: BOARD.width * scale, height: BOARD.height * scale }}>
         <div className="ou26-frame" style={{ transform: `scale(${scale})` }}>
           {view === 'intro' && <Intro key={viewKey} onDone={introDone} />}
-          {view === 'lobby' && (
+          {view === 'lobby' && !watching && (
             <Lobby
               key={viewKey}
               session={session}
               unlocked={progress.unlocked}
               homeworkDone={progress.homeworkDone}
-              onStart={() => go(resumeScreen)}
+              onStart={start}
               onReset={reset}
             />
           )}
+          {showOpening && <OpeningFilm ref={film} active={watching} muted={progress.muted} onDone={filmDone} />}
           {slot !== null && (
             <MiniGameScreen
               key={viewKey}
@@ -294,7 +316,10 @@ export default function HostApp() {
           )}
           {nearVault && <VaultReveal active={view === 'reveal'} session={session} inputRef={screenInput} apiRef={gameApi} onRestart={reset} />}
 
-          <CheerLayer ref={cheerLayer} />
+          {!watching && <CheerLayer ref={cheerLayer} />}
+          {opening === 'arrival' && (
+            <div className="ou26-screen ou26-arrival" aria-hidden onAnimationEnd={() => setOpening('idle')} />
+          )}
 
           {(slot !== null || view === 'homework' || view === 'birds') && (
             <button className="ou26-home-btn" onClick={() => go('lobby')} title="Back to Home / Lobby">
@@ -302,10 +327,10 @@ export default function HostApp() {
             </button>
           )}
 
-          <button className="ou26-mute" onClick={() => setProgress((p) => ({ ...p, muted: !p.muted }))} title="Mute (M)">
+          {!watching && <button className="ou26-mute" onClick={() => setProgress((p) => ({ ...p, muted: !p.muted }))} title="Mute (M)">
             {progress.muted ? '🔇' : '🔊'}
-          </button>
-          {view !== 'intro' && soundLocked && !progress.muted && (
+          </button>}
+          {!watching && view !== 'intro' && soundLocked && !progress.muted && (
             <button
               className="ou26-soundbadge"
               onClick={() => {
@@ -319,7 +344,7 @@ export default function HostApp() {
         </div>
       </div>
 
-      {debug && (
+      {debug && !watching && (
         <DevToolbar view={view} session={session} onJump={go} onReset={reset} onProgress={() => gameApi.current?.debugWin()} onClose={() => setDebug(false)} />
       )}
     </div>
