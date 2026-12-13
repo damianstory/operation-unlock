@@ -240,7 +240,6 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
       else if (msg.t === 'advance' && role !== 'crowd') next();
     };
     apiRef.current = {
-      addLife: () => undefined,
       debugWin: winRound,
     };
     const onKey = (e: KeyboardEvent) => {

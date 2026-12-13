@@ -211,7 +211,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
     if ((state.screen === 'birds' || state.screen === 'homework') && state.quiz) {
       body = <QuizPad state={state} role={role} send={send} />;
     } else if (inGame && role === state.controller) {
-      body = <GamePad state={state} role={role} send={send} />;
+      body = <GamePad key={state.screen} state={state} role={role} send={send} />;
     } else if (state.screen === 'intro' || state.screen === 'lobby') {
       const austinIn = state.roster.some((r) => r.role === 'austin' && r.connected);
       const maddyIn = state.roster.some((r) => r.role === 'maddy' && r.connected);
@@ -249,8 +249,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       );
     } else {
       const starName = state.star ? ROLE_NAME[state.star] : 'THEM';
-      const hypeBonus = state.screen === 'game1' ? 'MORE TIME' : '+1 LIFE';
-      body = <CheerPad state={state} send={send} title={`📣 CHEER FOR ${starName}! FULL METER = ${hypeBonus}`} />;
+      body = <CheerPad state={state} send={send} title={`📣 CHEER FOR ${starName}!`} />;
     }
   }
 

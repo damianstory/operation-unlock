@@ -1,7 +1,7 @@
 import { CONFIG } from '../../config';
 import type { MiniHud } from '../../minigames/MiniGame';
 import { artUrl } from '../../render/assets';
-import type { PlayerRole } from '../../types';
+import type { GameSlot, PlayerRole } from '../../types';
 import './court.css';
 
 export interface CourtState {
@@ -50,18 +50,29 @@ function Introduction({ phone }: { phone: string | null }) {
   );
 }
 
-function FirstLock() {
+const locks = {
+  1: { art: 'hoops/ball', owner: 'Austin', ordinal: 'First', next: 'Maddy', title: 'Boba Rush' },
+  2: { art: 'boba/cup', owner: 'Maddy', ordinal: 'Second', next: 'Austin', title: 'Protein Invaders' },
+  3: { art: 'protein/shaker', owner: 'Austin', ordinal: 'Third', next: 'Maddy', title: 'Wheek-lympics' },
+  4: { art: 'guinea/gerald-flip', owner: 'Maddy', ordinal: 'Fourth', next: null, title: '' },
+} as const;
+
+export function LockVictory({ slot, controller }: { slot: GameSlot; controller: PlayerRole | null }) {
+  const { art, owner, ordinal, next, title } = locks[slot];
+  const pass = controller && next && controller !== next.toLowerCase();
   return (
     <div className="court-victory">
       <div className="court-mechanism">
         <div className="court-bolt" />
-        <div className="court-dial"><img src={artUrl('hoops/ball')} alt="" /></div>
+        <div className="court-dial"><img src={artUrl(art)} alt="" /></div>
       </div>
-      <div className="court-billing">Austin · Mission complete</div>
-      <h2>First lock cracked!</h2>
-      <div className="court-locks" aria-label="1 of 4 locks open"><b>✓</b><b>?</b><b>?</b><b>?</b></div>
-      <div className="court-next"><img src={artUrl('hub/maddy-portrait')} alt="" /> Maddy, you’re up! <span>Boba Rush ▶</span></div>
-      <small>Tap Continue, click or press Space</small>
+      <div className="court-billing">{owner} · Mission complete</div>
+      <h2>{ordinal} lock cracked!</h2>
+      <div className="court-locks" aria-label={slot + ' of 4 locks open'}>
+        {([1, 2, 3, 4] as const).map(n => <b key={n}>{n <= slot ? <img src={artUrl(locks[n].art)} alt="" /> : '?'}</b>)}
+      </div>
+      {next && <div className="court-next"><img src={artUrl('hub/' + next.toLowerCase() + '-portrait')} alt="" /> {next}, you’re up! <span>{title} ▶</span></div>}
+      <small>{pass ? 'Sharing one phone? Pass it to ' + next + '.' : 'Tap Continue, click or press Space'}</small>
     </div>
   );
 }
@@ -71,7 +82,7 @@ export function CourtOverlay({ phase, attempt, controller, hud, court, room, hyp
   const seconds = Math.max(0, Math.ceil(hud.timeLeft ?? 0));
   const onFire = court.streak >= 3;
   if (phase === 'brief') return <Introduction phone={phone} />;
-  if (court.celebrate) return <FirstLock />;
+  if (court.celebrate) return <LockVictory slot={1} controller={controller} />;
   return (
     <div className={court.highShot ? 'court-hud high-shot' : 'court-hud'}>
       <div className="court-player">

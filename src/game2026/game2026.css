@@ -1804,6 +1804,35 @@ html.ou26c-lock body {
   min-height: 150px;
 }
 
+.ou26c-game.is-boba {
+  --accent: #ffdf96;
+  justify-content: center;
+  background: radial-gradient(ellipse at top, #9d2458, #4a183d 58%, #1b1131);
+  gap: clamp(8px, 5dvh, 48px);
+  padding-bottom: max(24px, 8dvh);
+}
+.ou26c-game.is-boba .ou26c-hint { letter-spacing: .06em; }
+.ou26c-game.is-boba .ou26c-big { flex: 0 1 46dvh; min-height: 88px; }
+.ou26c-game.is-boba .ou26c-track {
+  height: clamp(94px, 34dvh, 220px);
+  min-height: 0;
+  background: linear-gradient(#231431, #471639);
+}
+.ou26c-game.is-boba .ou26c-thumb {
+  width: 78px;
+  height: 86px;
+  margin: -43px 0 0 -39px;
+}
+.ou26c-game.is-boba .ou26c-track-line {
+  background: #ef95af5e;
+  height: 4px;
+}
+.ou26c-game.is-boba .ou26c-track-line::after {
+  content: "";
+  position: absolute;
+  inset: -11px -3px;
+  background: radial-gradient(ellipse 3px 12px at center, #ffdf96 90%, transparent) center / calc((100% - 6px) / 4) 100% repeat-x;
+}
 .ou26c-game.is-hoops {
   --accent: #ffc453;
   padding-bottom: clamp(36px, 10dvh, 110px);

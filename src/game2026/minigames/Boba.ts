@@ -40,6 +40,7 @@ interface Drop {
   /** Seconds the nozzle still glows before the drop falls. */
   warn: number;
   spin: number;
+  family?: boolean;
 }
 
 export class Boba extends MiniGame {
@@ -64,6 +65,48 @@ export class Boba extends MiniGame {
   private lastGoodLane = 2;
   private lid = 0;
   private cupBounce = 0;
+  private waitingAge = 0;
+  private tilt = 0;
+  private tiltSpeed = 0;
+  private drought = 0;
+  private giftPending = false;
+  private giftThisOrder = false;
+  private nextGiftTime = 0;
+  reduced = false;
+  winAge = 0;
+
+  static pointerFor(lane: number): number {
+    return lane / (LANES.length - 1);
+  }
+
+  static pointerAt(x: number): number {
+    return clamp((x - LANES[0]) / (LANES[LANES.length - 1] - LANES[0]), 0, 1);
+  }
+
+  override get canUseHype(): boolean {
+    return this.time >= this.nextGiftTime && !this.giftPending &&
+      (this.lives <= this.maxLives || !this.giftThisOrder || this.pause > 0);
+  }
+
+  get rewardLabel(): string {
+    if (this.giftPending) return 'Gold incoming';
+    if (this.time < this.nextGiftTime) return 'Bonus in ' + Math.ceil(this.nextGiftTime - this.time) + 's';
+    if (this.lives <= this.maxLives) return '+1 shop star';
+    if (this.giftThisOrder && !this.pause) return 'Next order';
+    return 'Family gold +2';
+  }
+
+  override addLife(): void {
+    if (this.status !== 'playing' || !this.canUseHype) return;
+    this.nextGiftTime = this.time + 10;
+    if (this.lives <= this.maxLives) {
+      this.lives++;
+      this.fx.text(222, 780, '+1 SHOP STAR', '#ffdf72', 42, 1.3);
+    } else {
+      this.giftPending = true;
+    }
+    this.sound('extraBall');
+  }
 
   constructor(attempt: number, seed: number) {
     super(C.lives, attempt, seed);
@@ -78,6 +121,9 @@ export class Boba extends MiniGame {
     let flavor = this.flavor;
     while (flavor === this.flavor && !first) flavor = FRUITS[Math.floor(this.rng() * FRUITS.length)];
     this.flavor = first ? FRUITS[Math.floor(this.rng() * FRUITS.length)] : flavor;
+    this.waitingAge = 0;
+    this.drought = 0;
+    this.giftThisOrder = false;
     this.got = 0;
     this.gotPearls = 0;
     this.gotFruits = 0;
@@ -89,34 +135,26 @@ export class Boba extends MiniGame {
   protected update(dt: number, input: MiniInput): void {
     const half = C.cupWidth / 2;
     const prevCupX = this.cupX;
-    this.cupX = this.steer(this.cupX, input, C.cupSpeed, dt, FIELD.left + half + 10, FIELD.right - half - 10);
+    this.cupX = this.steer(this.cupX, input, C.cupSpeed, dt, LANES[0], LANES[LANES.length - 1]);
+    const push = clamp((prevCupX - this.cupX) / Math.max(dt, .001) / C.cupSpeed, -1, 1);
+    this.tiltSpeed += ((push - this.tilt) * 160 - this.tiltSpeed * 13) * dt;
+    this.tilt = clamp(this.tilt + this.tiltSpeed * dt, -1.3, 1.3);
     if (this.mascara > 0) {
       const dx = Math.abs(this.cupX - prevCupX);
       this.mascara = Math.max(0, this.mascara - dt * 0.19 - dx / 1800);
     }
-    if (this.lid > 0) this.lid -= dt;
+    if (this.lid > 0) this.lid = Math.max(0, this.lid - dt);
     if (this.cupBounce > 0) this.cupBounce = Math.max(0, this.cupBounce - dt * 5);
 
     if (this.pause > 0) {
-      this.pause -= dt;
+      this.pause = Math.max(0, this.pause - dt);
       if (this.pause <= 0) this.nextOrder();
-    } else {
-      this.patience -= dt;
-      if (this.patience <= 0) {
-        this.loseLife(this.cupX, CUP_Y - 40, 'TOO SLOW! THEY LEFT');
-        this.invulnerable = 0;
-        if (this.status === 'playing') {
-          this.drops = this.drops.filter((d) => d.warn > 0 && d.kind !== 'fruit' && d.kind !== 'wrong');
-          this.pause = 1;
-        }
-      }
+      return;
     }
-
-    // Dispensers.
+    this.waitingAge += dt;
     this.spawnIn -= dt;
-    if (this.spawnIn <= 0 && this.pause <= 0) {
-      this.spawn();
-      this.spawnIn = (0.45 - 0.18 * this.progress) / this.pace;
+    if (this.spawnIn <= 0) {
+      this.spawnIn = this.spawn() ? (0.45 - 0.18 * this.progress) / this.pace : .12;
     }
 
     const speed = C.fallSpeed * (1 + 0.5 * this.progress) * this.pace;
@@ -130,17 +168,31 @@ export class Boba extends MiniGame {
       d.spin += dt * 3;
       // Into the cup?
       if (before < CUP_Y && d.y >= CUP_Y && Math.abs(LANES[d.lane] - this.cupX) < half - 8) {
-        this.catchDrop(d);
         d.y = 9999;
+        this.catchDrop(d);
+        if (this.pause > 0 || this.status !== 'playing') return;
       } else if (d.y > FLOOR_Y && before <= FLOOR_Y) {
         const splatColor = d.kind === 'gross' ? '#84cc16' : d.kind === 'mascara' ? '#181024' : '#5a3520';
         this.fx.burst(LANES[d.lane], FLOOR_Y, splatColor, 5, 180);
       }
     }
     this.drops = this.drops.filter((d) => d.y < FLOOR_Y + 40);
+    // A catch crossing the rim on the final tick beats the timeout.
+    this.patience -= dt;
+    if (this.patience <= 0) {
+      this.loseLife(this.cupX, CUP_Y - 40, 'TOO SLOW! THEY LEFT');
+      this.invulnerable = 0;
+      if (this.status === 'playing') this.changeCustomer(1);
+    }
   }
 
-  private spawn(): void {
+  private changeCustomer(seconds: number): void {
+    this.drops = this.drops.filter(d => d.warn > 0 && (d.kind === 'pearl' || d.kind === 'gold') && !d.family);
+    this.pause = seconds;
+    this.spawnIn = .05;
+  }
+
+  private spawn(): boolean {
     const r = this.rng();
     const grossShare = this.served >= 1 ? 0.28 + 0.09 * this.progress : 0.18;
     const canMascara = this.served >= 1 && this.mascara <= 0.1 && !this.drops.some((d) => d.kind === 'mascara');
@@ -151,20 +203,32 @@ export class Boba extends MiniGame {
     else if (r < grossShare + mascaraShare) kind = 'mascara';
     else if (r < grossShare + mascaraShare + wrongShare) kind = 'wrong';
     else if (r < grossShare + mascaraShare + wrongShare + 0.04 && this.served >= 3) kind = 'gold';
-    else if (this.got >= this.need - 1 && this.gotFruits < 1) kind = this.rng() < 0.8 ? 'fruit' : 'pearl';
-    else if (this.got >= this.need - 1 && this.gotPearls < 1) kind = this.rng() < 0.8 ? 'pearl' : 'fruit';
     else kind = this.rng() < 0.5 ? 'pearl' : 'fruit';
 
-    let lane: number;
-    if (kind === 'pearl' || kind === 'fruit' || kind === 'gold') {
-      // Fair play: the next good thing is never more than two chutes from the last one.
-      lane = clamp(this.lastGoodLane + Math.floor(this.rng() * 5) - 2, 0, LANES.length - 1);
-      this.lastGoodLane = lane;
-    } else {
-      lane = Math.floor(this.rng() * LANES.length);
+    const urgent = this.got >= this.need - 2 || this.patience < 4.5;
+    const good = kind === 'pearl' || kind === 'fruit' || kind === 'gold';
+    const family = this.giftPending;
+    if (family) kind = this.gotPearls > 0 && !this.gotFruits ? 'fruit' : 'gold';
+    else if (good || this.drought >= 3) {
+      if (urgent && !this.gotFruits && this.gotPearls) kind = 'fruit';
+      else if (urgent && !this.gotPearls && this.gotFruits) kind = 'pearl';
+      else if (!good) kind = this.rng() < .5 ? 'pearl' : 'fruit';
     }
-    // One thing per chute at a time near the top.
-    if (this.drops.some((d) => d.lane === lane && d.y < NOZZLE_Y + 160)) return;
+    const useful = kind === 'pearl' || kind === 'fruit' || kind === 'gold';
+    const open = LANES.map((_, i) => i).filter(i =>
+      !this.drops.some(d => d.lane === i && d.y < NOZZLE_Y + 160));
+    const candidates = open.filter(i => family ? Math.abs(LANES[i] - this.cupX) <= 440 :
+      !useful || Math.abs(i - this.lastGoodLane) <= 2);
+    if (!candidates.length) return false;
+    const lane = candidates[Math.floor(this.rng() * candidates.length)];
+    if (useful) this.lastGoodLane = lane;
+    this.drought = useful ? 0 : this.drought + 1;
+    if (family) {
+      this.giftPending = false;
+      this.giftThisOrder = true;
+      this.nextGiftTime = this.time + 10;
+      this.fx.text(1700, 613, 'GOLD +2!', '#ffeb91', 45, 1.5);
+    }
 
     let icon = '⚫';
     if (kind === 'fruit') icon = this.flavor;
@@ -175,7 +239,8 @@ export class Boba extends MiniGame {
       const others = FRUITS.filter((f) => f !== this.flavor);
       icon = others[Math.floor(this.rng() * others.length)];
     }
-    this.drops.push({ lane, y: NOZZLE_Y, kind, icon, warn: WARN, spin: 0 });
+    this.drops.push({ lane, y: NOZZLE_Y, kind, icon, warn: family ? .75 : WARN, spin: 0, family });
+    return true;
   }
 
   private catchDrop(d: Drop): void {
@@ -203,14 +268,15 @@ export class Boba extends MiniGame {
       this.sound('bumper');
       return;
     }
-    const gain = d.kind === 'gold' ? 3 : 1;
+    const gain = d.family ? 2 : d.kind === 'gold' ? 3 : 1;
     if (d.kind === 'fruit') this.gotFruits += 1;
     else this.gotPearls += 1;
     this.got = Math.min(this.need, this.got + gain);
     this.cupBounce = 1;
     this.score += 100 * gain;
     this.fx.burst(x, CUP_Y - 10, d.kind === 'gold' ? '#ffd24a' : '#f0abfc', 8, 260);
-    if (d.kind === 'gold') this.fx.text(x, CUP_Y - 70, 'GOLDEN PEARL! +3', '#ffd24a', 44, 0.9);
+    if (d.family) this.fx.text(x, CUP_Y - 70, 'FAMILY GOLD! +2', '#ffd24a', 44, 0.9);
+    else if (d.kind === 'gold') this.fx.text(x, CUP_Y - 70, 'GOLDEN PEARL! +3', '#ffd24a', 44, 0.9);
     this.sound('coin', this.got);
     if (this.got >= this.need && this.gotPearls >= 1 && this.gotFruits >= 1) {
       this.serve();
@@ -229,6 +295,7 @@ export class Boba extends MiniGame {
     this.sound('pop');
     this.sound('cheer');
     if (this.served >= C.orders) {
+      this.drops = [];
       this.mascara = 0;
       this.win();
       return;
@@ -237,9 +304,7 @@ export class Boba extends MiniGame {
       this.fx.text(FIELD.cx, 330, 'RUSH HOUR!', '#ff9d3a', 80, 1.8);
       this.sound('wave');
     }
-    // Clear the falling things so the next customer starts clean.
-    this.drops = this.drops.filter((d) => d.warn > 0 && d.kind !== 'fruit' && d.kind !== 'wrong');
-    this.pause = 0.9;
+    this.changeCustomer(.9);
   }
 
   hud(): MiniHud {
@@ -258,8 +323,8 @@ export class Boba extends MiniGame {
 
   draw(ctx: CanvasRenderingContext2D): void {
     // Full-bleed illustrated pastel boba café with gentle parallax sway.
-    const camShift = -(this.cupX - FIELD.cx) * 0.025;
-    if (!drawCover(ctx, 'boba/bg', 0, 0, BOARD.width, BOARD.height, camShift, 0)) {
+    const camShift = this.reduced ? 0 : -(this.cupX - FIELD.cx) * 0.025;
+    if (!drawCover(ctx, 'boba/bg', -16, -9, BOARD.width + 32, BOARD.height + 18, camShift, 0)) {
       const wall = ctx.createLinearGradient(0, 0, 0, 1080);
       wall.addColorStop(0, '#fff3e2');
       wall.addColorStop(1, '#ffcfe0');
@@ -269,44 +334,54 @@ export class Boba extends MiniGame {
       ctx.fillRect(0, FLOOR_Y - 26, BOARD.width, 100);
     }
 
-    // Overhead pneumatic 5-chute dispenser bar.
-    const drewBar = drawSprite(ctx, 'boba/dispenser', FIELD.cx, 118, FIELD.width + 60, { h: 175 });
-    if (!drewBar) {
-      ctx.fillStyle = '#7e22ce';
-      ctx.fillRect(FIELD.left, 60, FIELD.width, 84);
-      ctx.fillStyle = '#a855f7';
-      ctx.fillRect(FIELD.left, 60, FIELD.width, 14);
-    }
-    for (let i = 0; i < LANES.length; i++) {
-      const pending = this.drops.find((d) => d.lane === i && d.warn > 0);
-      if (!drewBar) {
-        ctx.fillStyle = '#4c1d95';
-        ctx.fillRect(LANES[i] - 34, 144, 68, 46);
-      }
-      if (pending) {
-        const pulse = 0.5 + 0.5 * Math.sin(this.time * 22);
-        const bad = pending.kind === 'gross';
-        const goo = pending.kind === 'mascara';
-        ctx.fillStyle = bad
-          ? `rgba(239, 68, 68, ${0.55 + pulse * 0.45})`
-          : goo
-            ? `rgba(236, 72, 153, ${0.55 + pulse * 0.45})`
-            : `rgba(250, 204, 21, ${0.55 + pulse * 0.45})`;
-        ctx.beginPath();
-        ctx.roundRect(LANES[i] - 42, 178, 84, 14, 7);
-        ctx.fill();
-        ctx.fillStyle = bad ? 'rgba(127, 29, 29, 0.85)' : goo ? 'rgba(131, 24, 67, 0.88)' : 'rgba(255, 250, 240, 0.92)';
-        ctx.strokeStyle = bad ? '#ef4444' : goo ? '#ec4899' : '#facc15';
+    // The five centres span 61.5% of the illustrated machine.
+    const width = (LANES[4] - LANES[0]) / .615;
+    drawSprite(ctx, 'boba/dispenser', FIELD.cx, 111, width, { h: 177 });
+    LANES.forEach((x, i) => {
+      const pending = this.drops.find(d => d.lane === i && d.warn > 0);
+      const open = pending && !this.reduced ? clamp(1 - pending.warn / .18, 0, 1) : 0;
+      const danger = pending?.kind === 'gross' || pending?.kind === 'wrong' || pending?.kind === 'mascara';
+      const bonus = pending?.family || pending?.kind === 'gold';
+      const glow = danger ? '#fa535b' : bonus ? '#ffcc27' : '#35ebad';
+      ctx.save();
+      ctx.translate(x, 112);
+      ctx.fillStyle = '#34172b';
+      ctx.fillRect(-36, 40, 72, 32);
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = pending ? glow : '#ffcd7b';
+        ctx.strokeStyle = '#41152c';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(LANES[i], 116, 36, 0, Math.PI * 2);
+        ctx.roundRect(side * (18 + 26 * open) - 18, 58, 36, 14, 5);
         ctx.fill();
         ctx.stroke();
-        this.drawDrop(ctx, pending, LANES[i], 116, 56);
       }
-    }
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 68, 43, 0, 0, Math.PI * 2);
+      ctx.fillStyle = pending ? danger ? '#57122a' : '#fffcdf' : '#46152e';
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = pending ? glow : '#ffcc77';
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (pending) {
+        this.drawDrop(ctx, pending, 0, 0, 66);
+        ctx.fillStyle = '#371226';
+        ctx.beginPath();
+        ctx.arc(52, -29, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '28px "Lilita One", sans-serif';
+        ctx.fillStyle = glow;
+        ctx.fillText(danger ? '×' : bonus ? pending.family ? '+2' : '+3' : '+', 52, -29);
+      } else {
+        ctx.fillStyle = '#da9375';
+        ctx.font = '40px "Lilita One", sans-serif';
+        ctx.fillText(String(i + 1), 0, 0);
+      }
+      ctx.restore();
+    });
 
-    // Draw the order ticket behind falling drops so Lane 1 drops are always 100% visible!
     this.drawTicket(ctx);
     for (const d of this.drops) if (d.warn <= 0) this.drawDrop(ctx, d, LANES[d.lane], d.y, 74);
     this.drawCup(ctx);
@@ -314,7 +389,15 @@ export class Boba extends MiniGame {
   }
 
   private drawDrop(ctx: CanvasRenderingContext2D, d: Drop, x: number, y: number, size: number): void {
-    if (d.kind === 'gross') {
+    if (d.family) {
+      ctx.beginPath();
+      ctx.arc(x, y, size * .58, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffdf6e';
+      ctx.fill();
+      ctx.strokeStyle = '#b26011';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    } else if (d.kind === 'gross') {
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 16);
       ctx.fillStyle = `rgba(132, 204, 22, ${0.28 + pulse * 0.18})`;
       ctx.beginPath();
@@ -355,97 +438,66 @@ export class Boba extends MiniGame {
 
   /** The customer's ticket + illustrated polar-bear customer reacting live to patience. */
   private drawTicket(ctx: CanvasRenderingContext2D): void {
-    const x = FIELD.left + 28;
-    const y = 264;
-    const waiting = this.pause <= 0;
-    const k = waiting ? clamp(this.patience / this.maxPatience, 0, 1) : 1;
-
-    // Expressive café customer peeking right above the right side of the order ticket.
-    const customerArt = k > 0.5 ? 'boba/customer-happy' : k > 0.25 ? 'boba/customer-wait' : 'boba/customer-angry';
-    const hop = k <= 0.25 ? Math.sin(this.time * 24) * 3 : Math.sin(this.time * 4) * 4;
-    drawSprite(ctx, customerArt, x + 264, y - 34 + hop, 132);
-
-    ctx.fillStyle = 'rgba(255, 250, 240, 0.96)';
-    ctx.strokeStyle = '#181024';
-    ctx.lineWidth = 5;
+    const cx = 215;
+    const f = clamp(this.patience / this.maxPatience, 0, 1);
+    const serving = this.lid > 0 || this.status === 'won';
+    const leaving = this.pause > 0 || this.status === 'won';
+    const travel = this.reduced ? 0 : leaving
+      ? clamp((this.status === 'won' ? this.winAge : .9 - this.pause) * 3 - 1.7, 0, 1)
+      : clamp(1 - this.waitingAge * 2.5, 0, 1) ** 2;
+    const hop = this.reduced ? 0 : Math.sin(this.time * (f < .25 ? 14 : 4)) * 5;
+    const mood = serving || f > .55 ? 'happy' : f > .25 ? 'wait' : 'angry';
+    drawSprite(ctx, 'boba/customer-' + mood, cx - 340 * travel, 303 + hop, 241);
+    ctx.save();
+    ctx.translate(cx, 366);
+    ctx.fillStyle = '#44213b99';
     ctx.beginPath();
-    ctx.roundRect(x, y, 336, 188, 20);
+    ctx.roundRect(-179, 12, 358, 365, 19);
+    ctx.fill();
+    ctx.fillStyle = '#fff8e7';
+    ctx.strokeStyle = '#381930';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(-179, 0, 358, 365, 19);
     ctx.fill();
     ctx.stroke();
-
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#9d174d';
-    ctx.font = '24px "Lilita One", "Arial Black", sans-serif';
-    ctx.fillText(`ORDER ${Math.min(C.orders, this.served + 1)} OF ${C.orders}`, x + 20, y + 30);
-
-    ctx.fillStyle = '#181024';
-    ctx.font = '32px "Lilita One", "Arial Black", sans-serif';
-    ctx.fillText('CATCH', x + 20, y + 80);
-
-    const missingPearl = this.got >= this.need && this.gotPearls < 1;
-    const missingFruit = this.got >= this.need && this.gotFruits < 1;
-    const ringPulse = 0.55 + 0.45 * Math.sin(this.time * 18);
-
-    if (missingPearl) {
-      ctx.strokeStyle = `rgba(239, 68, 68, ${ringPulse})`;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(x + 156, y + 78, 30, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    if (!drawSprite(ctx, 'boba/pearl', x + 156, y + 78, 52)) this.emoji(ctx, '⚫', x + 156, y + 78, 44);
-    if (this.gotPearls >= 1) this.drawCheckBadge(ctx, x + 178, y + 96);
-
-    ctx.fillStyle = '#181024';
-    ctx.fillText('+', x + 194, y + 80);
-
-    if (missingFruit) {
-      ctx.strokeStyle = `rgba(239, 68, 68, ${ringPulse})`;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(x + 256, y + 76, 33, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    const fruitArt = DROP_ART[this.flavor];
-    if (!fruitArt || !drawSprite(ctx, fruitArt, x + 256, y + 76, 62)) this.emoji(ctx, this.flavor, x + 256, y + 76, 54);
-    if (this.gotFruits >= 1) this.drawCheckBadge(ctx, x + 282, y + 96);
-
-    ctx.font = '22px "Lilita One", "Arial Black", sans-serif';
-    if (missingFruit || missingPearl) {
-      ctx.fillStyle = '#dc2626';
-      ctx.fillText(missingFruit ? 'NEED AT LEAST 1 FRUIT!' : 'NEED AT LEAST 1 PEARL!', x + 20, y + 126);
-    } else {
-      ctx.fillStyle = '#9d174d';
-      ctx.fillText(`${this.got} / ${this.need} (NEED BOTH!)`, x + 20, y + 126);
-    }
-
-    // Patience bar.
-    ctx.fillStyle = '#e5e7eb';
-    ctx.beginPath();
-    ctx.roundRect(x + 20, y + 148, 296, 20, 10);
-    ctx.fill();
-    ctx.fillStyle = k > 0.5 ? '#22c55e' : k > 0.25 ? '#f59e0b' : '#ef4444';
-    ctx.beginPath();
-    ctx.roundRect(x + 20, y + 148, Math.max(12, 296 * k), 20, 10);
-    ctx.fill();
-
-    // Compact "AVOID" badge showing gross sprites + mascara wand.
-    ctx.fillStyle = 'rgba(24, 16, 36, 0.88)';
-    ctx.strokeStyle = '#ef4444';
+    ctx.font = '40px "Lilita One", sans-serif';
+    const order = Math.min(C.orders, this.served + (serving ? 0 : 1));
+    ctx.fillText(serving ? 'SERVED!' : leaving ? 'TIME UP' : 'ORDER ' + order + ' / ' + C.orders, 0, 44);
+    ctx.setLineDash([10, 7]);
     ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ca9b83';
     ctx.beginPath();
-    ctx.roundRect(x, y + 202, 336, 62, 16);
-    ctx.fill();
+    ctx.moveTo(-155, 82);
+    ctx.lineTo(155, 82);
     ctx.stroke();
-    ctx.fillStyle = '#fca5a5';
-    ctx.font = '24px "Lilita One", "Arial Black", sans-serif';
-    ctx.fillText('AVOID', x + 18, y + 234);
-    [...GROSS, '💄'].forEach((g, i) => {
-      const gx = x + 138 + i * 52;
-      const art = DROP_ART[g];
-      if (!art || !drawSprite(ctx, art, gx, y + 232, 44)) this.emoji(ctx, g, gx, y + 232, 32);
-    });
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#321831';
+    ctx.fillText('+', 0, 154);
+    drawSprite(ctx, 'boba/pearl', -88, 156, 92);
+    drawSprite(ctx, DROP_ART[this.flavor], 88, 156, 105);
+    if (this.gotPearls) this.drawCheckBadge(ctx, -58, 185);
+    if (this.gotFruits) this.drawCheckBadge(ctx, 122, 185);
+    ctx.font = '32px "Lilita One", sans-serif';
+    const full = this.got >= this.need;
+    const label = full && !this.gotPearls ? 'NEED A PEARL' : full && !this.gotFruits ? 'NEED THE FRUIT' :
+      this.got + ' / ' + this.need + ' IN CUP';
+    ctx.fillText(label, 0, 236);
+    ctx.fillStyle = '#49233c';
+    ctx.beginPath();
+    ctx.roundRect(-151, 290, 302, 28, 14);
+    ctx.fill();
+    ctx.fillStyle = f > .5 ? '#36c599' : f > .25 ? '#ffbd42' : '#fc4c59';
+    ctx.beginPath();
+    ctx.roundRect(-146, 295, f * 292, 18, 9);
+    ctx.fill();
+    ctx.fillStyle = '#783151';
+    ctx.font = '23px "Lilita One", sans-serif';
+    ctx.fillText('PATIENCE', 0, 340);
+    ctx.restore();
   }
 
   private drawCheckBadge(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
@@ -454,7 +506,7 @@ export class Boba extends MiniGame {
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.strokeStyle = '#ffffff';
@@ -473,46 +525,28 @@ export class Boba extends MiniGame {
     const x = this.cupX;
     const half = C.cupWidth / 2;
     const bottom = CUP_Y + 124;
+    const sinceSeal = this.status === 'won' ? this.winAge : .9 - this.lid;
+    const travel = this.lid > 0 && !this.reduced ? clamp((sinceSeal - .25) / .47, 0, 1) : 0;
+    ctx.save();
+    if (travel > 0) {
+      const t = travel * travel * (3 - 2 * travel);
+      ctx.translate((235 - x) * t, -207 * t - 48 * Math.sin(t * Math.PI));
+    }
     const blink = this.invulnerable > 0 && Math.floor(this.time * 12) % 2 === 0;
-    ctx.globalAlpha = blink ? 0.45 : 1;
+    ctx.globalAlpha = (blink ? 0.45 : 1) * (1 - clamp((travel - .92) / .08, 0, 1));
 
     // Ground shadow on the café counter.
-    ctx.fillStyle = 'rgba(24, 12, 8, 0.25)';
+    ctx.fillStyle = 'rgba(24, 12, 8,' + .25 * (1 - travel) + ')';
     ctx.beginPath();
     ctx.ellipse(x, bottom + 4, half * 0.82, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Dynamic rising milk-tea liquid + dark pearls clipped inside the cup silhouette.
-    const level = clamp(this.got / this.need, 0, 1);
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x - half * 0.86, CUP_Y + 8);
-    ctx.lineTo(x + half * 0.86, CUP_Y + 8);
-    ctx.lineTo(x + half * 0.64, bottom - 6);
-    ctx.lineTo(x - half * 0.64, bottom - 6);
-    ctx.closePath();
-    ctx.clip();
-    const teaGrad = ctx.createLinearGradient(0, bottom - 114, 0, bottom);
-    teaGrad.addColorStop(0, '#f3c39b');
-    teaGrad.addColorStop(1, '#c68453');
-    ctx.fillStyle = teaGrad;
-    ctx.fillRect(x - half, bottom - 114 * level, half * 2, 114 * level);
-    ctx.fillStyle = '#241008';
-    for (let i = 0; i < Math.min(this.got, 10); i++) {
-      ctx.beginPath();
-      ctx.arc(x - half * 0.46 + (i % 5) * half * 0.23, bottom - 16 - Math.floor(i / 5) * 20, 9.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Glossy Nano Banana 3 illustrated glass cup with snappy elastic catch squash-and-stretch!
-    const sq = Math.sin(this.cupBounce * Math.PI) * 0.12;
-    ctx.save();
+    // Apply the same impact offset to the glass, contents and lid.
+    const sq = this.reduced ? 0 : Math.sin(this.cupBounce * Math.PI) * 0.12;
     ctx.translate(x, bottom);
     ctx.scale(1 + sq, 1 - sq * 0.85);
     ctx.translate(-x, -bottom);
-    const drewCup = drawSprite(ctx, 'boba/cup', x, CUP_Y + 60, C.cupWidth * 1.18, { h: 158 });
-    ctx.restore();
+    const drewCup = drawSprite(ctx, 'boba/cup', x, CUP_Y + 52, C.cupWidth * 1.52, { h: 190 });
     if (!drewCup) {
       ctx.strokeStyle = '#e98bbd';
       ctx.lineWidth = 6;
@@ -531,8 +565,40 @@ export class Boba extends MiniGame {
       ctx.stroke();
     }
 
+    // Dynamic rising milk-tea liquid + dark pearls clipped inside the cup silhouette.
+    const level = clamp(this.got / this.need, 0, 1);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x - half * .74, CUP_Y + 21);
+    ctx.lineTo(x + half * .74, CUP_Y + 21);
+    ctx.lineTo(x + half * .51, bottom - 5);
+    ctx.lineTo(x - half * .51, bottom - 5);
+    ctx.closePath();
+    ctx.clip();
+    const teaGrad = ctx.createLinearGradient(0, bottom - 114, 0, bottom);
+    teaGrad.addColorStop(0, '#f3c39b');
+    teaGrad.addColorStop(1, '#c68453');
+    ctx.globalAlpha *= .78;
+    ctx.fillStyle = teaGrad;
+    const tilt = this.reduced || this.lid ? 0 : this.tilt * 20 * level;
+    const surface = bottom - 5 - 98 * level;
+    ctx.beginPath();
+    ctx.moveTo(x - half, bottom);
+    ctx.lineTo(x - half, surface + tilt);
+    ctx.quadraticCurveTo(x, surface - 10 * this.cupBounce, x + half, surface - tilt);
+    ctx.lineTo(x + half, bottom);
+    ctx.fill();
+    ctx.fillStyle = '#241008';
+    for (let i = 0; i < Math.min(this.got, 10); i++) {
+      ctx.beginPath();
+      const bounce = i === this.got - 1 && !this.reduced ? 66 * this.cupBounce ** 2 : 0;
+      ctx.arc(x - 32 + (i % 5) * 16, bottom - 15 - Math.floor(i / 5) * 16 - bounce, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
     if (this.lid > 0) {
-      // Order done: crisp cel-shaded dome lid + fat emerald straw!
+      if (!this.reduced) ctx.translate(0, -45 * clamp(1 - sinceSeal / .14, 0, 1));
       ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
       ctx.strokeStyle = '#181024';
       ctx.lineWidth = 4;
@@ -554,7 +620,7 @@ export class Boba extends MiniGame {
       ctx.lineTo(x - 10, bottom - 28);
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   /** Mario-Kart-style mascara smudge across the screen; wiggling the slider scrubs it away! */

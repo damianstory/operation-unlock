@@ -126,6 +126,10 @@ export abstract class MiniGame {
   abstract draw(ctx: CanvasRenderingContext2D): void;
   abstract hud(): MiniHud;
 
+  get canUseHype(): boolean {
+    return this.lives < this.maxLives + 1;
+  }
+
   /** Family Hype Meter is full: one more life (never above the start amount + 1). */
   addLife(): void {
     if (this.status !== 'playing') return;

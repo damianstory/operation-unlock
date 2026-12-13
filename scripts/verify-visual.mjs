@@ -2,7 +2,7 @@
 /**
  * Scroll-craft-style automated visual verification harness for Operation Unlock 2026.
  *
- * Boots `vite preview`, opens headless Chrome across every TV screen (1920x1080) and
+ * Boots `vite preview`, opens headless Chrome across every 16:9 TV screen and
  * a connected mobile phone controller (390x844 over BroadcastChannel), checks for zero
  * console errors and zero failed asset requests, saves individual screenshots, and stitches
  * an inspection contact sheet at `.cache/visual-check/contact-sheet.png`.
@@ -76,14 +76,14 @@ async function main() {
         : undefined,
     });
 
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
 
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
     });
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
-    page.on('response', (res) => {
+    context.on('response', (res) => {
       if (res.status() >= 400 && !res.url().includes('peerjs')) failedAssets.push(`${res.status()} ${res.url()}`);
     });
 
@@ -119,6 +119,9 @@ async function main() {
     // Open mobile phone controller tab over BroadcastChannel
     const phone = await context.newPage();
     await phone.setViewportSize({ width: 390, height: 844 });
+    phone.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`phone console.error: ${msg.text()}`);
+    });
     phone.on('pageerror', (err) => errors.push(`phone pageerror: ${err.message}`));
     await phone.goto(`${BASE}/join/${room}?transport=bc`, { waitUntil: 'networkidle' });
     await phone.waitForSelector('.ou26c-roles', { timeout: 8000 });
@@ -136,13 +139,23 @@ async function main() {
       await page.keyboard.press('Shift+D');
       await page.waitForTimeout(900);
       if (opts.skipBrief) {
-        await page.keyboard.press('Space'); // brief -> ready (3-2-1)
-        await page.waitForTimeout(3500); // wait for countdown -> playing + sprites moving
+        const id = filename.replace('.png', '');
+        await page.screenshot({ path: path.join(OUT, id + '-brief.png') });
+        await phone.locator('.ou26c-game .ou26c-big').filter({ hasText: 'READY!' }).click({ timeout: 5000 });
+        await page.waitForSelector('.ou26-countdown');
+        await page.waitForSelector('.ou26-countdown', { state: 'hidden', timeout: 6000 });
+        await phone.waitForTimeout(350);
+        await phone.screenshot({ path: path.join(OUT, id + '-phone.png') });
       }
       if (opts.after) await opts.after();
       await waitImages();
       await page.screenshot({ path: path.join(OUT, filename) });
       console.log('  [cap]', filename);
+      if (opts.skipBrief) {
+        await page.keyboard.press('Shift+N');
+        await page.waitForTimeout(1550);
+        await page.screenshot({ path: path.join(OUT, filename.replace('.png', '-win.png')) });
+      }
     };
 
     // 2. Start from the phone and verify a real basket before exercising the win shortcut.

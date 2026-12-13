@@ -148,12 +148,13 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
 
   const pad = state.pad;
   const hoops = state.screen === 'game1';
+  const boba = state.screen === 'game2';
   const playing = state.phase === 'playing';
   let label = pad?.action ?? 'GO!';
   let sub = pad?.hold ? 'tap or hold' : 'tap';
   if (state.phase === 'brief') {
     label = "I'M READY!";
-    sub = 'read the mission on the TV first';
+    sub = role !== state.star && state.star ? 'Pass the phone to ' + state.star.toUpperCase() : 'read the mission on the TV first';
   } else if (state.phase === 'ready') {
     label = 'GET SET…';
     sub = '';
@@ -166,10 +167,10 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   }
 
   return (
-    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : ''}`}>
+    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : boba ? ' is-boba' : ''}`}>
       <div className="ou26c-hint">
-        {hoops ? 'AUSTIN · BUZZER BEATER' : '👀 EYES ON THE TV'}
-        {state.lives > 0 && <> · {'❤️'.repeat(Math.min(6, state.lives))}</>}
+        {hoops ? 'AUSTIN · BUZZER BEATER' : boba ? 'MADDY · BOBA RUSH' : '👀 EYES ON THE TV'}
+        {state.lives > 0 && <> · {(boba ? '⭐' : '❤️').repeat(Math.min(6, state.lives))}</>}
       </div>
       {(pad?.action || !playing) && (
         <button className={`ou26c-big ${playing ? 'is-move is-slam' : 'is-fire'}`} disabled={state.phase === 'ready'} aria-disabled={waitingForBall} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
@@ -183,11 +184,12 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
           <small>tap</small>
         </button>
       )}
-      {pad?.move && (
+      {pad?.move && (!boba || playing) && (
         <div className="ou26c-aim">
           <div className="ou26c-label">{pad.move}</div>
           <Track value={x} onChange={set} className={pad.action ? 'is-aim is-tall' : 'is-catch'}>
-            {hoops ? <img src={artUrl('hoops/ball')} alt="" className="ou26c-thumb-art" /> :
+            {boba ? <img src={artUrl('boba/cup')} alt="" className="ou26c-thumb-art" /> :
+              hoops ? <img src={artUrl('hoops/ball')} alt="" className="ou26c-thumb-art" /> :
               PLAYER_ART[role] ? <img src={artUrl(PLAYER_ART[role])} alt="" className="ou26c-thumb-art" /> : '🎯'}
           </Track>
         </div>
@@ -234,7 +236,7 @@ export function CheerPad({ state, send, title, children }: { state: PublicState;
           <div className="ou26c-hypebar">
             <div style={{ width: `${Math.min(100, state.hype)}%` }} />
           </div>
-          <small>{state.screen === 'game1' ? 'Fill it up to add extra time to the clock!' : 'Fill it up to give the player an extra life!'}</small>
+          <small>{state.rewardLabel ?? (state.screen === 'game1' ? 'Fill it up to add extra time to the clock!' : 'Fill it up to give the player an extra life!')}</small>
         </div>
       )}
     </div>

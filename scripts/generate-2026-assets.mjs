@@ -364,7 +364,7 @@ const ASSETS = [
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 280,
+    outW: 720,
     refs: ['style-bible', 'guinea/gerald-run1'],
     prompt:
       `${STYLE_LOCK} ${SPRITE_RULES} Bust-up 3/4 hero portrait of the energetic 13-year-old girl from the first reference sheet (dark hair in a high ponytail, bright strawberry-pink café apron over cream sweater), smiling brightly while holding a sparkling boba tea cup with the adorable calico guinea pig from the second reference peeking playfully over her shoulder.`,

@@ -251,7 +251,6 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
       else if (msg.t === 'advance' && role !== 'crowd') next();
     };
     apiRef.current = {
-      addLife: () => undefined,
       debugWin: winRound,
     };
     const onKey = (e: KeyboardEvent) => {

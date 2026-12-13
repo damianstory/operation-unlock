@@ -63,11 +63,21 @@ Verify the GPU and OptiX each session. Stop if unavailable. Disconnect after dow
 
 ## 3. Maddy · Boba Rush
 
-- [ ] Move the order ticket and avoid list clear of drops. Align all five chutes with lane centres.
-- [ ] Add café depth around a quiet drop area, customers arriving, reacting and leaving,
+- [x] Move the order ticket and avoid list clear of drops. Align all five chutes with lane centres.
+- [x] Add café depth around a quiet drop area, customers arriving, reacting and leaving,
       animated gates, sloshing tea, settling pearls and a crisp seal and handoff.
-- [ ] Keep nine orders, both ingredients and the mascara wiggle. Reconcile shop stars and hearts.
-- [ ] Try family-triggered golden ingredients. Test fairness, last-order timing and one-phone play.
+- [x] Keep nine orders, both ingredients and the mascara wiggle. Reconcile shop stars and hearts.
+- [x] Try family-triggered golden ingredients. Test fairness, last-order timing and one-phone play.
+
+Gemini Neon Extra High flagged slider overshoot and competing cheer sprites. The five
+slider stops now align with catch centres. A full meter grants one shop star up to
+the existing bonus cap. Further cheers can earn one +2 ingredient per order. Bonuses
+are at least 10 seconds apart. A full meter waits until the next eligible moment.
+
+The scripted player cleared all nine orders across 100 seeds without cheers. With
+decisions every 200 ms it cleared 93/100 solo and 100/100 with frequent rewards.
+These are simulations. A single simulated Austin phone started Maddy's round and
+moved the cup in Chrome. The last-tick catch and all five lane stops have unit tests.
 
 ## 4. Austin · Protein Invaders
 

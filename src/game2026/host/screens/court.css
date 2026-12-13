@@ -232,8 +232,10 @@
   .court-bolt, .court-dial { animation: none; }
 }
 .court-locks { display: flex; gap: 13px; }
-.court-locks b { border: 3px solid #ad853e; border-radius: 10px; padding: 10px 17px; background: #111528; }
-.court-locks b:first-child { background: var(--brass); color: #135c44; }
+.court-locks b { display: grid; place-items: center; width: 68px; height: 68px; border: 3px solid #ad853e; border-radius: 12px; background: #111528; }
+.court-locks b:has(img) { background: var(--brass); }
+.court-locks img { width: 60px; height: 60px; object-fit: contain; }
+.court-dial img { max-height: 205px; object-fit: contain; }
 .court-next { padding: 6px 34px 6px 14px; gap: 22px; }
 .court-next img { width: 88px; }
 .court-next span { font-size: 28px; }

@@ -4,7 +4,9 @@ import { soundtrack, type VoiceLine } from '../../audio/soundtrack';
 import { BOARD, CONFIG } from '../../config';
 import { effectiveRoles } from '../../minigames/roles';
 import { Hoops } from '../../minigames/Hoops';
-import { CourtOverlay, type CourtState } from './CourtOverlay';
+import { Boba } from '../../minigames/Boba';
+import { CourtOverlay, LockVictory, type CourtState } from './CourtOverlay';
+import { CafeOverlay } from './CafeOverlay';
 import type { GameInfo } from '../../minigames/registry';
 import type { MiniGame, MiniHud, MiniInput } from '../../minigames/MiniGame';
 import { artUrl } from '../../render/assets';
@@ -16,8 +18,6 @@ import type { HostSession, InputHandler } from '../useHostSession';
 
 /** What HostApp can ask the running mini-game to do. */
 export interface GameApi {
-  /** Family Hype Meter is full. */
-  addLife(): void;
   /** Dev toolbar: win now. */
   debugWin(): void;
 }
@@ -27,6 +27,7 @@ interface Props {
   session: HostSession;
   unlocked: boolean[];
   hype: number;
+  spendHype(): boolean;
   /** The screen puts its phone-input handler here; HostApp forwards messages to it. */
   inputRef: MutableRefObject<InputHandler | null>;
   apiRef: MutableRefObject<GameApi | null>;
@@ -48,6 +49,8 @@ interface View {
   controller: PlayerRole | null;
   hud: MiniHud;
   court?: CourtState;
+  celebration: boolean;
+  rewardLabel?: string;
 }
 
 const NAME: Record<PlayerRole, string> = { austin: 'AUSTIN', maddy: 'MADDY' };
@@ -55,7 +58,7 @@ const PORTRAIT: Record<PlayerRole, string> = { austin: 'hub/austin-portrait', ma
 const MAX_TRIES = CONFIG.team.maxTriesPerRound;
 
 /** One mini-game on the TV: how-to card, countdown, play, then a win, 1 retry, or team wipeout. */
-export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
+export function MiniGameScreen({ info, session, unlocked, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View | null>(null);
 
@@ -139,7 +142,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         wipeout();
         return true;
       }
-      if (phase === 'won' && age > 1200) {
+      if (phase === 'won' && age > (info.id === 'boba' ? 1550 : 1200)) {
         finish();
         return true;
       }
@@ -165,7 +168,6 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
     };
 
     apiRef.current = {
-      addLife: () => phase === 'playing' && game.addLife(),
       debugWin: () => {
         if (phase === 'playing' || phase === 'ready' || phase === 'brief') {
           setPhase('playing');
@@ -197,7 +199,8 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
     const onPointerMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       const x = ((e.clientX - rect.left) / rect.width) * BOARD.width;
-      input.pointer = Math.max(0, Math.min(1, (x - BOARD.left) / (BOARD.right - BOARD.left)));
+      input.pointer = game instanceof Boba ? Boba.pointerAt(x) :
+        Math.max(0, Math.min(1, (x - BOARD.left) / (BOARD.right - BOARD.left)));
     };
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
@@ -246,10 +249,11 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
       pendingPress2 = false;
 
       if (phase === 'playing') {
+        if (game.canUseHype && spendHype()) game.addLife();
         game.tick(dt, input);
         if (game.status === 'won') {
           sfx.fanfare();
-          if (!(game instanceof Hoops)) soundtrack.say('tumbler');
+          if (info.slot > 2) soundtrack.say('tumbler');
           setPhase('won', now);
           live.current.onWin();
         } else if (game.status === 'lost') {
@@ -276,30 +280,34 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
       ctx.save();
       const reduced = CONFIG.reducedMotion || motion.matches;
       const winAge = phase === 'won' ? (now - phaseStart) / 1000 : 0;
-      if (game instanceof Hoops) {
-        game.frameCourt(ctx, dt, live.current.hype, winAge, reduced);
-        if (!lockPlayed && winAge >= 1.13) {
-          lockPlayed = true;
-          sfx.lock();
-          soundtrack.say('tumbler');
-        }
+      const celebration = winAge >= (game instanceof Boba ? .9 : .7);
+      if (game instanceof Hoops) game.frameCourt(ctx, dt, live.current.hype, winAge, reduced);
+      if (game instanceof Boba) {
+        game.reduced = reduced;
+        game.winAge = winAge;
+      }
+      if (info.slot <= 2 && !lockPlayed && winAge >= (game instanceof Boba ? 1.33 : 1.13)) {
+        lockPlayed = true;
+        sfx.lock();
+        soundtrack.say('tumbler');
       }
       if (!reduced && game.shake > 0.3) ctx.translate((Math.random() - 0.5) * game.shake * 2, (Math.random() - 0.5) * game.shake * 2);
       game.draw(ctx);
       game.fx.draw(ctx);
       ctx.restore();
-      if (!(game instanceof Hoops)) ctx.drawImage(theatreFrame(), 0, 0);
+      if (info.slot > 2) ctx.drawImage(theatreFrame(), 0, 0);
 
       const hud = game.hud();
       const court = game instanceof Hoops ? {
         streak: game.streak, money: game.nextIsMoney && !game.ball,
-        stage: game.stage, celebrate: winAge >= 0.7, highShot: !!game.ball && game.ball.y < 235,
+        stage: game.stage, celebrate: celebration, highShot: !!game.ball && game.ball.y < 235,
       } : undefined;
-      const next: View = { phase, count, attempt, controller, hud, court };
+      const rewardLabel = game instanceof Boba ? game.rewardLabel : undefined;
+      const next: View = { phase, count, attempt, controller, hud, court, celebration, rewardLabel };
       const key = [
         phase, count, attempt, controller, hud.lives, hud.maxLives, hud.goalValue,
         hud.timeLeft === null ? '' : Math.ceil(hud.timeLeft), hud.score, Math.round(hud.progress * 100),
-        court?.streak, court?.money, court?.stage, court?.celebrate, court?.highShot,
+        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel,
       ].join('|');
       if (key !== viewKey) {
         viewKey = key;
@@ -312,6 +320,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         pad: info.pad,
         gameTitle: info.title,
         canShoot: game instanceof Hoops ? game.canShoot : undefined,
+        rewardLabel,
         lives: hud.lives,
       });
 
@@ -341,7 +350,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [info, inputRef, apiRef]);
+  }, [info, inputRef, apiRef, spendHype]);
 
   const hud = view?.hud;
   const phase = view?.phase ?? 'brief';
@@ -355,7 +364,11 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />
       )}
 
-      {info.id !== 'hoops' && <>
+      {info.id === 'boba' && view && (view.celebration
+        ? <LockVictory slot={2} controller={view.controller} />
+        : <CafeOverlay {...view} lives={view.hud.lives} room={session.room} hype={hype} />)}
+
+      {info.slot > 2 && <>
       <aside className="ou26-hud is-left">
         <div className="ou26-hud-stage">ROUND {info.slot} / 5</div>
         <div className={`ou26-try-pill${(view?.attempt ?? 1) >= MAX_TRIES ? ' is-final' : ''}`}>
@@ -481,7 +494,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         </div>
       )}
 
-      {phase === 'won' && info.id !== 'hoops' && (
+      {phase === 'won' && info.slot > 2 && (
         <div className="ou26-clearcard">
           <MissionRail current={(info.slot === 4 ? 'birds' : `game${info.slot + 1}`) as Screen} unlocked={unlocked} />
           <div className="ou26-kicker">ROUND {info.slot} CLEAR</div>

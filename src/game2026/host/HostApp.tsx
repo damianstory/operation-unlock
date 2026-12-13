@@ -87,12 +87,16 @@ export default function HostApp() {
 
   const addHype = useCallback((amount: number) => {
     if (screenGame(viewRef.current) === null || !gameApi.current) return;
-    hypeRef.current += amount;
-    if (hypeRef.current >= 100) {
-      hypeRef.current = 0;
-      gameApi.current.addLife();
-    }
+    hypeRef.current = Math.min(100, hypeRef.current + amount);
     setHype(hypeRef.current);
+  }, []);
+
+  // Keep a full meter banked until the round can actually use its reward.
+  const spendHype = useCallback(() => {
+    if (hypeRef.current < 100) return false;
+    hypeRef.current = 0;
+    setHype(0);
+    return true;
   }, []);
 
   const go = useCallback((screen: Screen) => {
@@ -142,7 +146,7 @@ export default function HostApp() {
         times.push(now);
         cheerTimes.current.set(clientId, times);
         // In the arena the stands and scoreboard respond. Keep flying props off the shot line.
-        if (viewRef.current !== 'game1') cheerLayer.current?.spawn(msg.kind);
+        if (viewRef.current !== 'game1' && viewRef.current !== 'game2') cheerLayer.current?.spawn(msg.kind);
         if (msg.kind === 'swish') sfx.swish();
         else if (msg.kind === 'boba') sfx.pop();
         else if (msg.kind === 'squeak') sfx.squeak();
@@ -253,6 +257,7 @@ export default function HostApp() {
               session={session}
               unlocked={progress.unlocked}
               hype={hype}
+              spendHype={spendHype}
               inputRef={screenInput}
               apiRef={gameApi}
               debugOpen={debug}

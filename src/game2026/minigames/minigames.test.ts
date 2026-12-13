@@ -78,7 +78,7 @@ describe('every mini-game can be won with skill', () => {
         let target = good ? lanes[good.lane] : g.cupX;
         // Step aside when something bad is about to land in the cup.
         if (danger && (!good || good.lane === danger.lane)) target = lanes[danger.lane] + (lanes[danger.lane] > 960 ? -220 : 220);
-        input.pointer = (target - 435) / (1485 - 435);
+        input.pointer = Boba.pointerAt(target);
       });
       expect(game.status).toBe('won');
       expect(game.served).toBe(CONFIG.boba.orders);
@@ -216,6 +216,62 @@ describe('fails are real, retries get kinder', () => {
     hoops.tick(DT, idle());
     expect(hoops.stage).toBe(1);
     expect(hoops.drainSounds().some((s) => s.name === 'wave')).toBe(false);
+  });
+
+  it('BOBA RUSH: all five slider stops, including both ends, catch at the centre', () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const game = new Boba(1, 19);
+      const input = { ...idle(), pointer: Boba.pointerFor(lane) };
+      for (let i = 0; i < 50; i++) game.tick(DT, input);
+      expect(game.cupX).toBeCloseTo(520 + 220 * lane, 1);
+      game.drops = [{ lane, kind: 'pearl', y: 878, icon: '⚫', warn: 0, spin: 0 }];
+      game.tick(DT, input);
+      expect(game.got).toBe(1);
+    }
+  });
+
+  it('BOBA RUSH: a catch at the deadline wins order nine and protects the handoff', () => {
+    for (const served of [0, CONFIG.boba.orders - 1]) {
+      const game = new Boba(1, 31);
+      game.served = served;
+      game.need = CONFIG.boba.firstOrderSize + Math.floor(served / 3);
+      game.got = game.gotPearls = game.need - 1;
+      game.patience = .001;
+      game.drops = [
+        { lane: 2, y: 879, kind: 'fruit', icon: game.flavor, warn: 0, spin: 0 },
+        { lane: 2, y: 879, kind: 'gross', icon: '🧦', warn: 0, spin: 0 },
+        { lane: 3, y: 170, kind: 'mascara', icon: '💄', warn: .2, spin: 0 },
+      ];
+      game.tick(DT, idle());
+      expect(game.lives).toBe(CONFIG.boba.lives);
+      expect(game.served).toBe(served + 1);
+      expect(game.drops).toEqual([]);
+      expect(game.status).toBe(served ? 'won' : 'playing');
+    }
+  });
+
+  it('BOBA RUSH: family gold helps with the missing ingredient and is capped per customer', () => {
+    const game = new Boba(1, 4);
+    game.addLife();
+    expect(game.canUseHype).toBe(false);
+    game.time += 10;
+    game.got = game.gotPearls = 1;
+    for (let i = 0; i < 50; i++) game.addLife();
+    expect(game.rewardLabel).toBe('Gold incoming');
+    for (let i = 0; i < 40; i++) game.tick(DT, idle());
+    const gift = game.drops.find(d => d.family)!;
+    expect(gift.kind).toBe('fruit');
+    expect(gift.icon).toBe(game.flavor);
+    expect(gift.warn).toBeGreaterThan(.6);
+    game.cupX = 520 + gift.lane * 220;
+    gift.y = 879;
+    gift.warn = 0;
+    game.tick(DT, idle());
+    expect(game.got).toBe(3);
+    expect(game.gotFruits).toBe(1);
+    game.time += 11;
+    expect(game.canUseHype).toBe(false);
+    expect(game.lives).toBe(CONFIG.boba.lives + 1);
   });
 
   it('BOBA RUSH: customer timeout clears warning fruit and wrong-fruit drops', () => {
