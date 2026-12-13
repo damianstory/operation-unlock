@@ -1,0 +1,203 @@
+/* Hoops uses the whole 1920 × 1080 stage. All input passes through to the court. */
+.court-hud, .court-intro, .court-victory {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font: 400 36px/1 'Lilita One', sans-serif;
+  --brass: #ffc453;
+  --night: #13192d;
+  --paper: #fff5de;
+  color: var(--paper);
+}
+.court-player, .court-family, .court-board, .court-room, .court-announcement {
+  position: absolute;
+  text-transform: uppercase;
+}
+.court-player, .court-family {
+  top: 48px;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(110deg, #11162ef5, #11162ec9);
+  border-bottom: 5px solid var(--brass);
+  box-shadow: 0 6px 0 #13192d88;
+}
+.court-player {
+  left: 0;
+  padding: 12px 52px 14px 155px;
+  border-radius: 0 18px 36px 0;
+}
+.court-player img {
+  position: absolute;
+  left: 10px;
+  width: 142px;
+  filter: drop-shadow(0 6px 0 #0d101f);
+}
+.court-player b { font-size: 49px; font-weight: 400; }
+.court-player span {
+  display: block;
+  font: 900 23px/1.3 Nunito, sans-serif;
+  text-transform: none;
+}
+.court-family {
+  top: 83px;
+  right: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+  padding: 14px 40px 18px 32px;
+  border-radius: 18px 0 0 36px;
+  font-size: 30px;
+}
+.court-family strong { float: right; color: var(--brass); }
+.court-bulbs, .court-streak div { display: flex; gap: 8px; }
+.court-bulbs i, .court-streak i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #414661;
+  box-shadow: inset 0 3px 4px #050817;
+  border: 2px solid #84859a;
+}
+.court-streak i { width: 28px; height: 28px; }
+.court-hud i.lit {
+  background: #fff6a5;
+  box-shadow: 0 0 15px #ff9f14;
+  border-color: #ffa11b;
+}
+.court-board {
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 218px 222px 176px;
+  text-align: center;
+  background: repeating-linear-gradient(#101522 0 4px, #161b2c 4px 7px);
+  border: 6px solid var(--brass);
+  border-radius: 19px;
+  box-shadow: inset 0 0 0 5px #050d19, 0 7px 0 #a85a1a, 0 8px 0 5px #0a0c1a, 0 18px 24px #0008;
+}
+.court-board > div { display: grid; justify-items: center; grid-template-rows: 28px 69px; align-items: center; padding: 9px 0; }
+.court-board span { font: 1000 21px/1 Nunito,sans-serif; letter-spacing: .15em; color: var(--brass); }
+.court-board b { font-weight: 400; font-size: 62px; }
+.court-clock { background: #050a13; border-inline: 3px solid #49404a; }
+.court-clock b { color: #92ffc1; text-shadow: 0 0 22px #23ffa15c; font-size: 72px; }
+.urgent .court-clock b { color: #ff675c; text-shadow: 0 0 16px #ff382089; }
+.urgent { border-color: #ff675c; }
+.court-hud.high-shot .court-announcement { visibility: hidden; }
+.court-hud.high-shot .court-board { opacity: .35; }
+.court-streak b { color: #ff9242; }
+.court-announcement {
+  left: 50%;
+  top: 149px;
+  transform: translateX(-50%);
+  padding: 8px 48px 10px;
+  font-size: 24px;
+  letter-spacing: .08em;
+  background: #a51f30;
+  clip-path: polygon(0 0,100% 0,94% 100%,6% 100%);
+}
+.court-room {
+  bottom: 20px;
+  right: 28px;
+  font: 900 21px Nunito,sans-serif;
+  color: var(--night);
+}
+.court-room b { font: 400 32px 'Lilita One',sans-serif; letter-spacing: .08em; vertical-align: middle; }
+.court-intro, .court-victory {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: linear-gradient(110deg, #101529b0, #101529f5 65%, #101529d9);
+}
+.court-poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 690px;
+  height: 800px;
+  isolation: isolate;
+}
+.court-poster::before {
+  content: '';
+  position: absolute;
+  inset: 30px 50px;
+  background: repeating-linear-gradient(90deg, transparent 0 42px, #ffd88321 42px 46px), linear-gradient(135deg,#ffac35,#e64825 75%);
+  border: 12px solid var(--brass);
+  box-shadow: 0 0 0 7px var(--night), 0 24px 0 #7c2230;
+  transform: skew(-6deg) rotate(-4deg);
+  z-index: -1;
+}
+.court-number { position: absolute; top: 30px; font-size: 430px; opacity: .35; transform: rotate(-4deg); }
+.court-poster img { width: 675px; margin-top: 76px; filter: drop-shadow(10px 12px 0 #32152877); }
+.court-poster strong {
+  position: absolute;
+  bottom: 24px;
+  padding: 12px 92px;
+  background: #101529;
+  border: 6px solid var(--brass);
+  transform: rotate(-5deg);
+  text-transform: uppercase;
+  font: 400 84px/1 'Lilita One',sans-serif;
+}
+.court-instructions { width: 830px; margin-left: 80px; text-align: left; }
+.court-billing { font: 1000 27px Nunito,sans-serif; text-transform: uppercase; letter-spacing: .16em; color: var(--brass); }
+.court-intro h2, .court-victory h2 {
+  margin: 26px 0 36px;
+  text-transform: uppercase;
+  font: 400 172px/.82 'Lilita One',sans-serif;
+  transform: skew(-6deg);
+  text-shadow: 0 8px 0 #a34623, 0 16px 0 #090d19;
+}
+.court-intro h2 span { color: var(--brass); }
+.court-instructions p { margin: 0; font-size: 52px; }
+.court-instructions p b { font-weight: 400; color: var(--brass); }
+.court-playbook { margin: 21px 0; font: 800 30px/1.4 Nunito,sans-serif; }
+.court-values, .court-ready, .court-next { display: flex; gap: 12px; align-items: center; }
+.court-values { font-size: 31px; }
+.court-values img { width: 60px; }
+.court-values img + img { margin-left: 28px; }
+.court-ready, .court-next {
+  margin-top: 34px;
+  border-radius: 16px;
+  color: var(--night);
+  background: linear-gradient(#ffe687, var(--brass));
+  padding: 22px 32px;
+  justify-content: space-between;
+  box-shadow: 0 8px 0 #a95416;
+}
+.court-victory { flex-direction: column; background: radial-gradient(ellipse,#182b41ed,#080e22df); }
+.court-victory h2 { font-size: 124px; }
+.court-mechanism { position: relative; margin: 0 0 66px; }
+.court-dial {
+  width: 300px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 15px solid #ffcf63;
+  background: radial-gradient(circle,#16604a 56%,transparent 57%),repeating-conic-gradient(#ffdf82 0 7deg,#9a531e 7deg 15deg);
+  box-shadow: inset 0 0 0 8px #4d2919,0 0 0 9px #462721,0 0 0 23px #d99943,0 0 0 30px #101529,0 13px 0 30px #080c16;
+  animation: court-crank .45s cubic-bezier(.32,.95,.48,1.27) both;
+}
+.court-dial img { width: 175px; filter: drop-shadow(0 9px 0 #10152999); }
+.court-bolt {
+  position: absolute;
+  inset: 113px -46px;
+  border: 6px solid #111528;
+  border-radius: 12px;
+  background: linear-gradient(#ffda89,#fff6bd 22%,#d58e3b 68%,#895018);
+  animation: court-retract .22s .28s ease-out both;
+}
+@keyframes court-crank { from { transform: rotate(-135deg); } }
+@keyframes court-retract { from { transform: scaleX(1.6); } }
+.court-locks { display: flex; gap: 13px; }
+.court-locks b { border: 3px solid #ad853e; border-radius: 10px; padding: 10px 17px; background: #111528; }
+.court-locks b:first-child { background: var(--brass); color: #135c44; }
+.court-next { padding: 6px 34px 6px 14px; gap: 22px; }
+.court-next img { width: 88px; }
+.court-next span { font-size: 28px; }
+.court-victory small { margin-top: 35px; font: 800 25px Nunito,sans-serif; }
+.court-intro { backdrop-filter: blur(5px); }
+.court-intro .court-playbook { text-wrap: pretty; }
+.is-hoops .ou26-clearcard.is-lost { background: linear-gradient(#212c47, #111527); }

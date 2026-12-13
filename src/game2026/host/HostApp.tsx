@@ -141,7 +141,8 @@ export default function HostApp() {
         if (times.length >= CONFIG.hype.maxCheersPerSecond) return;
         times.push(now);
         cheerTimes.current.set(clientId, times);
-        cheerLayer.current?.spawn(msg.kind);
+        // In the arena the stands and scoreboard respond. Keep flying props off the shot line.
+        if (viewRef.current !== 'game1') cheerLayer.current?.spawn(msg.kind);
         if (msg.kind === 'swish') sfx.swish();
         else if (msg.kind === 'boba') sfx.pop();
         else if (msg.kind === 'squeak') sfx.squeak();

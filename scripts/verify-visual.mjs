@@ -145,19 +145,30 @@ async function main() {
       console.log('  [cap]', filename);
     };
 
-    // 2. Round 1 — Hoops (mid-action with Austin loading high power & shooting)
-    await jumpAndCapture('1 Hoops', '02-hoops.png', {
-      skipBrief: true,
-      after: async () => {
-        await page.mouse.move(900, 420);
-        await page.waitForTimeout(350);
-      },
-    });
+    // 2. Start from the phone and verify a real basket before exercising the win shortcut.
+    await jumpAndCapture('1 Hoops', '02a-hoops-intro.png');
+    await phone.locator('.ou26c-game.is-hoops .ou26c-big').click();
+    await phone.getByText('SHOOT!', { exact: false }).waitFor({ timeout: 8000 });
+    const slider = phone.locator('.ou26c-track');
+    const track = await slider.boundingBox();
+    if (!track) throw new Error('Shot power slider missing');
+    // First stationary hoop at 42.3% power, with 36px of padding on either side.
+    await phone.mouse.click(track.x + 36 + .423 * (track.width - 72), track.y + track.height / 2);
+    await page.waitForTimeout(250);
+    await phone.locator('.ou26c-game.is-hoops .ou26c-big').click();
+    await phone.getByText('GET READY', { exact: false }).waitFor({ timeout: 2000 });
+    await page.waitForTimeout(420);
+    await page.screenshot({ path: path.join(OUT, '02-hoops.png') });
+    await page.waitForFunction(() => Number.parseInt(document.querySelector('.court-points b')?.textContent ?? '') > 0, null, { timeout: 3000 });
 
     // Capture live phone pad during Hoops too
-    await phone.waitForTimeout(300);
+    await phone.getByText('SHOOT!', { exact: false }).waitFor({ timeout: 3000 });
     await phone.screenshot({ path: path.join(OUT, '09-phone-gamepad.png') });
     console.log('  [cap] 09-phone-gamepad.png');
+    await page.keyboard.press('Shift+N');
+    await page.waitForSelector('.court-victory');
+    await page.waitForTimeout(550);
+    await page.screenshot({ path: path.join(OUT, '02b-hoops-lock.png') });
 
     // 3. Round 2 — Boba Rush (drops falling, customer ticket visible)
     await jumpAndCapture('2 Boba', '03-boba.png', {

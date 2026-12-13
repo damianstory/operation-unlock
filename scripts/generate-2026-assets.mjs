@@ -353,7 +353,7 @@ const ASSETS = [
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 280,
+    outW: 720, // TV-size player introduction, also reused on small badges.
     refs: ['style-bible', 'hoops/austin-shot-1'],
     prompt:
       `${STYLE_LOCK} ${SPRITE_RULES} Bust-up 3/4 hero portrait of the EXACT 16-year-old boy from the second reference image (short brown hair, bright orange-and-navy basketball jersey #26), smiling warmly and giving a confident heroic grin while holding a basketball tucked under one arm.`,

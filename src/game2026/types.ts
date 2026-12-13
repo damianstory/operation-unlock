@@ -32,6 +32,8 @@ export interface PublicState {
   star: PlayerRole | null;
   pad: PadSpec | null;
   gameTitle: string;
+  /** Only supplied by Buzzer Beater. The TV owns the shot cooldown. */
+  canShoot?: boolean;
   lives: number;
   hype: number;
   unlockedCount: number;

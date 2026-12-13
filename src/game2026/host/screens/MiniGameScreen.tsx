@@ -3,6 +3,8 @@ import { sfx } from '../../audio/sfx';
 import { soundtrack, type VoiceLine } from '../../audio/soundtrack';
 import { BOARD, CONFIG } from '../../config';
 import { effectiveRoles } from '../../minigames/roles';
+import { Hoops } from '../../minigames/Hoops';
+import { CourtOverlay, type CourtState } from './CourtOverlay';
 import type { GameInfo } from '../../minigames/registry';
 import type { MiniGame, MiniHud, MiniInput } from '../../minigames/MiniGame';
 import { artUrl } from '../../render/assets';
@@ -45,6 +47,7 @@ interface View {
   attempt: number;
   controller: PlayerRole | null;
   hud: MiniHud;
+  court?: CourtState;
 }
 
 const NAME: Record<PlayerRole, string> = { austin: 'AUSTIN', maddy: 'MADDY' };
@@ -57,8 +60,8 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
   const [view, setView] = useState<View | null>(null);
 
   // Props that change often are read through refs, so the game loop is created once per game.
-  const live = useRef({ session, onWin, onDone, onTeamWipeout, debugOpen });
-  live.current = { session, onWin, onDone, onTeamWipeout, debugOpen };
+  const live = useRef({ session, onWin, onDone, onTeamWipeout, debugOpen, hype });
+  live.current = { session, onWin, onDone, onTeamWipeout, debugOpen, hype };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -68,6 +71,8 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
     let attempt = 1;
     let game: MiniGame = info.create(attempt, Date.now());
     let phase: Phase = 'brief';
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let lockPlayed = false;
     soundtrack.say(`round${info.slot}` as VoiceLine);
     let phaseStart = performance.now();
     let lastBeep = 4;
@@ -244,7 +249,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         game.tick(dt, input);
         if (game.status === 'won') {
           sfx.fanfare();
-          soundtrack.say('tumbler');
+          if (!(game instanceof Hoops)) soundtrack.say('tumbler');
           setPhase('won', now);
           live.current.onWin();
         } else if (game.status === 'lost') {
@@ -269,15 +274,33 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
       const k = canvas.width / BOARD.width;
       ctx.setTransform(k, 0, 0, k, 0, 0);
       ctx.save();
-      if (game.shake > 0.3) ctx.translate((Math.random() - 0.5) * game.shake * 2, (Math.random() - 0.5) * game.shake * 2);
+      const reduced = CONFIG.reducedMotion || motion.matches;
+      const winAge = phase === 'won' ? (now - phaseStart) / 1000 : 0;
+      if (game instanceof Hoops) {
+        game.frameCourt(ctx, dt, live.current.hype, winAge, reduced);
+        if (!lockPlayed && winAge >= 1.13) {
+          lockPlayed = true;
+          sfx.lock();
+          soundtrack.say('tumbler');
+        }
+      }
+      if (!reduced && game.shake > 0.3) ctx.translate((Math.random() - 0.5) * game.shake * 2, (Math.random() - 0.5) * game.shake * 2);
       game.draw(ctx);
       game.fx.draw(ctx);
       ctx.restore();
-      ctx.drawImage(theatreFrame(), 0, 0);
+      if (!(game instanceof Hoops)) ctx.drawImage(theatreFrame(), 0, 0);
 
       const hud = game.hud();
-      const next: View = { phase, count, attempt, controller, hud };
-      const key = [phase, count, attempt, controller, hud.lives, hud.maxLives, hud.goalValue, hud.timeLeft === null ? '' : Math.ceil(hud.timeLeft), hud.score, Math.round(hud.progress * 100)].join('|');
+      const court = game instanceof Hoops ? {
+        streak: game.streak, money: game.nextIsMoney && !game.ball,
+        stage: game.stage, celebrate: winAge >= 0.7, highShot: !!game.ball && game.ball.y < 235,
+      } : undefined;
+      const next: View = { phase, count, attempt, controller, hud, court };
+      const key = [
+        phase, count, attempt, controller, hud.lives, hud.maxLives, hud.goalValue,
+        hud.timeLeft === null ? '' : Math.ceil(hud.timeLeft), hud.score, Math.round(hud.progress * 100),
+        court?.streak, court?.money, court?.stage, court?.celebrate, court?.highShot,
+      ].join('|');
       if (key !== viewKey) {
         viewKey = key;
         setView(next);
@@ -288,6 +311,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         star: info.star,
         pad: info.pad,
         gameTitle: info.title,
+        canShoot: game instanceof Hoops ? game.canShoot : undefined,
         lives: hud.lives,
       });
 
@@ -327,6 +351,11 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
     <div className={`ou26-screen ou26-stage is-${info.id}`}>
       <canvas ref={canvasRef} className="ou26-canvas" width={BOARD.width} height={BOARD.height} />
 
+      {info.id === 'hoops' && view?.court && (
+        <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />
+      )}
+
+      {info.id !== 'hoops' && <>
       <aside className="ou26-hud is-left">
         <div className="ou26-hud-stage">ROUND {info.slot} / 5</div>
         <div className={`ou26-try-pill${(view?.attempt ?? 1) >= MAX_TRIES ? ' is-final' : ''}`}>
@@ -360,7 +389,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         </div>
         <div className="ou26-catch">
           <small>{NAME[other]} &amp; FAMILY</small>
-          <em>cheer on your phones: a full hype meter = {info.id === 'hoops' ? 'more time' : '+1 life'}</em>
+          <em>cheer on your phones: a full hype meter = +1 life</em>
         </div>
       </aside>
 
@@ -385,7 +414,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
           <div className="ou26-hype-bar">
             <div style={{ width: `${Math.min(100, hype)}%` }} />
           </div>
-          <em>full meter = {info.id === 'hoops' ? 'more time' : '+1 life'}</em>
+          <em>full meter = +1 life</em>
         </div>
         <div className="ou26-jointag">
           JOIN: <b>{session.room}</b>
@@ -422,6 +451,8 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         </div>
       )}
 
+      </>}
+
       {phase === 'ready' && view && (
         <div className="ou26-countdown" key={view.count}>
           {view.count > 0 ? view.count : 'GO!'}
@@ -450,7 +481,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, inputRef, apiRef
         </div>
       )}
 
-      {phase === 'won' && (
+      {phase === 'won' && info.id !== 'hoops' && (
         <div className="ou26-clearcard">
           <MissionRail current={(info.slot === 4 ? 'birds' : `game${info.slot + 1}`) as Screen} unlocked={unlocked} />
           <div className="ou26-kicker">ROUND {info.slot} CLEAR</div>

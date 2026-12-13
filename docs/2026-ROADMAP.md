@@ -1,0 +1,109 @@
+# Operation Unlock 2026 | Christmas arcade roadmap
+
+Base 5d98738 · December 12, 2026 · Work through one playable round at a time.
+Use this checklist for current work. The original PLAN.md covers a retired peg game.
+The actual sequence is Hoops → Boba → Protein → Gym → Homework → Birds → Vault.
+Keep the last two challenges secret until their entrances. Preserve the 2025 route.
+
+## 1. Buzzer Beater · first playable pass
+
+Design for people watching together across the room. Use the character and court art already
+in the game. A hanging stadium scoreboard owns the clock and points. Orange #ff812e,
+midnight #13192d, brass #ffc453, cream #fff5de, pine #16604a and red #b52c34.
+Lilita One for scores and names, Nunito for instructions. Keep the aim line clear.
+
+~~~
+     Austin + try        hanging scoreboard       family lights
+                              shot arc
+              power   Austin    defender       rim
+     Home                   hardwood                     Join
+~~~
+
+The repeated side panels hid the arena. Move the rules to a player introduction, leave
+the court open during play and use the existing victory window for the first lock.
+
+- [x] Give Austin a personal introduction, an explicit first action and a condensed scoring guide.
+- [x] Remove the rails and duplicate stats in Hoops. Keep score, time, attempt, controller,
+      hype, late join, mute, Home and four-lock progress accessible.
+- [x] Give the rim, net, moving ball and hardwood believable contact, shadows and reflections.
+- [x] Follow the shot subtly. Signal the defender, clutch, streak, money ball and buzzer.
+      Give a winning shot its own close-up without delaying the save. Respect reduced motion.
+- [x] Connect cheers to the audience and lights. Keep the ball clear and show the +5s reward.
+- [x] Make the slider comfortable on phones and distinguish the current player from the device.
+- [x] Celebrate with a basketball lock, mechanical sound and a clear handoff to Maddy.
+- [x] Test phone, laptop, spectator, no-input loss, retry, wipeout, win, save and next round.
+      Keep the 20 point target, 35s clock, 8s defence, 22s clutch and two-try rules.
+
+### Verification on December 12
+
+The production build, lint, 42 tests and visual checks passed. Repeat with
+`npm run build`, `npm run lint`, `npx vitest run` and `npm run verify:visual`.
+An additional browser playthrough with a simulated phone and spectator reached the target
+in five shots, saved the next round and handed off to Maddy automatically. Physical phones,
+the living-room TV and the first Colab frame are still untested.
+
+## 2. Small 3D experiment · separate from gameplay
+
+- [x] Install and verify Blender 5.3.1 for Apple silicon. Locate Antigravity's colab-mcp configuration.
+- [x] Author one reusable brass and evergreen mechanism with a basketball centre, rotating
+      dial, spring settle and retracting bolt. Save without a preview. Keep the game independent.
+- [ ] **All Blender rendering, including test frames and previews, runs on Colab only.**
+      Use Antigravity's Colab GPU rule. Verify NVIDIA GPU and OptiX before any render,
+      use compatible Linux Blender, inspect one transparent still, record time and GPU use.
+      Stop if no GPU. Never fall back to this Mac. Disconnect the runtime afterwards.
+- [ ] Compare the still with the native lock at TV size. Only export a small optimized sequence
+      if the style, legibility and loading cost earn it. Preserve a lightweight fallback.
+- [ ] Review each subsequent round with Gemini Neon Extra High before implementing it.
+      Use Nano Banana 3 with the style bible for new characters, poses and background layers.
+
+## 3. Maddy · Boba Rush
+
+- [ ] Move the order ticket and avoid list clear of drops. Align all five chutes with lane centres.
+- [ ] Add café depth around a quiet drop area, customers arriving, reacting and leaving,
+      animated gates, sloshing tea, settling pearls and a crisp seal and handoff.
+- [ ] Keep nine orders, both ingredients and the mascara wiggle. Reconcile shop stars and hearts.
+- [ ] Try family-triggered golden ingredients. Test fairness, last-order timing and one-phone play.
+
+## 4. Austin · Protein Invaders
+
+- [ ] Separate stars, planets and asteroid layers. Fly formations in from depth before play.
+- [ ] Show wear on dumbbells, powder bursts, power-up duration and hair recovery clearly.
+- [ ] Stage Mega Pizza eclipsing a planet, then transform at half health. Preserve all four waves.
+- [ ] Try a family-charged temporary boost and verify boss balance with and without spectators.
+
+## 5. Maddy · Wheek-lympics
+
+- [ ] Extend Gerald's run, takeoff, flip, landing and panic poses. Add dust to Cody's chase.
+- [ ] Give the mat depth, separate the three lanes, keep incoming hazards clear of UI,
+      retain the personal gags and test visibility at maximum speed.
+- [ ] Add distinct judges, a final dismount and score reveal. Keep the 9.0 goal unambiguous.
+- [ ] Let family cheers lift personalized signs in the audience.
+
+## 6. The whole room
+
+- [ ] Turn the lobby into a living Christmas arcade. Let the gesture enabling sound start the
+      introduction without skipping it. Keep QR, joining, resume and laptop fallback obvious.
+- [ ] Carry the four themed locks between rounds. Keep the combination out of early visuals.
+      Hand off with the next portrait and explicit instructions if sharing a device.
+- [ ] Try distinct sibling assists and useful audience reactions per world. Check rapid cheering,
+      unused rewards at the life cap and the impact of repeat time bonuses on difficulty.
+- [ ] Preserve real risk. Decide how extra help should work given the current third-attempt
+      assistance and two-try reset. Playtest before changing tuning.
+- [ ] Interrupt the fourth win with Professor Crunch. Keep team answers with Austin and Maddy,
+      give typing enough time, verify iOS text selection and keyboard, and retain the silent clock.
+- [ ] Give Meredith a clear handoff, quiet listening, high-contrast strikes, replay and a
+      full-colour bird reveal. Retain independent bird retries.
+- [ ] Give both players keys to hold together. Include single-device, disconnect and host alternatives.
+- [ ] Sequence hush, bolts, unobstructed vault opening, light, gift close-up, legible combination
+      and personal greeting. Hold for the real gift. Keep one confirmed restart.
+
+## 7. Rehearsal and release
+
+- [ ] Prioritize initial assets, load upcoming scenes progressively, check memory and smoothness
+      during the existing 48-frame vault sequence. Check cold and slow starts.
+- [ ] Extend repeatable captures to all briefings, victories, wipeouts, phone pads, quizzes,
+      revealed bird and vault. Check saved progress, controls, audio and reduced motion.
+- [ ] Rehearse on the actual TV with two physical phones and a spectator on home Wi-Fi.
+      Test reconnect, shared phone, laptop-only, refresh, sound and casting latency.
+- [ ] Confirm the configured combination against the physical lock privately. Update stale
+      project notes, run the full suite and verify the chosen release revision before Christmas.

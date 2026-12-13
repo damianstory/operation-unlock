@@ -1804,6 +1804,38 @@ html.ou26c-lock body {
   min-height: 150px;
 }
 
+.ou26c-game.is-hoops {
+  --accent: #ffc453;
+  padding-bottom: clamp(36px, 10dvh, 110px);
+  gap: clamp(16px, 4dvh, 40px);
+}
+.ou26c-game.is-hoops .ou26c-track {
+  background: linear-gradient(90deg, #17684e, #675126 55%, #882c24);
+}
+.ou26c-game.is-hoops .ou26c-big {
+  animation: none;
+  text-shadow: 0 3px 0 #762817;
+}
+.ou26c-game.is-hoops .is-fire { text-shadow: none; }
+.ou26c-game.is-hoops .ou26c-big[aria-disabled=true] {
+  background: #28334d;
+  text-shadow: none;
+  box-shadow: inset 0 0 0 3px #9cabc3;
+  transform: none;
+}
+@media (max-height: 480px) {
+  .ou26c-game.is-hoops {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    padding: 6px 18px 18px;
+    gap: 6px 22px;
+  }
+  .ou26c-game.is-hoops .ou26c-hint { grid-column: 1 / -1; }
+  .ou26c-game.is-hoops .ou26c-big { min-height: 118px; height: 90%; font-size: 36px; }
+}
+
 .ou26c-track.is-tall {
   height: 110px;
   border-radius: 55px;

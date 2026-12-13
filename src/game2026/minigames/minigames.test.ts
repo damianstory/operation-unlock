@@ -305,6 +305,34 @@ describe('fails are real, retries get kinder', () => {
     expect(hoops.stage).toBe(1);
   });
 
+  it('BUZZER BEATER: the phone waits through flight and cooldown before enabling the next shot', () => {
+    const game = new Hoops(1, 3);
+    expect(game.canShoot).toBe(true);
+    game.tick(DT, { ...idle(), pressed: true });
+    expect(game.canShoot).toBe(false);
+    for (let i = 0; i < 180 && game.ball; i++) game.tick(DT, idle());
+    expect(game.ball).toBeNull();
+    expect(game.canShoot).toBe(false);
+    for (let i = 0; i < 18; i++) game.tick(DT, idle());
+    expect(game.canShoot).toBe(true);
+  });
+
+  it('BUZZER BEATER: the finishing basket stays at the winning rim and the result is final', () => {
+    const game = new Hoops(1, 9);
+    const rim = game.hoopX;
+    game.points = game.target - 3;
+    game.tick(DT, { ...idle(), pressed: true, pointer: Hoops.powerFor(rim) });
+    for (let i = 0; i < 120 && game.status === 'playing'; i++) game.tick(DT, idle());
+    expect(game.status).toBe('won');
+    expect(game.hoopX).toBe(rim);
+    expect(game.ball?.scored).toBe(true);
+    const clock = game.timeLeft;
+    game.addLife();
+    game.tick(DT, { ...idle(), pressed: true });
+    expect(game.timeLeft).toBe(clock);
+    expect(game.points).toBe(game.target);
+  });
+
   it('BUZZER BEATER: shooting way over the hoop sails past the backboard instead of bouncing in', () => {
     for (const power of [0.76, 0.85, 1]) {
       const hoops = new Hoops(1, 1);

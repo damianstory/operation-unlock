@@ -3,8 +3,9 @@
  * Side view. The slider sets shot power, the button shoots. Lead the moving hoop,
  * shoot when the defender is down, and reach the target score before the buzzer.
  */
-import { BOARD, CONFIG } from '../config';
-import { drawCover, drawSprite } from '../render/assets';
+import { CONFIG } from '../config';
+import { drawSprite } from '../render/assets';
+import { arena, basketBack, basketFront, reflection } from '../render/court';
 import { FIELD, MiniGame, clamp, type MiniHud, type MiniInput } from './MiniGame';
 
 const C = CONFIG.hoops;
@@ -54,6 +55,12 @@ export class Hoops extends MiniGame {
   private defClock = 0;
   private cooldown = 0;
   private flash = 0;
+  private scoredAt = 0;
+  private follow = 0;
+  private lastHype = 0;
+  private cheer = 0;
+  private winAge = 0;
+  private reduced = false;
 
   constructor(attempt: number, seed: number) {
     super(0, attempt, seed);
@@ -84,10 +91,15 @@ export class Hoops extends MiniGame {
     return (this.shots + 1) % C.moneyBallEvery === 0;
   }
 
+  get canShoot(): boolean {
+    return this.status === 'playing' && !this.ball && this.cooldown <= 0 && this.timeLeft > 0;
+  }
+
   /** Family Hype Meter: more time on the clock. */
   override addLife(): void {
     if (this.status !== 'playing') return;
     this.timeLeft += C.hypeSeconds;
+    this.cheer = 1;
     this.fx.text(FIELD.cx, 300, `FAMILY HYPE! +${C.hypeSeconds} SECONDS`, '#ff8fd0', 70, 2);
     this.fx.confetti(FIELD.cx, 200, 60, Math.PI / 2, Math.PI * 2, 600);
     this.sound('extraBall');
@@ -113,7 +125,7 @@ export class Hoops extends MiniGame {
     const stage = this.timeLeft <= 0 ? this.stage : Math.max(this.stage, rawStage);
     if (stage > this.stage) {
       this.stage = stage;
-      this.fx.text(FIELD.cx, 250, stage === 1 ? 'THE DEFENCE IS HERE!' : 'CLUTCH TIME!', '#ffd24a', 74, 1.8);
+      if (stage === 1) this.fx.text(480, 385, 'DEFENCE!', '#ffd24a', 62, 1.4);
       this.sound('wave');
     }
 
@@ -139,7 +151,7 @@ export class Hoops extends MiniGame {
 
     if (this.cooldown > 0) this.cooldown -= dt;
     if (this.flash > 0) this.flash -= dt;
-    if (input.pressed && !this.ball && this.cooldown <= 0 && this.timeLeft > 0) this.shoot();
+    if (input.pressed && this.canShoot) this.shoot();
     if (this.ball) this.moveBall(this.ball, dt);
 
     if (this.points >= this.target) this.win();
@@ -254,14 +266,15 @@ export class Hoops extends MiniGame {
     this.points += pts;
     this.score += pts * 100;
     this.flash = 0.5;
+    this.scoredAt = this.hoopX;
     const label = b.money ? 'MONEY BALL!' : b.touched ? 'IT COUNTS!' : 'SWISH!';
     this.fx.text(this.hoopX, HOOP_Y - 120, `${label} +${pts}`, b.money ? '#ffd24a' : '#7cf26b', 62, 1.3);
-    if (this.streak === 3) this.fx.text(FIELD.cx, 330, 'ON FIRE! DOUBLE POINTS', '#ff9d3a', 70, 1.8);
+    if (this.streak === 3) this.fx.text(480, 390, 'ON FIRE!', '#ff9d3a', 70, 1.8);
     this.fx.confetti(this.hoopX, HOOP_Y, b.money ? 60 : 30, -Math.PI / 2, 1.8, 700);
     this.sound('swish');
     if (this.onFire || b.money) this.sound('cheer');
     // Warm-up: the hoop jumps to a new spot after each basket, so every shot is a new read.
-    if (this.stage === 0) {
+    if (this.stage === 0 && this.points < this.target) {
       let next = this.hoopX;
       while (Math.abs(next - this.hoopX) < 140) next = HOOP_MIN + this.rng() * (HOOP_MAX - HOOP_MIN);
       this.hoopX = next;
@@ -282,120 +295,55 @@ export class Hoops extends MiniGame {
 
   // ---------------------------------------------------------------- drawing
 
-  draw(ctx: CanvasRenderingContext2D): void {
-    const camShift = -(this.hoopX - 1200) * 0.035;
-    // Full-bleed illustrated arena backdrop with subtle parallax breathing.
-    if (!drawCover(ctx, 'hoops/bg', 0, 0, BOARD.width, BOARD.height, camShift, 0)) {
-      const wall = ctx.createLinearGradient(0, 0, 0, FLOOR);
-      wall.addColorStop(0, '#0b1030');
-      wall.addColorStop(1, '#27175a');
-      ctx.fillStyle = wall;
-      ctx.fillRect(0, 0, BOARD.width, FLOOR);
-      const wood = ctx.createLinearGradient(0, FLOOR, 0, 1080);
-      wood.addColorStop(0, '#c98a4b');
-      wood.addColorStop(1, '#8a5524');
-      ctx.fillStyle = wood;
-      ctx.fillRect(0, FLOOR, BOARD.width, 140);
+  // Presentation advances separately so a winning shot can finish after the save.
+  frameCourt(ctx: CanvasRenderingContext2D, dt: number, hype: number, winAge: number, reduced: boolean) {
+    this.reduced = reduced;
+    this.winAge = winAge;
+    this.cheer = hype > this.lastHype ? 1 : Math.max(0, this.cheer - dt * 1.65);
+    this.lastHype = hype;
+    if (reduced) {
+      this.follow = 0;
+      return;
     }
-
-    // Midground cheering crowd plane (bobs steadily; jumps on baskets).
-    const crowdBob = Math.sin(this.time * (this.flash > 0 ? 16 : 4.5)) * (this.flash > 0 ? 14 : 4);
-    drawCover(ctx, 'hoops/crowd-mid', 0, 0, BOARD.width, BOARD.height, camShift * 2.1, crowdBob);
-
-    // Crisp court baseline accent.
-    ctx.strokeStyle = 'rgba(255, 245, 220, 0.45)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(FIELD.left, FLOOR + 2);
-    ctx.lineTo(FIELD.right, FLOOR + 2);
-    ctx.stroke();
-
-    // Clean arcade jumbotron scoreboard.
-    ctx.save();
-    ctx.fillStyle = 'rgba(13, 10, 28, 0.88)';
-    ctx.strokeStyle = this.timeLeft <= 10 ? '#ff4d6d' : '#ffd24a';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(FIELD.cx - 260, 62, 520, 74, 18);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = '44px "Lilita One", "Arial Black", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = this.onFire ? '#ff9d3a' : '#fff7e6';
-    ctx.fillText(`${this.points} / ${this.target} PTS`, FIELD.cx - 90, 101);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(FIELD.cx + 58, 78, 3, 42);
-    ctx.fillStyle = this.timeLeft <= 10 ? '#ff4d6d' : '#7cf26b';
-    ctx.fillText(`${Math.ceil(this.timeLeft)}s`, FIELD.cx + 152, 101);
-    ctx.restore();
-
-    this.drawHoop(ctx);
-    if (this.stage >= 1) this.drawDefender(ctx);
-    this.drawShooter(ctx);
-    if (!this.ball && this.timeLeft > 0) this.drawPreview(ctx);
-    if (this.ball) this.drawBall(ctx, this.ball.x, this.ball.y, this.ball.money, this.ball.spin);
+    const aim = this.ball ? clamp(this.ball.x - FIELD.cx, -500, 500) : 0;
+    this.follow += (aim - this.follow) * (1 - Math.exp(-dt * 7));
+    const push = Math.min(1, winAge / .62);
+    const zoom = 1.035 + .38 * push * (2 - push);
+    const focusX = FIELD.cx + this.follow * .66;
+    ctx.translate(focusX, HOOP_Y);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-focusX, -HOOP_Y);
   }
 
-  private drawHoop(ctx: CanvasRenderingContext2D): void {
-    const x = this.hoopX;
-    const boardX = x + this.rimHalf + 30;
-    // Sturdy stanchion pole down to the hardwood.
-    const poleGrad = ctx.createLinearGradient(boardX + 10, 0, boardX + 34, 0);
-    poleGrad.addColorStop(0, '#334155');
-    poleGrad.addColorStop(0.5, '#94a3b8');
-    poleGrad.addColorStop(1, '#1e293b');
-    ctx.fillStyle = poleGrad;
-    ctx.fillRect(boardX + 12, HOOP_Y - 56, 20, FLOOR - HOOP_Y + 58);
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.roundRect(boardX - 4, FLOOR - 26, 54, 28, 8);
-    ctx.fill();
+  draw(ctx: CanvasRenderingContext2D): void {
+    const impact = Math.max(0, this.flash - this.winAge);
+    const lift = this.reduced ? 0 : (Math.max(this.cheer, impact * 2) * 18 + (this.stage === 2 ? 8 : 2)) *
+      Math.abs(Math.sin((this.time + this.winAge) * 9));
+    arena(ctx, this.follow * .018, lift, this.onFire ? 1 : this.stage === 2 ? .65 : 0, this.cheer);
 
-    // Subtle celebration spotlight behind the rim when scoring.
-    if (this.flash > 0) {
-      const glow = ctx.createRadialGradient(x, HOOP_Y, 10, x, HOOP_Y, 140);
-      glow.addColorStop(0, 'rgba(255, 210, 74, 0.55)');
-      glow.addColorStop(1, 'rgba(255, 210, 74, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - 140, HOOP_Y - 140, 280, 280);
-    }
+    // Hold the receiving rim still until the ball clears the net, even when the next
+    // warm-up target has already been chosen. No offset is applied to a live shot.
+    const slide = this.ball?.scored ? clamp((impact - .08) / .22, 0, 1) : 0;
+    const x = this.hoopX + (this.scoredAt - this.hoopX) * slide;
+    basketBack(ctx, x, HOOP_Y, this.rimHalf);
+    if (this.stage >= 1) this.drawDefender(ctx);
+    this.drawShooter(ctx);
+    if (this.canShoot) this.drawPreview(ctx);
 
-    // Illustrated hoop sprite aligned so its rim sits directly on HOOP_Y, with a snappy swish bounce!
-    const bounce = this.flash > 0 ? Math.sin(this.flash * Math.PI * 4) * 0.06 : 0;
-    const drew = drawSprite(ctx, 'hoops/hoop', x + 16, HOOP_Y - 8 + bounce * 30, (this.rimHalf * 2 + 88) * 1.15 * (1 + bounce * 0.6));
-    if (!drew) {
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(boardX, HOOP_Y - 115, 16, 135);
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(boardX, HOOP_Y - 115, 16, 135);
-      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-      ctx.lineWidth = 3;
-      for (let i = 0; i <= 6; i++) {
-        const t = i / 6;
-        ctx.beginPath();
-        ctx.moveTo(x - this.rimHalf + t * this.rimHalf * 2, HOOP_Y + 2);
-        ctx.lineTo(x - this.rimHalf * 0.52 + t * this.rimHalf * 1.04, HOOP_Y + 78);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = '#ff5a1f';
-      ctx.lineWidth = 11;
-      ctx.lineCap = 'round';
+    const ball = this.ball;
+    const inside = ball?.scored && ball.y < HOOP_Y + 120;
+    const slow = this.winAge * .45;
+    const y = ball ? ball.y + ball.vy * slow + .5 * GRAVITY * slow * slow : 0;
+    if (ball && y < FLOOR) {
+      const height = clamp((FLOOR - y) / 800, 0, 1);
+      ctx.fillStyle = 'rgba(36,15,28,' + (.44 - height * .29) + ')';
       ctx.beginPath();
-      ctx.moveTo(x - this.rimHalf, HOOP_Y);
-      ctx.lineTo(boardX, HOOP_Y);
-      ctx.stroke();
-    } else if (this.flash > 0) {
-      // Golden celebratory rim flash on bucket.
-      ctx.strokeStyle = '#ffd24a';
-      ctx.lineWidth = 10;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x - this.rimHalf, HOOP_Y);
-      ctx.lineTo(boardX - 10, HOOP_Y);
-      ctx.stroke();
+      ctx.ellipse(ball.x, FLOOR + 6, 25 + height * 22, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (inside) this.drawBall(ctx, ball.x, y, ball.money, ball.spin + slow * 4);
     }
+    basketFront(ctx, x, HOOP_Y, this.rimHalf, this.reduced ? 0 : impact);
+    if (ball && !inside && y < FLOOR) this.drawBall(ctx, ball.x, y, ball.money, ball.spin);
   }
 
   private drawDefender(ctx: CanvasRenderingContext2D): void {
@@ -408,6 +356,7 @@ export class Hoops extends MiniGame {
 
     const id = this.defenderUp > 0.12 ? 'hoops/defender-jump' : 'hoops/defender-stand';
     const footY = FLOOR + 12 - lift;
+    reflection(ctx, id, DEF_X, FLOOR, 310, lift);
     const drew = drawSprite(ctx, id, DEF_X, footY, 310, { anchorY: 0.94 });
     if (!drew) {
       ctx.fillStyle = '#1d4ed8';
@@ -443,18 +392,34 @@ export class Hoops extends MiniGame {
       liftY = 18;
     }
 
+    reflection(ctx, pose, x, FLOOR, 290, liftY);
     const drew = drawSprite(ctx, pose, x, FLOOR + 10 - liftY, 290, { anchorY: 0.94 });
     if (!drew) {
       ctx.fillStyle = '#f97316';
       ctx.fillRect(x - 32, 760, 64, 120);
       this.emoji(ctx, '😎', x, 725, 72);
     }
-    if (!this.ball && (!drew || this.nextIsMoney)) {
-      this.drawBall(ctx, RELEASE.x, RELEASE.y, this.nextIsMoney, 0);
+    if (!this.ball) {
+      if (!drew) this.drawBall(ctx, RELEASE.x, RELEASE.y, this.nextIsMoney, 0);
+      else if (this.nextIsMoney) {
+        // The held ball is part of each 360px illustration. Light that ball in place.
+        const [cx, cy] = this.power < .34 ? [138, 203] : this.power < .68 ? [249, 104] : [215, 39];
+        const bx = x + (cx / 360 - .5) * 290;
+        const by = FLOOR + 10 - liftY + (cy / 360 - .94) * 290;
+        const glow = ctx.createRadialGradient(bx, by, 8, bx, by, 48);
+        glow.addColorStop(0, 'rgba(255, 230, 41, .8)');
+        glow.addColorStop(.5, 'rgba(255, 190, 0, .55)');
+        glow.addColorStop(1, 'rgba(255, 165, 0, 0)');
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = glow;
+        ctx.fillRect(bx - 48, by - 48, 96, 96);
+        ctx.restore();
+      }
     }
 
     // Sleek segmented shot-power gauge next to Austin.
-    const gx = FIELD.left + 32;
+    const gx = FIELD.left - 20;
     const gy = 556;
     const gw = 28;
     const gh = 360;
@@ -476,9 +441,12 @@ export class Hoops extends MiniGame {
     ctx.beginPath();
     ctx.roundRect(gx, gy, gw, gh, 10);
     ctx.stroke();
-    ctx.font = '22px "Lilita One", sans-serif';
+    ctx.font = '30px "Lilita One", sans-serif';
     ctx.fillStyle = '#fff7e6';
     ctx.textAlign = 'center';
+    ctx.strokeStyle = '#111527';
+    ctx.lineWidth = 8;
+    ctx.strokeText('POWER', gx + gw / 2, gy - 20);
     ctx.fillText('POWER', gx + gw / 2, gy - 20);
   }
 
@@ -491,7 +459,7 @@ export class Hoops extends MiniGame {
       const t = i * 0.075;
       const x = RELEASE.x + vx * t;
       const y = RELEASE.y + vy * t + 0.5 * GRAVITY * t * t;
-      ctx.fillStyle = 'rgba(18, 10, 32, 0.72)';
+      ctx.fillStyle = '#0b1023';
       ctx.beginPath();
       ctx.arc(x, y, 10.5 - i * 0.6, 0, Math.PI * 2);
       ctx.fill();

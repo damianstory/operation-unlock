@@ -120,8 +120,10 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
     sendX(clamped);
   };
   const held = useRef(false);
+  const waitingForBall = state.screen === 'game1' && state.phase === 'playing' && state.canShoot === false;
   const down = (e: ReactPointerEvent<HTMLElement>) => {
     e.preventDefault();
+    if (waitingForBall) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -145,6 +147,7 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   useEffect(() => up, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pad = state.pad;
+  const hoops = state.screen === 'game1';
   const playing = state.phase === 'playing';
   let label = pad?.action ?? 'GO!';
   let sub = pad?.hold ? 'tap or hold' : 'tap';
@@ -157,16 +160,19 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   } else if (state.phase === 'card') {
     label = 'CONTINUE ▶';
     sub = '';
+  } else if (waitingForBall) {
+    label = 'GET READY';
+    sub = 'set your next shot';
   }
 
   return (
-    <div className={`ou26c-pad ou26c-game is-${role}`}>
+    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : ''}`}>
       <div className="ou26c-hint">
-        👀 EYES ON THE TV
+        {hoops ? 'AUSTIN · BUZZER BEATER' : '👀 EYES ON THE TV'}
         {state.lives > 0 && <> · {'❤️'.repeat(Math.min(6, state.lives))}</>}
       </div>
       {(pad?.action || !playing) && (
-        <button className={`ou26c-big ${playing ? 'is-move is-slam' : 'is-fire'}`} disabled={state.phase === 'ready'} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
+        <button className={`ou26c-big ${playing ? 'is-move is-slam' : 'is-fire'}`} disabled={state.phase === 'ready'} aria-disabled={waitingForBall} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
           {label}
           {sub && <small>{sub}</small>}
         </button>
@@ -181,7 +187,8 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
         <div className="ou26c-aim">
           <div className="ou26c-label">{pad.move}</div>
           <Track value={x} onChange={set} className={pad.action ? 'is-aim is-tall' : 'is-catch'}>
-            {PLAYER_ART[role] ? <img src={artUrl(PLAYER_ART[role])} alt="" className="ou26c-thumb-art" /> : '🎯'}
+            {hoops ? <img src={artUrl('hoops/ball')} alt="" className="ou26c-thumb-art" /> :
+              PLAYER_ART[role] ? <img src={artUrl(PLAYER_ART[role])} alt="" className="ou26c-thumb-art" /> : '🎯'}
           </Track>
         </div>
       )}
