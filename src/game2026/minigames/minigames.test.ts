@@ -180,6 +180,57 @@ describe('every mini-game can be won with skill', () => {
     }
   });
 
+  it('WHEEK-LYMPICS: a late hit costs two tenths even with surplus treats and a restored heart', () => {
+    for (const kind of ['cody', 'poop', 'hurdle'] as const) {
+      const game = new Guinea(1, 5);
+      game.points = game.target * 2;
+      game.distance = game.length - 300;
+      const at = game.distance + 20;
+      game.things = [{ tier: 0, kind, at, beatAt: at, done: false }];
+      expect(game.judges).toBe(10);
+      game.tick(DT, idle());
+      expect(game.hud().goalValue).toBe('9.8');
+      game.addLife();
+      expect(game.lives).toBe(CONFIG.guinea.lives);
+      game.distance = game.length - 1;
+      game.tick(DT, idle());
+      expect(game.judges).toBe(9.8);
+      expect(game.status).toBe('won');
+    }
+    const clean = new Guinea(2, 5);
+    clean.points = clean.target * 2;
+    clean.distance = clean.length - 1;
+    clean.tick(DT, idle());
+    expect(clean.judges).toBe(10);
+    expect(clean.status).toBe('won');
+  });
+
+  it('WHEEK-LYMPICS: each damaging collision raises the 9.0 target, with no duplicate penalty during immunity', () => {
+    for (const recover of [false, true]) {
+      const game = new Guinea(1, 7);
+      game.points = game.target;
+      const hit = () => {
+        const at = game.distance + 10;
+        game.things = [{ tier: 0, kind: 'hurdle', at, beatAt: at, done: false }];
+        game.tick(DT, idle());
+      };
+      hit();
+      hit();
+      expect(game.judges).toBe(8.8);
+      for (let i = 0; i < 80; i++) game.tick(DT, idle());
+      hit();
+      expect(game.judges).toBe(8.6);
+      const needed = game.pointsNeeded;
+      expect(needed).toBeGreaterThan(0);
+      game.points += needed - (recover ? 0 : 1);
+      game.distance = game.length - 1;
+      game.tick(DT, idle());
+      expect(game.pointsNeeded).toBe(recover ? 0 : 1);
+      expect(game.judges).toBe(recover ? 9 : 8.9);
+      expect(game.status).toBe(recover ? 'won' : 'lost');
+    }
+  });
+
   it('WHEEK-LYMPICS: a rapid two-lane move clears the intermediate obstacle but staying there costs a heart', () => {
     for (const doubleTap of [true, false]) {
       const game = new Guinea(1, 5);

@@ -8,6 +8,7 @@ import './gym.css';
 export interface GymState {
   progress: number;
   needed: number;
+  bestMark: number;
   seconds: number;
   tier: number;
 }
@@ -37,7 +38,7 @@ export function GymOverlay({ phase, attempt, controller, room, hud, gym, rewardL
         <p>Get Gerald to the finish with a <b>9.0 or higher!</b></p>
         <div className="court-playbook">
           <div>{phone ? 'Tap UP and DOWN' : 'Use ↑ and ↓'} to switch between the floor, beam and high bar. Grab treats to raise your score.</div>
-          <div>Dodge Cody, hurdles and guinea pig poop!</div>
+          <div>Dodge Cody, hurdles and poop. Each lost heart costs {(CONFIG.guinea.deductionTenths / 10).toFixed(1)}.</div>
         </div>
         <div className="court-values">
           <img src={artUrl('guinea/treat-carrot')} alt="Carrot" /> +1
@@ -52,8 +53,10 @@ export function GymOverlay({ phase, attempt, controller, room, hud, gym, rewardL
   if (phase !== 'playing' && phase !== 'ready') return null;
 
   const call = gym.seconds <= 5 ? 'Dismount in ' + gym.seconds + 's' :
+    gym.needed ? gym.needed + (gym.needed === 1 ? ' point' : ' points') + ' to 9.0' :
     hud.goalValue === '10.0' ? 'Perfect 10! Keep going!' :
-    gym.needed ? gym.needed + (gym.needed === 1 ? ' point' : ' points') + ' to 9.0' : 'Go for a perfect 10!';
+    gym.bestMark === 10 ? 'Go for a perfect 10!' :
+    Number(hud.goalValue) === gym.bestMark ? 'Hold that ' + hud.goalValue + '!' : 'Go for ' + gym.bestMark.toFixed(1) + '!';
   return (
     <div className="gym-hud">
       <div className="gym-player">

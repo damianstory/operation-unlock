@@ -94,6 +94,7 @@ export const CONFIG = {
     seconds: 75,
     /** Share of all carrot points on the course that the judges want for a 9.0 (0.52 = 52%). */
     targetShare: 0.52,
+    deductionTenths: 2,
     /** Scroll speed at the start and at the end (pixels per second). */
     speed: [485, 725] as [number, number],
   },

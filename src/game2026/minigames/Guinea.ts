@@ -53,7 +53,8 @@ export class Guinea extends MiniGame {
   distance = 0;
   readonly length: number;
   points = 0;
-  /** Points the judges want for a 9.0. */
+  private penaltyTenths = 0;
+  /** Treat points needed for a clean 9.0. */
   readonly target: number;
   things: Thing[] = [];
   /** Drawn height, eased toward the level the pig is on. */
@@ -179,10 +180,16 @@ export class Guinea extends MiniGame {
     this.things.sort((a, b) => a.beatAt - b.beatAt);
   }
 
-  /** Judges' score: 9.0 exactly at the target. */
+  // Deduct after capping, so surplus treats and restored hearts cannot erase a fall.
+  get bestMark() { return (100 - this.penaltyTenths) / 10; }
+
   get judges(): number {
-    // Award completed tenths. Rounding a near miss up to 9.0 contradicts the loss.
-    return Math.min(10, 5 + Math.floor(40 * this.points / this.target) / 10);
+    const earned = Math.floor(40 * this.points / this.target);
+    return (Math.min(100, 50 + earned) - this.penaltyTenths) / 10;
+  }
+
+  get pointsNeeded() {
+    return Math.max(0, Math.ceil(this.target * (40 + this.penaltyTenths) / 40) - this.points);
   }
 
   private get speed(): number {
@@ -216,11 +223,12 @@ export class Guinea extends MiniGame {
       if (worth) {
         t.done = true;
         this.combo++;
+        const needed = this.pointsNeeded;
         this.points += worth;
         this.score += worth * 100;
         this.fx.burst(PLAYER_X + 40, TIER_Y[t.tier] - 50, t.kind === 'carrot' ? '#fb923c' : '#ffd24a', 8, 300);
         this.sound('coin', this.combo);
-        if (this.points >= this.target && this.points - worth < this.target) {
+        if (needed > 0 && this.pointsNeeded === 0) {
           this.sign = '9.0! KEEP GOING!';
           this.signUntil = this.time + 2;
           this.sound('cheer');
@@ -229,12 +237,15 @@ export class Guinea extends MiniGame {
         t.done = true;
         this.combo = 0;
         const why = t.kind === 'cody' ? 'CODY GOT YOU!' : t.kind === 'poop' ? 'EW! POOP!' : 'CRASH!';
-        this.loseLife(PLAYER_X, TIER_Y[this.tier] - 60, why);
+        if (this.invulnerable > 0) continue;
+        this.penaltyTenths += C.deductionTenths;
+        this.signUntil = 0;
+        if (this.loseLife(PLAYER_X, TIER_Y[this.tier] - 60, why + ' −' + (C.deductionTenths / 10).toFixed(1))) return;
       }
     }
 
     if (this.atFinish) {
-      if (this.points >= this.target) this.win();
+      if (this.judges >= 9) this.win();
       else this.status = 'lost';
     }
   }
@@ -254,7 +265,7 @@ export class Guinea extends MiniGame {
       maxLives: this.maxLives,
       goalLabel: "JUDGES' SCORE (NEED 9.0)",
       goalValue: this.judges.toFixed(1),
-      progress: clamp(this.points / this.target, 0, 1),
+      progress: this.points / (this.points + this.pointsNeeded),
       timeLeft: null,
       score: this.score,
     };

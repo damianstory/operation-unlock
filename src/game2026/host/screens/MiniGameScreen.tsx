@@ -340,7 +340,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
       } : undefined;
       const gym = game instanceof Guinea ? {
         tier: game.tier, seconds: game.secondsLeft, progress: Math.min(100, Math.round(game.distance / game.length * 100)),
-        needed: Math.max(0, game.target - game.points),
+        needed: game.pointsNeeded, bestMark: game.bestMark,
       } : undefined;
       const rewardLabel = game instanceof Boba || game instanceof Protein || game instanceof Guinea ? game.rewardLabel :
         game instanceof Hoops && !game.moreTime ? 'Time boosts used · Light up the stands!' : undefined;
