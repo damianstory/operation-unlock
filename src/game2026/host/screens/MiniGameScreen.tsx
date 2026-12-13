@@ -11,23 +11,21 @@ import { OrbitOverlay, type OrbitState } from './OrbitOverlay';
 import { CafeOverlay } from './CafeOverlay';
 import type { GameInfo } from '../../minigames/registry';
 import type { MiniGame, MiniHud, MiniInput } from '../../minigames/MiniGame';
-import { artUrl } from '../../render/assets';
-import { theatreFrame } from '../../render/theatre';
-import type { PlayerRole, Screen } from '../../types';
-import { MissionRail } from '../MissionRail';
-import { Tumblers } from '../Tumblers';
+import { Guinea } from '../../minigames/Guinea';
+import { GymOverlay, type GymState } from './GymOverlay';
+import type { CheerKind, PlayerRole } from '../../types';
 import type { HostSession, InputHandler } from '../useHostSession';
 
 /** What HostApp can ask the running mini-game to do. */
 export interface GameApi {
   /** Dev toolbar: win now. */
   debugWin(): void;
+  cheer?(kind: CheerKind): void;
 }
 
 interface Props {
   info: GameInfo;
   session: HostSession;
-  unlocked: boolean[];
   hype: number;
   spendHype(): boolean;
   /** The screen puts its phone-input handler here; HostApp forwards messages to it. */
@@ -42,7 +40,7 @@ interface Props {
   onTeamWipeout(): void;
 }
 
-type Phase = 'brief' | 'ready' | 'playing' | 'won' | 'lost' | 'wipeout';
+type Phase = 'brief' | 'ready' | 'playing' | 'judging' | 'won' | 'lost' | 'wipeout';
 
 interface View {
   phase: Phase;
@@ -52,16 +50,15 @@ interface View {
   hud: MiniHud;
   court?: CourtState;
   orbit?: OrbitState;
+  gym?: GymState;
   celebration: boolean;
   rewardLabel?: string;
 }
 
-const NAME: Record<PlayerRole, string> = { austin: 'AUSTIN', maddy: 'MADDY' };
-const PORTRAIT: Record<PlayerRole, string> = { austin: 'hub/austin-portrait', maddy: 'hub/maddy-portrait' };
 const MAX_TRIES = CONFIG.team.maxTriesPerRound;
 
 /** One mini-game on the TV: how-to card, countdown, play, then a win, 1 retry, or team wipeout. */
-export function MiniGameScreen({ info, session, unlocked, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
+export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View | null>(null);
 
@@ -171,6 +168,9 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
     };
 
     apiRef.current = {
+      cheer: kind => {
+        if (phase === 'playing' && game instanceof Guinea) game.cheer(kind);
+      },
       debugWin: () => {
         if (phase === 'playing' || phase === 'ready' || phase === 'brief') {
           setPhase('playing');
@@ -254,11 +254,16 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
       if (phase === 'playing') {
         if (game.canUseHype && spendHype()) game.addLife();
         game.tick(dt, input);
+        if (game.status === 'won') live.current.onWin();
+        if (game instanceof Guinea && game.atFinish) setPhase('judging', now);
+      } else {
+        game.fx.update(dt);
+      }
+      // Save the result on the crossing frame, then give both outcomes a dismount.
+      if (phase === 'playing' || (phase === 'judging' && now - phaseStart >= 2800)) {
         if (game.status === 'won') {
           sfx.fanfare();
-          if (info.id === 'guinea') soundtrack.say('tumbler');
           setPhase('won', now);
-          live.current.onWin();
         } else if (game.status === 'lost') {
           sfx.fail();
           if (attempt >= MAX_TRIES) {
@@ -269,9 +274,6 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
             setPhase('lost', now);
           }
         }
-      } else {
-        // Keep confetti and sparks moving behind the cards.
-        game.fx.update(dt);
       }
       for (const snd of game.drainSounds()) {
         if (snd.name === 'coin') sfx.coin(snd.arg);
@@ -285,12 +287,16 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
       const winAge = phase === 'won' ? (now - phaseStart) / 1000 : 0;
       const celebration = winAge >= (game instanceof Hoops ? .7 : .9);
       if (game instanceof Hoops) game.frameCourt(ctx, dt, live.current.hype, winAge, reduced);
+      if (game instanceof Guinea) {
+        game.reduced = reduced;
+        if (game.atFinish) game.finishAge = phase === 'judging' ? (now - phaseStart) / 1000 : 2.8;
+      }
       if (game instanceof Protein) game.reduced = reduced;
       if (game instanceof Boba) {
         game.reduced = reduced;
         game.winAge = winAge;
       }
-      if (info.id !== 'guinea' && !lockPlayed && winAge >= (game instanceof Hoops ? 1.13 : 1.33)) {
+      if (!lockPlayed && winAge >= (game instanceof Hoops ? 1.13 : 1.33)) {
         lockPlayed = true;
         sfx.lock();
         soundtrack.say('tumbler');
@@ -300,7 +306,6 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
       else game.draw(ctx);
       game.fx.draw(ctx);
       ctx.restore();
-      if (info.id === 'guinea') ctx.drawImage(theatreFrame(), 0, 0);
 
       const hud = game.hud();
       const court = game instanceof Hoops ? {
@@ -310,20 +315,25 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
       const orbit = game instanceof Protein ? {
         wave: game.wave, power: Math.ceil(game.power), hair: Math.ceil(game.hairSplat * 20) * 5,
       } : undefined;
-      const rewardLabel = game instanceof Boba || game instanceof Protein ? game.rewardLabel :
+      const gym = game instanceof Guinea ? {
+        tier: game.tier, seconds: game.secondsLeft, progress: Math.min(100, Math.round(game.distance / game.length * 100)),
+        needed: Math.max(0, game.target - game.points),
+      } : undefined;
+      const rewardLabel = game instanceof Boba || game instanceof Protein || game instanceof Guinea ? game.rewardLabel :
         game instanceof Hoops && !game.moreTime ? 'Time boosts used · Light up the stands!' : undefined;
-      const next: View = { phase, count, attempt, controller, hud, court, orbit, celebration, rewardLabel };
+      const next: View = { phase, count, attempt, controller, hud, court, orbit, gym, celebration, rewardLabel };
       const key = [
         phase, count, attempt, controller, hud.lives, hud.maxLives, hud.goalValue,
         hud.timeLeft === null ? '' : Math.ceil(hud.timeLeft), hud.score, Math.round(hud.progress * 100),
-        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel, orbit?.power, orbit?.hair,
+        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel, orbit?.power, orbit?.hair, gym?.tier, gym?.progress, gym?.seconds,
       ].join('|');
       if (key !== viewKey) {
         viewKey = key;
         setView(next);
       }
       s.setPublic({
-        phase: phase === 'playing' ? 'playing' : phase === 'ready' ? 'ready' : phase === 'brief' ? 'brief' : 'card',
+        phase: phase === 'won' || phase === 'lost' || phase === 'wipeout' ? 'card' : phase,
+        tier: gym?.tier,
         controller,
         star: info.star,
         pad: info.pad,
@@ -361,119 +371,20 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
     };
   }, [info, inputRef, apiRef, spendHype]);
 
-  const hud = view?.hud;
   const phase = view?.phase ?? 'brief';
-  const other: PlayerRole = info.star === 'austin' ? 'maddy' : 'austin';
 
   return (
     <div className={`ou26-screen ou26-stage is-${info.id}`}>
       <canvas ref={canvasRef} className="ou26-canvas" width={BOARD.width} height={BOARD.height} />
 
-      {view && info.id !== 'guinea' && (view.celebration
+      {view && (view.celebration
         ? <LockVictory slot={info.slot} controller={view.controller} />
         : <>
             {view.court && <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />}
             {info.id === 'boba' && <CafeOverlay {...view} lives={view.hud.lives} room={session.room} hype={hype} />}
+            {view.gym && <GymOverlay {...view} gym={view.gym} room={session.room} hype={hype} />}
             {view.orbit && <OrbitOverlay {...view} orbit={view.orbit} room={session.room} hype={hype} />}
           </>)}
-
-      {info.id === 'guinea' && <>
-      <aside className="ou26-hud is-left">
-        <div className="ou26-hud-stage">ROUND {info.slot} / 5</div>
-        <div className={`ou26-try-pill${(view?.attempt ?? 1) >= MAX_TRIES ? ' is-final' : ''}`}>
-          {(view?.attempt ?? 1) >= MAX_TRIES ? `FINAL TRY · ${MAX_TRIES} / ${MAX_TRIES}` : `TRY ${view?.attempt ?? 1} / ${MAX_TRIES}`}
-        </div>
-        <div className={`ou26-turn is-${info.star}`}>
-          <img src={artUrl(PORTRAIT[info.star])} alt={NAME[info.star]} className="ou26-turn-art" />
-          <b>{NAME[info.star]}</b>
-          <small>{info.short}</small>
-          <em>{view?.controller ? `${NAME[view.controller]}'s phone` : 'Laptop controls'}</em>
-        </div>
-        {hud && hud.maxLives > 0 && (
-          <div className="ou26-lives">
-            <small>LIVES</small>
-            <div className="ou26-hearts">
-              {Array.from({ length: Math.max(hud.maxLives, hud.lives) }, (_, i) => (
-                <span key={i}>{i < hud.lives ? '❤️' : '🖤'}</span>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="ou26-howto">
-          <small>CONTROLS</small>
-          {info.pad.move && <em>Slide or ← → / mouse: {info.pad.move.toLowerCase()}</em>}
-          {info.pad.action && (
-            <em>
-              {info.pad.action2 ? 'Button / ↑' : 'Button / Space / click'}: {info.pad.action.replace(/[▲▼] /, '').toLowerCase()}
-            </em>
-          )}
-          {info.pad.action2 && <em>Button / ↓: {info.pad.action2.replace(/[▲▼] /, '').toLowerCase()}</em>}
-        </div>
-        <div className="ou26-catch">
-          <small>{NAME[other]} &amp; FAMILY</small>
-          <em>cheer on your phones: a full hype meter = +1 life</em>
-        </div>
-      </aside>
-
-      <aside className="ou26-hud is-right">
-        <div className="ou26-hud-stage">THE VAULT</div>
-        <Tumblers unlocked={unlocked} compact />
-        <div className="ou26-remaining">
-          <small>{hud?.goalLabel ?? 'GOAL'}</small>
-          <b>{hud?.goalValue ?? ''}</b>
-          <div className="ou26-goal-bar">
-            <div style={{ width: `${Math.round((hud?.progress ?? 0) * 100)}%` }} />
-          </div>
-        </div>
-        {hud && hud.timeLeft !== null && (
-          <div className={`ou26-clock${hud.timeLeft <= 10 ? ' is-low' : ''}`}>
-            <small>TIME</small>
-            <b>{Math.max(0, Math.ceil(hud.timeLeft))}</b>
-          </div>
-        )}
-        <div className="ou26-hype">
-          <small>FAMILY HYPE</small>
-          <div className="ou26-hype-bar">
-            <div style={{ width: `${Math.min(100, hype)}%` }} />
-          </div>
-          <em>full meter = +1 life</em>
-        </div>
-        <div className="ou26-jointag">
-          JOIN: <b>{session.room}</b>
-        </div>
-      </aside>
-
-      {phase === 'brief' && (
-        <div className="ou26-titlecard is-brief">
-          <MissionRail current={`game${info.slot}` as Screen} unlocked={unlocked} />
-          <div className="ou26-brief-head">
-            <img src={artUrl(PORTRAIT[info.star])} alt={NAME[info.star]} className="ou26-brief-portrait" />
-            <div>
-              <div className="ou26-kicker">
-                ROUND {info.slot} · {NAME[info.star]}&apos;S MISSION
-              </div>
-              <h2>{info.title}</h2>
-            </div>
-          </div>
-          <p className="ou26-objective">{info.objective}</p>
-          <div className="ou26-legend">
-            {info.legend.map((item) => (
-              <div key={item.label} className={`ou26-legend-chip${item.tone ? ` is-${item.tone}` : ''}`}>
-                <img src={artUrl(item.art)} alt="" />
-                <span>{item.label}</span>
-              </div>
-            ))}
-          </div>
-          <ul className="ou26-rules">
-            {info.howTo.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <div className="ou26-skip">{NAME[info.star]}: press your button (or Space) when you are ready</div>
-        </div>
-      )}
-
-      </>}
 
       {phase === 'ready' && view && (
         <div className="ou26-countdown" key={view.count}>
@@ -500,17 +411,6 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
           <p className="ou26-objective">Each round allows 1 retry before a full team reset.</p>
           <p>Shake it off — Austin &amp; Maddy start over from Round 1 together!</p>
           <div className="ou26-skip">Press your button, click, or press Space to restart from Round 1</div>
-        </div>
-      )}
-
-      {phase === 'won' && info.id === 'guinea' && (
-        <div className="ou26-clearcard">
-          <MissionRail current={(info.slot === 4 ? 'birds' : `game${info.slot + 1}`) as Screen} unlocked={unlocked} />
-          <div className="ou26-kicker">ROUND {info.slot} CLEAR</div>
-          <h2>TUMBLER {info.slot} CRACKED!</h2>
-          <div className="ou26-clear-tile">{CONFIG.revealCharactersEarly ? CONFIG.code[info.slot - 1] : '🔓'}</div>
-          <p>{info.slot === 4 ? 'All four tumblers are open! Next up: the mystery final lock…' : `Next up: ${NAME[other]}!`}</p>
-          <div className="ou26-skip">Space, click or phone to continue</div>
         </div>
       )}
     </div>

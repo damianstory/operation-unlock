@@ -190,7 +190,8 @@ async function main() {
       console.log('  [cap]', filename);
       if (opts.skipBrief) {
         await page.keyboard.press('Shift+N');
-        await page.waitForTimeout(1550);
+        await page.waitForSelector('.court-victory', { timeout: 4000 });
+        await page.waitForTimeout(660);
         await page.screenshot({ path: path.join(OUT, filename.replace('.png', '-win.png')) });
       }
     };
@@ -241,9 +242,16 @@ async function main() {
     await jumpAndCapture('4 Guinea pig', '05-guinea.png', {
       skipBrief: true,
       after: async () => {
-        await page.waitForTimeout(1600);
-        await page.keyboard.press('ArrowUp');
-        await page.waitForTimeout(550);
+        const up = phone.locator('.is-guinea .is-slam');
+        const down = phone.locator('.is-guinea .is-flip');
+        const lane = phone.locator('.ou26c-lanes .active');
+        await up.click();
+        await lane.filter({ hasText: 'BEAM' }).waitFor({ timeout: 2000 });
+        await up.click();
+        await lane.filter({ hasText: 'HIGH BAR' }).waitFor({ timeout: 2000 });
+        await down.click();
+        await lane.filter({ hasText: 'BEAM' }).waitFor({ timeout: 2000 });
+        await page.waitForTimeout(1200);
       },
     });
 

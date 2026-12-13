@@ -71,6 +71,7 @@ export function LockVictory({ slot, controller }: { slot: GameSlot; controller: 
       <div className="court-locks" aria-label={slot + ' of 4 locks open'}>
         {([1, 2, 3, 4] as const).map(n => <b key={n}>{n <= slot ? <img src={artUrl(locks[n].art)} alt="" /> : '?'}</b>)}
       </div>
+      {!next && <div className="court-billing">All four locks open…</div>}
       {next && <div className="court-next"><img src={artUrl('hub/' + next.toLowerCase() + '-portrait')} alt="" /> {next}, you’re up! <span>{title} ▶</span></div>}
       <small>{pass ? 'Sharing one phone? Pass it to ' + next + '.' : 'Tap Continue, click or press Space'}</small>
     </div>

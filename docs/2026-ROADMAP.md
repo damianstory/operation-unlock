@@ -100,11 +100,24 @@ Lint, build and 48 tests passed. Real device checks remain in §7.
 
 ## 5. Maddy · Wheek-lympics
 
-- [ ] Extend Gerald's run, takeoff, flip, landing and panic poses. Add dust to Cody's chase.
-- [ ] Give the mat depth, separate the three lanes, keep incoming hazards clear of UI,
+- [x] Extend Gerald's run, takeoff, flip, landing and panic poses. Add dust to Cody's chase.
+- [x] Give the mat depth, separate the three lanes, keep incoming hazards clear of UI,
       retain the personal gags and test visibility at maximum speed.
-- [ ] Add distinct judges, a final dismount and score reveal. Keep the 9.0 goal unambiguous.
-- [ ] Let family cheers lift personalized signs in the audience.
+- [x] Add distinct judges, a final dismount and score reveal. Keep the 9.0 goal unambiguous.
+- [x] Let family cheers lift personalized signs in the audience.
+
+One Nano Banana 3 sprite sheet adds two judges and Gerald's panic and salute.
+Gemini Neon Extra High recommended foreground judges, a clear sprint lane and a
+score reveal on both outcomes. Scores now use earned tenths. A one-point miss
+incorrectly displayed 9.0 on 57 of 60 courses before the change and zero afterward.
+Cheers lift signs and can add two hearts per attempt, at least 15 seconds apart.
+
+In 60 first-try simulations at 200 ms between decisions the player won 59.
+At 250 ms it won 44. Chrome verified the shared phone's up/down controls, a forced
+one-point miss and retry, a full 82.6-second keyboard retry to 10.0, save before
+the fourth lock, and a spectator's GO MADDY sign. Inspected the fast final stretch,
+judges, phone orientations and fourth lock. Lint, build, 51 tests and the visual
+walkthrough passed without console errors or failed assets.
 
 ## 6. The whole room
 

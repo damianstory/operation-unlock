@@ -154,6 +154,7 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   const hoops = state.screen === 'game1';
   const boba = state.screen === 'game2';
   const protein = state.screen === 'game3';
+  const gym = state.screen === 'game4';
   const playing = state.phase === 'playing';
   let label = pad?.action ?? 'GO!';
   let sub = pad?.hold ? 'tap or hold' : 'tap';
@@ -163,6 +164,9 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   } else if (state.phase === 'ready') {
     label = 'GET SET…';
     sub = '';
+  } else if (state.phase === 'judging') {
+    label = 'SCORES…';
+    sub = 'Watch the judges!';
   } else if (state.phase === 'card') {
     label = 'CONTINUE ▶';
     sub = '';
@@ -172,13 +176,15 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   }
 
   return (
-    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : boba ? ' is-boba' : protein ? ' is-protein' : ''}`}>
+    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : boba ? ' is-boba' : protein ? ' is-protein' : gym ? ' is-guinea' : ''}`}>
       <div className="ou26c-hint">
-        {hoops ? 'AUSTIN · BUZZER BEATER' : boba ? 'MADDY · BOBA RUSH' : protein ? 'AUSTIN · PROTEIN INVADERS' : '👀 EYES ON THE TV'}
+        {hoops ? 'AUSTIN · BUZZER BEATER' : boba ? 'MADDY · BOBA RUSH' : protein ? 'AUSTIN · PROTEIN INVADERS' : 'MADDY · WHEEK-LYMPICS'}
         {state.lives > 0 && <> · {(boba ? '⭐' : '❤️').repeat(Math.min(6, state.lives))}</>}
       </div>
+      {gym && playing && <div className="ou26c-lanes">{['FLOOR', 'BEAM', 'HIGH BAR'].map((label, i) =>
+        <span key={label} className={i === state.tier ? 'active' : ''}>{label}</span>)}</div>}
       {(pad?.action || !playing) && (
-        <button className={`ou26c-big ${playing ? 'is-move is-slam' : 'is-fire'}`} disabled={state.phase === 'ready'} aria-disabled={waitingForBall} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
+        <button className={`ou26c-big ${playing ? 'is-move is-slam' : 'is-fire'}`} disabled={state.phase === 'ready' || state.phase === 'judging'} aria-disabled={waitingForBall} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
           {label}
           {sub && <small>{sub}</small>}
         </button>

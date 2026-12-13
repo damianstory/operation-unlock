@@ -166,6 +166,51 @@ describe('every mini-game can be won with skill', () => {
     }
   });
 
+  it('WHEEK-LYMPICS: the displayed score agrees with the finish decision, even one point short', () => {
+    for (const seed of [1, 7, 11, 20]) {
+      for (const delta of [-1, 0, 1]) {
+        const game = new Guinea(1, seed);
+        game.points = game.target + delta;
+        game.distance = game.length - 1;
+        game.tick(DT, idle());
+        expect(game.status).toBe(delta < 0 ? 'lost' : 'won');
+        expect(Number(game.hud().goalValue) >= 9).toBe(game.status === 'won');
+        if (delta === 0) expect(game.hud().goalValue).toBe('9.0');
+      }
+    }
+  });
+
+  it('WHEEK-LYMPICS: a rapid two-lane move clears the intermediate obstacle but staying there costs a heart', () => {
+    for (const doubleTap of [true, false]) {
+      const game = new Guinea(1, 5);
+      game.things = [{ tier: 1, kind: 'hurdle', at: 25, beatAt: 25, done: false }];
+      game.tick(DT, { ...idle(), pressed: true, pressed2: true });
+      expect(game.tier).toBe(1);
+      game.tick(DT, { ...idle(), pressed: doubleTap });
+      for (let i = 0; i < 10; i++) game.tick(DT, idle());
+      expect(game.lives).toBe(CONFIG.guinea.lives - (doubleTap ? 0 : 1));
+    }
+  });
+
+  it('WHEEK-LYMPICS: family signs do not buy a score or grant unlimited hearts', () => {
+    const game = new Guinea(1, 7);
+    game.addLife();
+    expect(game.lives).toBe(CONFIG.guinea.lives + 1);
+    for (let i = 0; i < 20; i++) {
+      game.time += 20;
+      game.cheer('squeak');
+      game.addLife();
+    }
+    expect(game.lives).toBe(CONFIG.guinea.lives + 1);
+    game.lives = 1;
+    game.addLife();
+    game.time += 20;
+    game.addLife();
+    expect(game.lives).toBe(2);
+    expect(game.points).toBe(0);
+    expect(game.canUseHype).toBe(false);
+  });
+
   it('WHEEK-LYMPICS: a safe run with too few carrots does not win', () => {
     const game = new Guinea(1, 7);
     game.things = game.things.filter((t) => t.kind === 'carrot' || t.kind === 'star' || t.kind === 'gold').map((t) => ({ ...t, tier: 2 }));

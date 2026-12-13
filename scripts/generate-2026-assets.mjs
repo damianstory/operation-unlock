@@ -721,6 +721,17 @@ const ASSETS = [
       `${STYLE_LOCK} A 16:9 horizontally seamless transparent RGBA midground parallax layer matching the Olympic gymnastics arena in the second reference image. Paint ONLY festive triangular colorful bunting flags strung cleanly across the top 18% and low cheering stadium spectator railings along the lower band (62% to 82% height), keeping the center and bottom completely transparent so gameplay apparatus and characters stay 100% unobstructed. Left and right edges match seamlessly. No text.`,
   },
   {
+    id: 'guinea/podium',
+    tier: 2,
+    background: 'transparent',
+    aspect: '1:1',
+    size: '1K',
+    outW: 640,
+    refs: ['style-bible', 'guinea/gerald-run1', 'guinea/judge'],
+    prompt:
+      `${STYLE_LOCK} One transparent square sprite sheet with exactly four isolated characters in a precise 2 by 2 grid. Keep each character completely within its own quadrant centered at 25% or 75% of width and height, 12% clear padding in each cell. No text, no panel lines, no scorecards, no shadows. Top left is the same calico guinea pig from reference two in a comically panicked skid facing RIGHT, wild eyes, forepaws outstretched, one sweat drop. Top right is the same calico guinea pig facing slightly right, triumphant gymnastics landing salute with its tiny paws high and happy eyes, same headband and pink singlet. Bottom left is an original dark-skinned female adult gymnastics judge with high puff hair and a pink hairband, navy blazer and gold pin, eyes wide and clapping delightedly, front facing bust in the same style and framing as reference three. Bottom right is an original elderly female judge, silver hair bun, red cat-eye glasses and navy blazer, amused one eyebrow raised, gold lapel pin, front facing bust. Four distinct cutouts, each readable at small size.`,
+  },
+  {
     id: 'guinea/gerald-run2',
     tier: 2,
     background: 'transparent',

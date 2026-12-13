@@ -110,6 +110,7 @@ export const GAME_ART = {
     'guinea/treat-star',
     'guinea/treat-medal',
     'guinea/judge',
+    'guinea/podium',
   ],
   homework: ['homework/bg', 'homework/boss', 'homework/boss-hit'],
   birds: [

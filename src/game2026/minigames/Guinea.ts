@@ -6,7 +6,9 @@
  */
 import { BOARD, CONFIG } from '../config';
 import { drawParallaxX, drawSprite } from '../render/assets';
-import { FIELD, MiniGame, clamp, type MiniHud, type MiniInput } from './MiniGame';
+import { drawJudges, drawMat, drawSigns, pawDust, pose } from '../render/gym';
+import type { CheerKind } from '../types';
+import { MiniGame, clamp, type MiniHud, type MiniInput } from './MiniGame';
 
 const THING_ART: Record<Kind, string> = {
   cody: 'guinea/obs-cody-1',
@@ -26,7 +28,9 @@ const BEAT = 380;
 /** Extra leftward sprint speed for Cody the golden retriever once he enters the screen. */
 const CODY_RUN = 230;
 /** Horizontal lead distance from PLAYER_X where Cody starts charging into view. */
-const CODY_TRIGGER_DX = 1320;
+const CODY_TRIGGER_DX = 1380;
+const CHARGE = 550;
+const TROT = 38;
 
 type Kind = 'cody' | 'hurdle' | 'poop' | 'carrot' | 'star' | 'gold';
 
@@ -56,6 +60,50 @@ export class Guinea extends MiniGame {
   private y = TIER_Y[0];
   private flip = 0;
   private combo = 0;
+  private direction = 1;
+  private changeGrace = 0;
+  private boosts = 0;
+  private boostReady = 0;
+  private sign = '';
+  private signUntil = 0;
+  reduced = false;
+  finishAge = 0;
+
+  get atFinish() { return this.distance >= this.length; }
+
+  get secondsLeft() {
+    // Integral of 1 / speed over the remaining course, accounting for acceleration.
+    const [start, end] = C.speed;
+    if (start === end) return Math.ceil((this.length - this.distance) / this.speed);
+    return Math.ceil(Math.log(end * this.pace / this.speed) * this.length / ((end - start) * this.pace));
+  }
+
+  cheer(kind: CheerKind) {
+    this.sign = { swish: 'AUSTIN SAYS 10!', boba: 'GO MADDY!', confetti: 'GO GERALD!', squeak: 'WHEEK! WHEEK!' }[kind];
+    this.signUntil = this.time + 1.6;
+  }
+
+  override get canUseHype() {
+    return this.boosts < 2 && this.time >= this.boostReady && this.lives < this.maxLives + 1;
+  }
+
+  get rewardLabel() {
+    if (this.boosts >= 2) return 'Raise a sign!';
+    if (this.lives > this.maxLives) return 'Full hearts · Raise a sign!';
+    if (this.boostReady > this.time) return 'Ready in ' + Math.ceil(this.boostReady - this.time) + 's';
+    return '+1 heart';
+  }
+
+  override addLife() {
+    if (this.status !== 'playing' || !this.canUseHype) return;
+    this.boosts++;
+    this.boostReady = this.time + 15;
+    this.lives++;
+    this.sign = '+1 HEART!';
+    this.signUntil = this.time + 1.5;
+    this.sound('extraBall');
+    this.fx.ring(PLAYER_X, this.y - 54, '#ff4794', 108);
+  }
 
   constructor(attempt: number, seed: number) {
     super(C.lives, attempt, seed);
@@ -98,7 +146,8 @@ export class Guinea extends MiniGame {
       for (let t = 0; t < 3; t++) clearStreak[t] = blocked.includes(t) ? 0 : clearStreak[t] + 1;
 
       const localV = C.speed[0] + (C.speed[1] - C.speed[0]) * f;
-      const codyLead = CODY_TRIGGER_DX * (CODY_RUN / (localV + CODY_RUN));
+      // A slow entrance then a short sprint keeps Cody separate from the next beat.
+      const codyLead = (CODY_TRIGGER_DX - CHARGE) * TROT / (localV + TROT) + CHARGE * CODY_RUN / (localV + CODY_RUN);
 
       for (const tier of blocked) {
         let kind: Kind;
@@ -132,7 +181,8 @@ export class Guinea extends MiniGame {
 
   /** Judges' score: 9.0 exactly at the target. */
   get judges(): number {
-    return Math.min(10, 5 + 4 * (this.points / this.target));
+    // Award completed tenths. Rounding a near miss up to 9.0 contradicts the loss.
+    return Math.min(10, 5 + Math.floor(40 * this.points / this.target) / 10);
   }
 
   private get speed(): number {
@@ -141,8 +191,9 @@ export class Guinea extends MiniGame {
   }
 
   protected update(dt: number, input: MiniInput): void {
+    this.changeGrace = Math.max(0, this.changeGrace - dt);
     if (input.pressed && this.tier < 2) this.move(1);
-    if (input.pressed2 && this.tier > 0) this.move(-1);
+    else if (input.pressed2 && this.tier > 0) this.move(-1);
 
     this.distance += this.speed * dt;
     this.y += (TIER_Y[this.tier] - this.y) * Math.min(1, dt * 18);
@@ -152,7 +203,7 @@ export class Guinea extends MiniGame {
       if (t.done) continue;
       // Cody actively sprints LEFT toward the guinea pig once he enters view!
       if (t.kind === 'cody' && t.at - this.distance <= CODY_TRIGGER_DX) {
-        t.at -= CODY_RUN * this.pace * dt;
+        t.at -= (t.at - this.distance > CHARGE ? TROT : CODY_RUN) * this.pace * dt;
       }
       const dx = t.at - this.distance;
       if (dx < -90) {
@@ -170,10 +221,11 @@ export class Guinea extends MiniGame {
         this.fx.burst(PLAYER_X + 40, TIER_Y[t.tier] - 50, t.kind === 'carrot' ? '#fb923c' : '#ffd24a', 8, 300);
         this.sound('coin', this.combo);
         if (this.points >= this.target && this.points - worth < this.target) {
-          this.fx.text(FIELD.cx, 330, 'JUDGES: 9.0! NOW STICK THE LANDING', '#7cf26b', 62, 2);
+          this.sign = '9.0! KEEP GOING!';
+          this.signUntil = this.time + 2;
           this.sound('cheer');
         }
-      } else if (Math.abs(dx) < (t.kind === 'cody' ? 68 : 60)) {
+      } else if (this.changeGrace <= 0 && Math.abs(dx) < (t.kind === 'cody' ? 68 : 60)) {
         t.done = true;
         this.combo = 0;
         const why = t.kind === 'cody' ? 'CODY GOT YOU!' : t.kind === 'poop' ? 'EW! POOP!' : 'CRASH!';
@@ -181,22 +233,19 @@ export class Guinea extends MiniGame {
       }
     }
 
-    if (this.distance >= this.length) {
-      if (this.points >= this.target) {
-        this.fx.text(FIELD.cx, 380, `JUDGES SAY ${this.judges.toFixed(1)}! GOLD MEDAL!`, '#ffd24a', 76, 2);
-        this.win();
-      } else {
-        this.fx.text(FIELD.cx, 380, `JUDGES SAY ${this.judges.toFixed(1)}. NEED 9.0`, '#fca5a5', 70, 2);
-        this.status = 'lost';
-      }
+    if (this.atFinish) {
+      if (this.points >= this.target) this.win();
+      else this.status = 'lost';
     }
   }
 
   private move(step: number): void {
+    this.direction = step;
+    this.changeGrace = .05;
     this.tier += step;
     this.flip = 1;
     this.sound(step > 0 ? 'jump' : 'flip');
-    this.fx.burst(PLAYER_X, this.y - 40, '#f0abfc', 6, 240);
+    if (!this.reduced) this.fx.burst(PLAYER_X, this.y - 6, '#fffaee', 9, 185);
   }
 
   hud(): MiniHud {
@@ -214,19 +263,31 @@ export class Guinea extends MiniGame {
   // ---------------------------------------------------------------- drawing
 
   draw(ctx: CanvasRenderingContext2D): void {
+    const time = this.reduced ? 0 : this.time;
+    const travel = this.reduced ? 0 : this.distance;
     // 3-plane distance-driven parallax world synced to this.distance.
-    if (!drawParallaxX(ctx, 'guinea/bg-far', this.distance * 0.16, 0, 0, BOARD.width, BOARD.height)) {
+    if (!drawParallaxX(ctx, 'guinea/bg-far', travel * 0.16, 0, 0, BOARD.width, BOARD.height)) {
       const wall = ctx.createLinearGradient(0, 0, 0, 1080);
       wall.addColorStop(0, '#dbeafe');
       wall.addColorStop(1, '#fbcfe8');
       ctx.fillStyle = wall;
       ctx.fillRect(0, 0, BOARD.width, 1080);
     }
-    drawParallaxX(ctx, 'guinea/bg-mid', this.distance * 0.44, 0, 0, BOARD.width, BOARD.height);
+    ctx.globalAlpha = .64;
+    drawParallaxX(ctx, 'guinea/bg-mid', travel * 0.44, 0, 0, BOARD.width, BOARD.height);
+    ctx.globalAlpha = 1;
+    for (const y of TIER_Y) {
+      const shade = ctx.createLinearGradient(0, y - 205, 0, y);
+      shade.addColorStop(0, '#fffada12');
+      shade.addColorStop(.67, '#fff8e2a1');
+      shade.addColorStop(1, '#fff8e2b6');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, y - 205, BOARD.width, 205);
+    }
 
     // Foreground gymnastics apparatus scrolling at 1.0x speed across the full width.
-    const near = -this.distance % 120;
-    const postScroll = -this.distance % 480;
+    const postScroll = -travel % 480;
+    ctx.globalAlpha = .38;
 
     // High bar uprights & metallic bar (Tier 2).
     for (let x = postScroll - 480; x < BOARD.width + 480; x += 480) {
@@ -235,6 +296,7 @@ export class Guinea extends MiniGame {
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(x + 3, TIER_Y[2], 5, TIER_Y[0] - TIER_Y[2]);
     }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#181024';
     ctx.fillRect(0, TIER_Y[2] - 2, BOARD.width, 18);
     ctx.fillStyle = '#cbd5e1';
@@ -250,32 +312,7 @@ export class Guinea extends MiniGame {
     ctx.fillStyle = '#fde68a';
     ctx.fillRect(0, TIER_Y[1], BOARD.width, 8);
 
-    // Spring floor mat (Tier 0) — vibrant Olympic royal blue with rhythmic mat seams.
-    ctx.fillStyle = '#181024';
-    ctx.fillRect(0, TIER_Y[0] - 4, BOARD.width, 6);
-    const matGrad = ctx.createLinearGradient(0, TIER_Y[0], 0, 1080);
-    matGrad.addColorStop(0, '#2563eb');
-    matGrad.addColorStop(1, '#1d4ed8');
-    ctx.fillStyle = matGrad;
-    ctx.fillRect(0, TIER_Y[0], BOARD.width, 1080 - TIER_Y[0]);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-    for (let x = near - 120; x < BOARD.width + 120; x += 120) ctx.fillRect(x, TIER_Y[0], 56, 1080 - TIER_Y[0]);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(0, TIER_Y[0] + 2, BOARD.width, 5);
-
-    // Clean understated tier pill labels along the left arena edge.
-    ctx.font = '21px "Lilita One", "Arial Black", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    (['FLOOR', 'BEAM', 'HIGH BAR'] as const).forEach((name, i) => {
-      const ly = TIER_Y[i] - 188 + (i === 0 ? 34 : 0);
-      ctx.fillStyle = 'rgba(24, 16, 36, 0.52)';
-      ctx.beginPath();
-      ctx.roundRect(FIELD.left + 16, ly - 17, 118, 34, 10);
-      ctx.fill();
-      ctx.fillStyle = '#fff7e6';
-      ctx.fillText(name, FIELD.left + 28, ly + 1);
-    });
+    drawMat(ctx, TIER_Y[0], travel);
 
     // Course treats, Cody the running golden retriever, hurdles & guinea pig poops.
     for (const t of this.things) {
@@ -284,7 +321,7 @@ export class Guinea extends MiniGame {
       if (t.done && POINTS[t.kind]) continue;
       const base = TIER_Y[t.tier];
       if (POINTS[t.kind]) {
-        const y = base - 64 + Math.sin(this.time * 6 + t.beatAt) * 8;
+        const y = base - 64 + Math.sin(time * 6 + t.beatAt) * 8;
         const glow = ctx.createRadialGradient(x, y, 6, x, y, 54);
         glow.addColorStop(0, t.kind === 'carrot' ? 'rgba(251, 146, 60, 0.5)' : 'rgba(255, 210, 74, 0.65)');
         glow.addColorStop(1, 'rgba(255, 210, 74, 0)');
@@ -294,8 +331,9 @@ export class Guinea extends MiniGame {
         if (!drawSprite(ctx, THING_ART[t.kind], x, y, sz)) this.emoji(ctx, ICON[t.kind], x, y, t.kind === 'gold' ? 70 : 58);
       } else if (t.kind === 'cody') {
         ctx.globalAlpha = t.done ? 0.35 : 1;
-        const stride = Math.floor(this.time * 10 + t.beatAt * 0.01) % 2;
-        const hop = Math.abs(Math.sin(this.time * 16 + t.beatAt)) * 12;
+        const stride = Math.floor(time * 10 + t.beatAt * 0.01) % 2;
+        const hop = this.reduced ? 0 : Math.abs(Math.sin(time * 16 + t.beatAt)) * 12;
+        if (!this.reduced && !t.done) pawDust(ctx, x + 41, base - 4, time + t.beatAt);
         // Ground shadow under Cody.
         ctx.fillStyle = 'rgba(24, 16, 36, 0.28)';
         ctx.beginPath();
@@ -332,8 +370,8 @@ export class Guinea extends MiniGame {
     }
 
     // Finish line banner.
-    const finishX = PLAYER_X + (this.length - this.distance);
-    if (finishX < BOARD.width + 120) {
+    const finishX = PLAYER_X + (this.length - this.distance) - this.finishAge * 730;
+    if (finishX < BOARD.width + 120 && finishX > -120 && !(this.reduced && this.finishAge)) {
       for (let i = 0; i < 14; i++) {
         ctx.fillStyle = i % 2 === 0 ? '#181024' : '#fff7e6';
         ctx.fillRect(finishX, TIER_Y[2] - 60 + i * 44, 26, 44);
@@ -343,73 +381,50 @@ export class Guinea extends MiniGame {
       this.emoji(ctx, '🏁', finishX + 26, TIER_Y[2] - 110, 80);
     }
 
-    const blink = this.invulnerable > 0 && Math.floor(this.time * 12) % 2 === 0;
+    if (this.finishAge > 0) this.dismount(ctx);
+    else this.run(ctx, time);
+    if (this.signUntil > this.time && !this.finishAge) {
+      drawSigns(ctx, this.sign, this.reduced ? 1 : Math.min(1, (this.signUntil - this.time) * 5), time);
+    }
+    drawJudges(ctx, this.judges, this.finishAge, this.reduced);
+  }
 
-    // Soft grounded shadow on the current apparatus.
-    ctx.fillStyle = 'rgba(24, 16, 36, 0.28)';
+  private run(ctx: CanvasRenderingContext2D, time: number) {
+    const flip = this.reduced ? 0 : this.flip;
+    const panic = this.invulnerable > .8 || this.things.some(t =>
+      !t.done && t.tier === this.tier && t.kind === 'cody' && t.at - this.distance < 310 && t.at >= this.distance);
+    const stride = Math.sin(time * 16);
+    const hop = flip > 0 ? 22 * Math.sin(flip * Math.PI) : Math.abs(stride) * 11;
+    const squash = flip > 0 && flip < .26 ? Math.sin(flip / .26 * Math.PI) * .19 : -.055 * Math.abs(stride);
+    const air = flip > .22 && flip < .91;
+    const rot = air ? -this.direction * (.91 - flip) / .69 * Math.PI * 2 : stride * .05;
+    ctx.fillStyle = '#24133556';
     ctx.beginPath();
-    ctx.ellipse(PLAYER_X, TIER_Y[this.tier] + 4, 52 - this.flip * 18, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(PLAYER_X, TIER_Y[this.tier] + 4, 57 - flip * 22, 10, 0, 0, Math.PI * 2);
     ctx.fill();
-
-    // Animated Guinea Pig Gymnast (2-frame run cycle + midair somersault sprite).
-    ctx.globalAlpha = blink ? 0.4 : 1;
-    const hop = this.flip > 0.08 ? 0 : Math.abs(Math.sin(this.time * 12)) * 11;
-    const pigArt =
-      this.flip > 0.08
-        ? 'guinea/gerald-flip'
-        : Math.floor(this.time * 10) % 2 === 0
-          ? 'guinea/gerald-run1'
-          : 'guinea/gerald-run2';
-    const pigRot = this.flip > 0.08 ? (1 - this.flip) * Math.PI * 2 : Math.sin(this.time * 12) * 0.05;
-    const squash = this.flip > 0 && this.flip < 0.25 ? Math.sin((this.flip / 0.25) * Math.PI) * 0.14 : 0;
     ctx.save();
-    ctx.translate(PLAYER_X, this.y - 62 - hop);
-    ctx.scale(1 + squash, 1 - squash * 0.85);
-    const drewPig = drawSprite(ctx, pigArt, 0, 0, 156, { rot: pigRot });
+    if (!this.reduced && this.invulnerable > 0 && !panic && Math.floor(time * 12) % 2 === 0) ctx.globalAlpha = .48;
+    ctx.translate(PLAYER_X, (this.reduced ? TIER_Y[this.tier] : this.y) - hop);
+    ctx.scale(1 + squash, 1 - squash);
+    if (air || !panic || !pose(ctx, 0, 0, -66, 178)) {
+      const art = air ? 'guinea/gerald-flip' : stride >= 0 ? 'guinea/gerald-run1' : 'guinea/gerald-run2';
+      if (!drawSprite(ctx, art, 0, -61, 171, { rot })) this.emoji(ctx, '🐹', 0, -60, 104, rot);
+    }
     ctx.restore();
-    if (!drewPig) {
-      this.emoji(ctx, '🐹', PLAYER_X, this.y - 56 - hop, 104, this.flip * Math.PI * 2);
-    }
-    ctx.globalAlpha = 1;
+  }
 
-    // Clean top course progress rail.
-    const k = clamp(this.distance / this.length, 0, 1);
-    const barX = FIELD.left + 160;
-    const barW = FIELD.width - 320;
-    ctx.fillStyle = 'rgba(24, 16, 36, 0.72)';
-    ctx.strokeStyle = 'rgba(255, 247, 230, 0.85)';
-    ctx.lineWidth = 3;
+  private dismount(ctx: CanvasRenderingContext2D) {
+    const k = this.reduced ? 1 : Math.min(1, this.finishAge / .76);
+    const x = PLAYER_X - k * 246;
+    const base = this.y + (TIER_Y[0] - this.y) * k;
+    const height = (this.tier === 2 ? 150 : 280) * 4 * k * (1 - k);
+    const size = 174 + 155 * k;
+    ctx.fillStyle = '#23183255';
     ctx.beginPath();
-    ctx.roundRect(barX, 74, barW, 20, 10);
+    ctx.ellipse(x, TIER_Y[0] + 6, 110 - height / 4, 19, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ec4899';
-    ctx.beginPath();
-    ctx.roundRect(barX, 74, Math.max(18, barW * k), 20, 10);
-    ctx.fill();
-    if (!drawSprite(ctx, 'guinea/gerald-run1', barX + barW * k, 82, 54)) {
-      this.emoji(ctx, '🐹', barX + barW * k, 84, 38);
-    }
-    this.emoji(ctx, '🏁', barX + barW + 24, 84, 38);
-
-    // Three animated Olympic judges holding live score paddles.
-    for (let i = 0; i < 3; i++) {
-      const x = FIELD.right - 310 + i * 108;
-      if (!drawSprite(ctx, 'guinea/judge', x, 198, 96)) {
-        this.emoji(ctx, ['🧑‍⚖️', '👩‍⚖️', '👨‍⚖️'][i], x, 210, 64);
-      }
-      ctx.fillStyle = this.judges >= 9 ? '#16a34a' : '#fffaf0';
-      ctx.strokeStyle = '#181024';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(x - 42, 236, 84, 48, 10);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = this.judges >= 9 ? '#ffffff' : '#181024';
-      ctx.font = '32px "Lilita One", "Arial Black", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(Math.max(0, this.judges - (i === 1 ? 0 : 0.1 * (i + 1))).toFixed(1), x, 261);
+    if (k < 1 || !pose(ctx, this.status === 'won' ? 1 : 0, x, base - 136, size)) {
+      drawSprite(ctx, 'guinea/gerald-flip', x, base - size * .42 - height, size, { rot: k * Math.PI * 2 });
     }
   }
 }

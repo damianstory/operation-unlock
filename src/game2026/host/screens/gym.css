@@ -1,0 +1,61 @@
+.gym-intro { background: linear-gradient(120deg,#43285f86,#331339f7 56%,#160f2afa); }
+.gym-intro .court-poster::before {
+  background: linear-gradient(#25285e16, #f030817d), url('/art2026/guinea/bg-far.webp') center / cover;
+  box-shadow: 0 0 0 7px #36192c, 0 24px 0 #9f1745;
+}
+.gym-intro .court-poster strong { background: #981846; }
+.gym-intro h2 { text-shadow: 0 8px 0 #c33369, 0 16px 0 #190e22; }
+.gym-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+  color: #fff9e6;
+  font: 400 38px/1 'Lilita One', sans-serif;
+  text-transform: uppercase;
+}
+.gym-hud > div {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 18px 32px;
+  background: #261933;
+  border: 5px solid #fff6df;
+  border-radius: 26px;
+  box-shadow: 0 8px 0 #321c3b, 0 14px 20px #31112238;
+}
+.gym-hud small { display: block; font: 900 25px/1.3 Nunito,sans-serif; text-transform: none; }
+.gym-player { left: 40px; top: 32px; }
+.gym-player strong { font-weight: 400; font-size: 45px; }
+.gym-player span { color: #ff6386; font: bold 46px/1 sans-serif; padding-left: 19px; letter-spacing: 3px; }
+.gym-course { top: 30px; width: 756px; left: 582px; }
+.gym-course small { font: 400 38px/1 'Lilita One',sans-serif; color: #ffd362; }
+.gym-bar { position: relative; height: 20px; border-radius: 12px; background: #665174; margin: 10px 0; }
+.gym-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(#ff84b5,#e62f78); }
+.gym-course .gym-bar { margin: 20px 25px 12px; }
+.gym-course .gym-bar::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  inset-block: -7px;
+  width: 32px;
+  background: repeating-conic-gradient(#fff 0 25%, #332748 0 50%) 0 0 / 16px 16px;
+}
+.gym-bar img { position: absolute; top: 50%; width: 84px; transform: translate(-50%,-49%); z-index: 1; }
+.gym-hud .gym-score { top: 28px; right: 114px; width: 290px; padding: 8px 16px 14px; background: #8d1647; }
+.gym-score b { font-weight: 400; font-size: 82px; text-shadow: 0 5px #25183366; }
+.gym-score.qualified { background: #146150; border-color: #ffd362; }
+.gym-hud .gym-tier {
+  left: 0;
+  border-radius: 0 16px 16px 0;
+  border: 0;
+  padding: 10px 26px;
+  font-size: 28px;
+  background: #221931cc;
+  box-shadow: none;
+}
+.gym-tier.active { color: #261933; background: #ffd65e; box-shadow: 0 0 0 4px #261933; }
+.gym-hud .gym-hype { left: 214px; bottom: 28px; width: 414px; font-size: 32px; padding: 13px 30px; }
+.gym-hype .gym-bar { height: 16px; }
+.gym-hype small { font-size: 23px; }
+.gym-hud .gym-room { right: 42px; bottom: 37px; font-size: 30px; }
+.gym-room b { font-size: 38px; font-weight: 400; color: #ffd362; letter-spacing: .08em; }
