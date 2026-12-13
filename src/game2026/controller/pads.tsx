@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ClientMsg } from '../net/transport';
+import { CONFIG } from '../config';
 import { artUrl } from '../render/assets';
 import type { CheerKind, PublicState, Role } from '../types';
 
@@ -88,7 +89,7 @@ function Track({ value, onChange, className, children }: { value: number; onChan
 const ROLE_INFO: { role: Role; name: string; art: string; line: string }[] = [
   { role: 'austin', name: 'AUSTIN', art: 'hub/austin-portrait', line: 'Basketball · Protein' },
   { role: 'maddy', name: 'MADDY', art: 'hub/maddy-portrait', line: 'Boba tea · Guinea pigs' },
-  { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer, confetti, extra lives & mystery finale' },
+  { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer for Austin and Maddy' },
 ];
 
 export function RolePicker({ state, clientId, error, onPick }: { state: PublicState | null; clientId: string; error: string | null; onPick(role: Role): void }) {
@@ -219,7 +220,7 @@ const CHEERS: { kind: CheerKind; label: string; art: string }[] = [
   { kind: 'confetti', label: 'CONFETTI!', art: 'hub/family-badge' },
 ];
 
-export function CheerPad({ state, send, title, children }: { state: PublicState; send: Send; title: string; children?: React.ReactNode }) {
+export function CheerPad({ state, send, title, children, support }: { support?: boolean; state: PublicState; send: Send; title: string; children?: React.ReactNode }) {
   const taps = useRef<number[]>([]);
   const cheer = (kind: CheerKind) => {
     const now = Date.now();
@@ -234,9 +235,17 @@ export function CheerPad({ state, send, title, children }: { state: PublicState;
     <div className="ou26c-pad ou26c-cheer">
       <div className="ou26c-hint">{title}</div>
       {children}
+      {support && (
+        <button className="ou26c-assist" disabled={state.phase !== 'playing' || !!state.assistWait || state.hype >= 100}
+          onClick={() => { buzz(25); send({ t: 'assist' }); }}>
+          {state.phase !== 'playing' ? 'Watch the TV' : state.hype >= 100 ? 'Meter full!' : state.assistWait ? 'Ready in ' + state.assistWait + 's' :
+            state.star === 'austin' ? 'Maddy’s Boba Boost' : 'Austin’s Alley-oop'}
+          <small>+{CONFIG.hype.siblingBoost} family hype</small>
+        </button>
+      )}
       <div className="ou26c-cheers">
         {CHEERS.map((c) => (
-          <button key={c.kind} className={`ou26c-cheerbtn is-${c.kind}`} onPointerDown={() => cheer(c.kind)}>
+          <button key={c.kind} disabled={inStage && state.phase !== 'playing'} className={`ou26c-cheerbtn is-${c.kind}`} onPointerDown={() => cheer(c.kind)}>
             <img src={artUrl(c.art)} alt="" className="ou26c-cheer-art" />
             {c.label}
           </button>
@@ -248,7 +257,7 @@ export function CheerPad({ state, send, title, children }: { state: PublicState;
           <div className="ou26c-hypebar">
             <div style={{ width: `${Math.min(100, state.hype)}%` }} />
           </div>
-          <small>{state.rewardLabel ?? (state.screen === 'game1' ? 'Fill it up to add extra time to the clock!' : 'Fill it up to give the player an extra life!')}</small>
+          <small>{state.phase !== 'playing' ? 'Cheers open during play' : state.rewardLabel ?? 'Fill the meter for extra time!'}</small>
         </div>
       )}
     </div>

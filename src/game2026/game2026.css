@@ -200,158 +200,10 @@
 
 /* ============================================================ TV: lobby */
 
-.ou26-lobby {
-  display: flex;
-  flex-direction: column;
-  padding: 84px 110px 70px;
-}
-
-.ou26-lobby-head {
-  text-align: center;
-}
-
-.ou26-lobby-body {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 560px 1fr;
-  gap: 70px;
-  align-items: center;
-  margin-top: 34px;
-}
-
-.ou26-card {
-  background: var(--cream);
-  color: var(--ink);
-  border-radius: 34px;
-  padding: 30px 34px 26px;
-  text-align: center;
-  box-shadow:
-    0 0 0 6px var(--gold),
-    0 24px 60px rgba(0, 0, 0, 0.5);
-}
-
-.ou26-card-label {
-  font-size: 21px;
-  letter-spacing: 0.1em;
-  color: #9a1b30;
-}
-
-.ou26-qr {
-  width: 400px;
-  height: 400px;
-  margin: 14px auto 6px;
-  display: block;
-  border-radius: 14px;
-}
-
-.ou26-room {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 18px;
-}
-
-.ou26-room span {
-  font-size: 26px;
-  letter-spacing: 0.2em;
-  color: #9a1b30;
-}
-
-.ou26-room b {
-  font-family: 'Lilita One', 'Arial Black', sans-serif;
-  font-weight: 400;
-  font-size: 96px;
-  line-height: 1;
-  letter-spacing: 0.14em;
-}
-
-.ou26-url {
-  font-size: 22px;
-  color: #6b3b44;
-}
-
-.ou26-warn {
-  margin-top: 10px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: #ffe1e1;
-  color: #9a1b30;
-  font-size: 20px;
-}
-
-.ou26-lobby-side {
-  display: grid;
-  gap: 34px;
-}
-
-.ou26-badges {
-  display: grid;
-  gap: 18px;
-}
-
-.ou26-badge {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 18px 28px;
-  border-radius: 26px;
-  background: rgba(0, 0, 0, 0.32);
-  border: 4px dashed rgba(255, 247, 230, 0.3);
-  opacity: 0.75;
-  transition:
-    transform 0.25s,
-    opacity 0.25s;
-}
-
-.ou26-badge b {
-  display: block;
-  font-family: 'Lilita One', 'Arial Black', sans-serif;
-  font-weight: 400;
-  font-size: 44px;
-  letter-spacing: 0.04em;
-}
-
-.ou26-badge small {
-  font-size: 24px;
-  letter-spacing: 0.14em;
-  opacity: 0.8;
-}
-
-.ou26-badge-icon {
-  font-size: 64px;
-}
-
-.ou26-badge.is-on {
-  opacity: 1;
-  border-style: solid;
-  transform: scale(1.03);
-  animation: ou26-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5);
-}
-
-.ou26-badge.is-austin.is-on {
-  background: linear-gradient(90deg, #c2410c, #1e3a8a);
-  border-color: #ff9d3a;
-}
-
-.ou26-badge.is-maddy.is-on {
-  background: linear-gradient(90deg, #be185d, #7e22ce);
-  border-color: #f9a8d4;
-}
-
-.ou26-badge.is-crowd.is-on {
-  background: linear-gradient(90deg, #166534, #a16207);
-  border-color: var(--gold);
-}
-
 @keyframes ou26-pop {
   from {
     transform: scale(0.85);
   }
-}
-
-.ou26-start {
-  display: grid;
-  gap: 16px;
 }
 
 .ou26-btn {
@@ -377,32 +229,6 @@
 
 .ou26-btn:hover {
   transform: translateY(-3px) scale(1.01);
-}
-
-.ou26-btn.is-gold {
-  background: linear-gradient(#ffe58a, #f5b301);
-  color: #3a1a02;
-  box-shadow:
-    0 8px 0 #9a6a05,
-    0 0 50px rgba(255, 210, 74, 0.5);
-}
-
-.ou26-btn.is-ghost {
-  background: rgba(0, 0, 0, 0.3);
-  border: 4px solid rgba(255, 247, 230, 0.5);
-  font-size: 34px;
-  padding: 14px 30px;
-}
-
-.ou26-keys {
-  font-size: 22px;
-  font-weight: 600;
-  color: #ffe9c2;
-  opacity: 0.85;
-}
-
-.ou26-keys b {
-  color: var(--gold);
 }
 
 /* ============================================================ TV: stage */
@@ -1244,6 +1070,42 @@ html.ou26c-lock body {
 }
 
 /* Cheer pad */
+.ou26c-assist {
+  border-radius: 20px;
+  padding: 15px;
+  background: linear-gradient(#ffe592, #ffa743);
+  color: #371b21;
+  font: 400 28px/1.2 'Lilita One', sans-serif;
+}
+.ou26c-assist small { display: block; font: 900 16px Nunito, sans-serif; }
+.ou26c-assist:disabled, .ou26c-cheerbtn:disabled { opacity: .55; }
+.arcade-handoff, .arcade-boost {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  padding: 18px 35px;
+  background: #19102a;
+  color: #ffdc68;
+  border: 5px solid #ffcb58;
+  border-radius: 22px;
+  font: 400 62px/1 'Lilita One', sans-serif;
+  white-space: nowrap;
+}
+.arcade-boost { left: auto; top: auto; right: 26px; bottom: 260px; transform: none; font-size: 25px; padding: 14px; }
+.is-guinea .arcade-boost { bottom: 35px; right: 358px; }
+.is-boba .arcade-boost { bottom: 38px; }
+@media (max-height: 500px) {
+  .ou26c-pad.ou26c-cheer { gap: 7px; padding: 6px 10px 12px; }
+  .ou26c-cheer .ou26c-cheers { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+  .ou26c-cheer .ou26c-cheerbtn { font-size: 16px; min-height: 56px; border-radius: 16px; }
+  .ou26c-cheer .ou26c-cheer-art { width: 38px; height: 38px; }
+  .ou26c-cheer .ou26c-hype { display: flex; justify-content: center; align-items: center; gap: 12px; }
+  .ou26c-cheer .ou26c-hypebar { flex: 1; height: 16px; }
+  .ou26c-cheer .ou26c-assist { font-size: 20px; padding: 9px; }
+  .ou26c-assist small { display: inline; margin-left: 12px; }
+}
 .ou26c-cheers {
   flex: 1;
   display: grid;
@@ -1726,60 +1588,6 @@ html.ou26c-lock body {
 .ou26-intro-lines {
   position: relative;
   z-index: 2;
-}
-
-/* Lobby: sleek frosted editorial badges with Nano Banana 3 illustrated portraits */
-.ou26-lobby {
-  padding: 40px 104px 36px;
-}
-
-.ou26-lobby .ou26-title {
-  font-size: 124px;
-  text-shadow:
-    0 6px 0 #181024,
-    0 12px 36px rgba(0, 0, 0, 0.65);
-}
-
-.ou26-lobby .ou26-sub {
-  margin-top: 10px;
-  font-size: 28px;
-}
-
-.ou26-lobby .ou26-lobby-body {
-  margin-top: 18px;
-}
-
-.ou26-lobby .ou26-card {
-  background: rgba(255, 250, 240, 0.96);
-  border: 5px solid #181024;
-  box-shadow:
-    0 12px 0 #181024,
-    0 28px 70px rgba(0, 0, 0, 0.55);
-}
-
-.ou26-lobby .ou26-qr {
-  width: 344px;
-  height: 344px;
-}
-
-.ou26-lobby-side {
-  gap: 16px;
-}
-
-.ou26-badge {
-  padding: 10px 22px 10px 14px;
-  background: rgba(14, 10, 26, 0.72);
-  backdrop-filter: blur(12px);
-  border: 3px solid rgba(255, 247, 230, 0.28);
-  opacity: 0.92;
-}
-
-.ou26-badge-art {
-  width: 82px;
-  height: 82px;
-  object-fit: contain;
-  flex: none;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
 }
 
 /* Mission Journey Rail (6 chapter stops across the 2026 campaign) */

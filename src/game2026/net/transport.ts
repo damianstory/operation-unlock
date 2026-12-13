@@ -12,6 +12,8 @@ import type { CheerKind, PublicState, Role } from '../types';
 
 /** Phone -> TV. Phones send intent only; the TV owns the game. */
 export type ClientMsg =
+  | { t: 'leave' }
+  | { t: 'assist' }
   | { t: 'join'; role: Role; name?: string }
   /** Slide track position, 0 (left) to 1 (right). */
   | { t: 'move'; x: number }

@@ -134,7 +134,7 @@ export class Protein extends MiniGame {
     this.enemies = [];
     this.dir = 1;
     if (wave === 4) {
-      const hp = this.easy ? Math.round(C.bossHp * 0.75) : C.bossHp;
+      const hp = C.bossHp;
       this.boss = { x: FIELD.cx, y: 230, hp, maxHp: hp, flash: 0, t: 0 };
       return;
     }

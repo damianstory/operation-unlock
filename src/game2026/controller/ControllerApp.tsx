@@ -124,6 +124,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
           askJoin();
         }
       } else if (msg.t === 'joinResult') {
+        if (!wanted.current || (msg.ok && msg.role !== wanted.current)) return;
         if (msg.ok && msg.role) {
           setRole(msg.role);
           setError(null);
@@ -178,6 +179,8 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
   };
   const changeRole = () => {
     wanted.current = null;
+    send({ t: 'leave' });
+    saveStore({ clientId, room, role: null });
     setRole(null);
   };
 
@@ -216,10 +219,9 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       const austinIn = state.roster.some((r) => r.role === 'austin' && r.connected);
       const maddyIn = state.roster.some((r) => r.role === 'maddy' && r.connected);
       const otherName = role === 'austin' ? 'Maddy' : 'Austin';
-      const waitMsg =
-        player && !(austinIn && maddyIn)
-          ? `Waiting for ${otherName} to join — the TV will start the mission!`
-          : 'Everyone is ready! Waiting for the TV to start…';
+      const waitMsg = !player ? 'Cheer for Austin and Maddy. Watch the TV for the start!' :
+        austinIn && maddyIn ? 'Both phones ready. Start on the TV!' :
+        'Ready to share this phone. ' + otherName + ' can also join separately.';
       body = (
         <CheerPad state={state} send={send} title={`YOU ARE IN, ${ROLE_NAME[role]}!`}>
           <p className="ou26c-dim">{waitMsg}</p>
@@ -249,7 +251,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       );
     } else {
       const starName = state.star ? ROLE_NAME[state.star] : 'THEM';
-      body = <CheerPad state={state} send={send} title={`📣 CHEER FOR ${starName}!`} />;
+      body = <CheerPad state={state} send={send} title={state.support === role ? 'TEAM UP WITH ' + starName : 'CHEER FOR ' + starName + '!'} support={state.support === role} />;
     }
   }
 

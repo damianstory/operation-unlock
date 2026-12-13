@@ -103,6 +103,8 @@ export default function HostApp() {
     sfx.stopLoops();
     soundtrack.stopVoice();
     sessionRef.current.setPublic({ screen, phase: 'idle', controller: null, star: null, pad: null, quiz: null });
+    hypeRef.current = 0;
+    setHype(0);
     setProgress((p) => ({ ...p, screen }));
     setView(screen);
     setViewKey((k) => k + 1);
@@ -136,27 +138,25 @@ export default function HostApp() {
     setViewKey((k) => k + 1);
   }, []);
 
-  // One handler for every phone message. Cheers work on all screens; the rest goes to the screen.
+  // Only active stages award hype. Keep the quiz and listening rounds quiet.
   useEffect(() => {
     session.setInputHandler((msg, role, clientId) => {
-      if (msg.t === 'cheer') {
+      if (msg.t === 'cheer' || msg.t === 'assist') {
+        const kind = msg.t === 'cheer' ? msg.kind : role === 'maddy' ? 'boba' : 'swish';
         const now = Date.now();
         const times = (cheerTimes.current.get(clientId) ?? []).filter((t) => now - t < 1000);
         if (times.length >= CONFIG.hype.maxCheersPerSecond) return;
+        const value = screenGame(viewRef.current) ? gameApi.current?.cheer?.(kind, role, msg.t === 'assist') : 0;
+        if (!value && (viewRef.current !== 'lobby' || msg.t === 'assist')) return;
         times.push(now);
         cheerTimes.current.set(clientId, times);
         // In the arena the stands and scoreboard respond. Keep flying props off the shot line.
-        if (screenGame(viewRef.current)) gameApi.current?.cheer?.(msg.kind);
-        else cheerLayer.current?.spawn(msg.kind);
-        if (msg.kind === 'swish') sfx.swish();
-        else if (msg.kind === 'boba') sfx.pop();
-        else if (msg.kind === 'squeak') sfx.squeak();
+        if (viewRef.current === 'lobby') cheerLayer.current?.spawn(kind);
+        if (kind === 'swish') sfx.swish();
+        else if (kind === 'boba') sfx.pop();
+        else if (kind === 'squeak') sfx.squeak();
         else sfx.cheer();
-        addHype(CONFIG.hype.perCheer);
-        return;
-      }
-      if (msg.t === 'advance' && viewRef.current === 'intro') {
-        go('lobby');
+        if (value) addHype(value);
         return;
       }
       screenInput.current?.(msg, role, clientId);
@@ -164,7 +164,7 @@ export default function HostApp() {
     return () => session.setInputHandler(null);
     // The session's methods are stable; `session` itself is a new object each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.setInputHandler, addHype, go]);
+  }, [session.setInputHandler, addHype]);
 
   // Sound: browsers need one click or key press on THIS page before audio can start.
   useEffect(() => {
@@ -256,6 +256,7 @@ export default function HostApp() {
               key={viewKey}
               info={GAMES[slot]}
               session={session}
+              unlocked={progress.unlocked}
               hype={hype}
               spendHype={spendHype}
               inputRef={screenInput}
@@ -305,7 +306,7 @@ export default function HostApp() {
           <button className="ou26-mute" onClick={() => setProgress((p) => ({ ...p, muted: !p.muted }))} title="Mute (M)">
             {progress.muted ? '🔇' : '🔊'}
           </button>
-          {soundLocked && !progress.muted && (
+          {view !== 'intro' && soundLocked && !progress.muted && (
             <button
               className="ou26-soundbadge"
               onClick={() => {

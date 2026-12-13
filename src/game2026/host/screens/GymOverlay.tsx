@@ -1,3 +1,4 @@
+import { JoinTag } from './JoinCode';
 import { CONFIG } from '../../config';
 import type { MiniHud } from '../../minigames/MiniGame';
 import { artUrl } from '../../render/assets';
@@ -79,7 +80,7 @@ export function GymOverlay({ phase, attempt, controller, room, hud, gym, rewardL
         <div className="gym-bar"><i style={{ width: hype + '%' }} /></div>
         <small>{rewardLabel}</small>
       </div>
-      <div className="gym-room">Join <b>{room}</b></div>
+      <JoinTag theme="gym" room={room} />
     </div>
   );
 }

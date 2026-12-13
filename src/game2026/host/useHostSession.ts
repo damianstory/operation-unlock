@@ -137,6 +137,13 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
           l.send({ t: 'pong', ts: msg.ts }, from);
           return;
         }
+        if (msg.t === 'leave') {
+          if (members.current.delete(from)) {
+            dirty.current = true;
+            setRoster(rosterNow());
+          }
+          return;
+        }
         if (msg.t === 'join') {
           onJoin(from, msg.role, l);
           return;

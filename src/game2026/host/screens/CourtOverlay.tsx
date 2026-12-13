@@ -1,3 +1,4 @@
+import { JoinTag } from './JoinCode';
 import { CONFIG } from '../../config';
 import type { MiniHud } from '../../minigames/MiniGame';
 import { artUrl } from '../../render/assets';
@@ -57,9 +58,20 @@ const locks = {
   4: { art: 'guinea/gerald-flip', owner: 'Maddy', ordinal: 'Fourth', next: null, title: '' },
 } as const;
 
-export function LockVictory({ slot, controller }: { slot: GameSlot; controller: PlayerRole | null }) {
+export function LockStrip({ unlocked, slots = [1, 2, 3, 4] }: { unlocked: boolean[]; slots?: GameSlot[] }) {
+  return (
+    <div className="court-locks" aria-label={unlocked.filter(Boolean).length + ' of 4 locks open'}>
+      {slots.map(n => <b key={n} className={unlocked[n - 1] ? 'open' : ''} aria-label={'Lock ' + n + (unlocked[n - 1] ? ' open' : ' closed')}>
+        <img src={artUrl(locks[n].art)} alt="" />
+        <i>{unlocked[n - 1] ? '✓' : n}</i>
+      </b>)}
+    </div>
+  );
+}
+
+export function LockVictory({ slot, controller, unlocked, sharing }: { slot: GameSlot; controller: PlayerRole | null; unlocked: boolean[]; sharing: boolean }) {
   const { art, owner, ordinal, next, title } = locks[slot];
-  const pass = controller && next && controller !== next.toLowerCase();
+  const pass = sharing && controller && next && controller !== next.toLowerCase();
   return (
     <div className="court-victory">
       <div className="court-mechanism">
@@ -68,9 +80,7 @@ export function LockVictory({ slot, controller }: { slot: GameSlot; controller: 
       </div>
       <div className="court-billing">{owner} · Mission complete</div>
       <h2>{ordinal} lock cracked!</h2>
-      <div className="court-locks" aria-label={slot + ' of 4 locks open'}>
-        {([1, 2, 3, 4] as const).map(n => <b key={n}>{n <= slot ? <img src={artUrl(locks[n].art)} alt="" /> : '?'}</b>)}
-      </div>
+      <LockStrip unlocked={unlocked} />
       {!next && <div className="court-billing">All four locks open…</div>}
       {next && <div className="court-next"><img src={artUrl('hub/' + next.toLowerCase() + '-portrait')} alt="" /> {next}, you’re up! <span>{title} ▶</span></div>}
       <small>{pass ? 'Sharing one phone? Pass it to ' + next + '.' : 'Tap Continue, click or press Space'}</small>
@@ -106,7 +116,7 @@ export function CourtOverlay({ phase, attempt, controller, hud, court, room, hyp
       <div className="court-announcement">
         {court.money ? '★ Money ball' : court.stage === 2 ? 'Clutch time' : onFire ? 'Double points' : '3 in a row for 2×'}
       </div>
-      <div className="court-room">Join <b>{room}</b></div>
+      <JoinTag theme="court" room={room} />
     </div>
   );
 }

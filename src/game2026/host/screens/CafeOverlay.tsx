@@ -1,3 +1,4 @@
+import { JoinTag } from './JoinCode';
 import { CONFIG } from '../../config';
 import { artUrl } from '../../render/assets';
 import type { PlayerRole } from '../../types';
@@ -67,7 +68,7 @@ export function CafeOverlay({ phase, attempt, controller, room, lives, rewardLab
         </div>
         <span>{rewardLabel}</span>
       </div>
-      <div className="cafe-room">Join <b>{room}</b></div>
+      <JoinTag theme="cafe" room={room} />
     </div>
   );
 }

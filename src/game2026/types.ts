@@ -27,6 +27,8 @@ export interface PublicState {
   /** brief = how-to card, ready = countdown, playing, card = win / lose card, idle = no game. */
   phase: 'idle' | 'brief' | 'ready' | 'playing' | 'judging' | 'card';
   tier?: number;
+  support?: PlayerRole | null;
+  assistWait?: number;
   /** The phone that controls the mini-game right now (null = laptop only). */
   controller: PlayerRole | null;
   /** Whose mini-game it is. */

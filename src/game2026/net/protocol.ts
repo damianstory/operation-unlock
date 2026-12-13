@@ -54,6 +54,8 @@ export function cleanClientMsg(body: Body): ClientMsg | null {
       return num(b.q) && Number.isInteger(b.q) && typeof b.text === 'string' && b.text.length <= 40 ? (body as ClientMsg) : null;
     case 'ping':
       return num(b.ts) ? (body as ClientMsg) : null;
+    case 'leave':
+    case 'assist':
     case 'advance':
       return body as ClientMsg;
     default:

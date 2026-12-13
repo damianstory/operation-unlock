@@ -65,8 +65,8 @@ export class Hoops extends MiniGame {
 
   constructor(attempt: number, seed: number) {
     super(0, attempt, seed);
-    this.target = this.easy ? C.targetPoints - 5 : C.targetPoints;
-    this.rimHalf = C.rimHalfWidth + (this.easy ? 12 : 0);
+    this.target = C.targetPoints;
+    this.rimHalf = C.rimHalfWidth;
     this.timeLeft = C.seconds;
   }
 

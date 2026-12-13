@@ -127,14 +127,13 @@ export const CONFIG = {
     slowPerRetry: 0.08,
     /** The most it can slow down in total. */
     maxSlow: 0.2,
-    /** From this try on, the player also gets extra lives (or extra clock). */
-    assistFromAttempt: 3,
-    assistExtraLives: 1,
   },
 
   hype: {
     /** Meter is 0-100. Each family cheer adds this much. */
     perCheer: 4,
+    siblingBoost: 12,
+    siblingCooldown: 4,
     /** Most cheers the TV accepts per phone per second. */
     maxCheersPerSecond: 6,
   },

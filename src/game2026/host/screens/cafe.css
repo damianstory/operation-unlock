@@ -16,7 +16,7 @@
   --berry: #9d174d;
   --ink: #30162b;
 }
-.cafe-hud > div {
+.cafe-hud > :is(div,button) {
   position: absolute;
   width: 350px;
   border: 6px solid var(--ink);

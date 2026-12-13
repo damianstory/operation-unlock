@@ -7,6 +7,7 @@
  * console errors and zero failed asset requests, saves individual screenshots, and stitches
  * an inspection contact sheet at `.cache/visual-check/contact-sheet.png`.
  */
+import { verifyRoom } from './verify-room.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -141,7 +142,13 @@ async function main() {
 
     // 1. Lobby (with debug toolbar hidden cleanly after jump)
     await page.goto(`${BASE}/?debug=1&transport=bc`, { waitUntil: 'networkidle' });
-    // Skip intro -> Lobby
+    // First gesture starts the intro. Muting must never skip it.
+    await page.waitForSelector('.arcade-curtain');
+    await page.keyboard.press('Space');
+    await page.waitForSelector('.ou26-intro .ou26-skip');
+    await page.keyboard.press('m');
+    await page.waitForSelector('.ou26-intro-lines');
+    await page.keyboard.press('m');
     await page.keyboard.press('Space');
     await page.waitForSelector('.ou26-lobby', { timeout: 5000 });
     await page.waitForTimeout(700);
@@ -288,6 +295,8 @@ async function main() {
       },
     });
 
+    await context.close();
+    await verifyRoom(browser, BASE, OUT);
     await browser.close();
 
     // Stitch 8 TV/showcase screens into a crisp 4x2 contact sheet for human/agent review

@@ -32,7 +32,7 @@ export const CheerLayer = forwardRef<CheerLayerHandle>(function CheerLayer(_, re
   useImperativeHandle(ref, () => ({
     spawn(kind) {
       const arts = ART[kind];
-      const base = 12 + Math.random() * 76;
+      const base = Math.random() < .5 ? 13 : 87;
       const fresh: Bit[] = Array.from({ length: 5 }, (_, i) => ({
         id: nextId.current++,
         art: arts[i % arts.length],

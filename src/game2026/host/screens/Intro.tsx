@@ -1,42 +1,66 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { sfx } from '../../audio/sfx';
 import { soundtrack } from '../../audio/soundtrack';
 import { artUrl } from '../../render/assets';
+import './arcade.css';
 
-const LINES = ['INCOMING TRANSMISSION…', 'OPERATION UNLOCK', '// 2026 EDITION //', 'AUSTIN  &  MADDY', 'YOUR MISSION: CRACK THE VAULT'];
+const LINES = ['INCOMING TRANSMISSION…', 'OPERATION UNLOCK', 'CHRISTMAS 2026', 'AUSTIN & MADDY', 'CRACK THE CHRISTMAS VAULT!'];
 
-/** Full-bleed theatrical welcome over Christmas Spy HQ. Any key or click skips it. */
+/** The opening cue always starts on a gesture, even when the TV is muted. */
 export function Intro({ onDone }: { onDone(): void }) {
+  const [started, setStarted] = useState(false);
+  const [canSkip, setCanSkip] = useState(false);
   useEffect(() => {
+    const advance = (e: KeyboardEvent) => {
+      if (e.repeat || (e.code !== 'Space' && e.code !== 'Enter') || (e.target as HTMLElement)?.closest('button')) return;
+      e.preventDefault();
+      if (!started) setStarted(true);
+      else if (canSkip) onDone();
+    };
+    window.addEventListener('keydown', advance);
+    return () => window.removeEventListener('keydown', advance);
+  }, [started, canSkip, onDone]);
+
+  useEffect(() => {
+    if (!started) return;
     soundtrack.say('intro');
     const done = () => onDone();
+    const skip = setTimeout(() => setCanSkip(true), 450);
     const timer = setTimeout(done, 7200);
     const beeps = LINES.map((_, i) => setTimeout(() => sfx.tick(), 400 + i * 1100));
-    window.addEventListener('keydown', done);
-    window.addEventListener('pointerdown', done);
     return () => {
+      clearTimeout(skip);
       clearTimeout(timer);
       beeps.forEach(clearTimeout);
-      window.removeEventListener('keydown', done);
-      window.removeEventListener('pointerdown', done);
     };
-  }, [onDone]);
+  }, [onDone, started]);
 
   return (
-    <div className="ou26-screen ou26-intro">
+    <div className="ou26-screen ou26-intro" onClick={() => {
+      if (!started) setStarted(true);
+      else if (canSkip) onDone();
+    }}>
       <div className="ou26-intro-backdrop" style={{ backgroundImage: `url(${artUrl('hub/lobby-bg')})` }} aria-hidden />
-      <div className="ou26-intro-agents" aria-hidden>
-        <img src={artUrl('hub/austin-portrait')} alt="" className="ou26-intro-portrait is-left" />
-        <img src={artUrl('hub/maddy-portrait')} alt="" className="ou26-intro-portrait is-right" />
-      </div>
-      <div className="ou26-intro-lines">
-        {LINES.map((line, i) => (
-          <div key={line} className={`ou26-intro-line is-${i}`} style={{ animationDelay: `${0.3 + i * 1.1}s` }}>
-            {line}
-          </div>
-        ))}
-      </div>
-      <div className="ou26-skip">press any key to skip</div>
+      {!started ? (
+        <button className="arcade-curtain">
+          <span>★ Christmas 2026 ★</span>
+          <strong>Operation<br /><em>Unlock</em></strong>
+          <b>Press Space or click to begin ▶</b>
+        </button>
+      ) : <>
+        <div className="ou26-intro-agents" aria-hidden>
+          <img src={artUrl('hub/austin-portrait')} alt="" className="ou26-intro-portrait is-left" />
+          <img src={artUrl('hub/maddy-portrait')} alt="" className="ou26-intro-portrait is-right" />
+        </div>
+        <div className="ou26-intro-lines">
+          {LINES.map((line, i) => (
+            <div key={line} className={`ou26-intro-line is-${i}`} style={{ animationDelay: `${0.3 + i * 1.1}s` }}>
+              {line}
+            </div>
+          ))}
+        </div>
+        {canSkip && <div className="ou26-skip">Space or click to skip</div>}
+      </>}
     </div>
   );
 }

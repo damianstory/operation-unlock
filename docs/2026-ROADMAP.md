@@ -121,17 +121,32 @@ walkthrough passed without console errors or failed assets.
 
 ## 6. The whole room
 
-- [ ] Turn the lobby into a living Christmas arcade. Let the gesture enabling sound start the
+- [x] Turn the lobby into a living Christmas arcade. Let the gesture enabling sound start the
       introduction without skipping it. Keep QR, joining, resume and laptop fallback obvious.
-- [ ] Carry the four themed locks between rounds. Keep the combination out of early visuals.
+- [x] Carry the four themed locks between rounds. Keep the combination out of early visuals.
       Hand off with the next portrait and explicit instructions if sharing a device.
-- [ ] Try distinct sibling assists and useful audience reactions per world. Check rapid cheering,
+- [x] Try distinct sibling assists and useful audience reactions per world. Check rapid cheering,
       unused rewards at the life cap and the impact of repeat time bonuses on difficulty.
       Buzzer Beater now limits time rewards to two per attempt. Continuous cheers kept an
       idle game running past 240 seconds before this change. It now ends at 45 seconds.
       Later cheers still move the stands. No bonus can restart an expired clock.
-- [ ] Preserve real risk. Decide how extra help should work given the current third-attempt
+- [x] Preserve real risk. Decide how extra help should work given the current third-attempt
       assistance and two-try reset. Playtest before changing tuning.
+
+Gemini Neon Extra High flagged the false pass-phone prompt with two controllers,
+the stuck role after Change, silent control transfers and pre-game hype. The
+entrance now waits for a gesture. Use Space or click again to skip. Join with
+the QR ticket or press J during play to display it again. The QR uses the TV
+page's origin. A loopback address is only for tabs on that computer.
+
+Both phones can play their own rounds. The other sibling can add 12 hype every
+four seconds using the same capped rewards as the audience. Active play pauses
+for 1.8 seconds when control changes. The two-try rule stays, with the existing
+8% retry slowdown where applicable. Removed unreachable third-try bonuses.
+The room check in `npm run verify:visual` exercises late join, sibling boost,
+shared control, leaving, a closed phone, refresh, resume and confirmed reset in
+Chrome tabs with reduced motion. Lint, build, 51 tests and the room check passed.
+
 - [ ] Interrupt the fourth win with Professor Crunch. Keep team answers with Austin and Maddy,
       give typing enough time, verify iOS text selection and keyboard, and retain the silent clock.
 - [ ] Give Meredith a clear handoff, quiet listening, high-contrast strikes, replay and a

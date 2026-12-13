@@ -1,3 +1,4 @@
+import { JoinTag } from './JoinCode';
 import { CONFIG } from '../../config';
 import type { MiniHud } from '../../minigames/MiniGame';
 import { artUrl } from '../../render/assets';
@@ -75,7 +76,7 @@ export function OrbitOverlay({ phase, attempt, controller, room, hud, orbit, rew
         <div className="orbit-meter"><i style={{ width: hype + '%' }} /></div>
         <small>{rewardLabel}</small>
       </div>
-      <div className="orbit-room">Join <b>{room}</b></div>
+      <JoinTag theme="orbit" room={room} />
     </div>
   );
 }

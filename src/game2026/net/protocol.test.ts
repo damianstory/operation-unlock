@@ -47,6 +47,8 @@ describe('phone message checks', () => {
 
   it('keeps good messages and drops unknown types', () => {
     expect(cleanClientMsg({ t: 'move', x: 0.4 })).toEqual({ t: 'move', x: 0.4 });
+    expect(cleanClientMsg({ t: 'assist' })).toEqual({ t: 'assist' });
+    expect(cleanClientMsg({ t: 'leave' })).toEqual({ t: 'leave' });
     expect(cleanClientMsg({ t: 'action', down: false })).not.toBeNull();
     expect(cleanClientMsg({ t: 'join', role: 'maddy' })).not.toBeNull();
     expect(cleanClientMsg({ t: 'join', role: 'santa' as never })).toBeNull();

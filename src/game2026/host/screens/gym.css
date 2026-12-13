@@ -14,7 +14,7 @@
   font: 400 38px/1 'Lilita One', sans-serif;
   text-transform: uppercase;
 }
-.gym-hud > div {
+.gym-hud > :is(div,button) {
   position: absolute;
   box-sizing: border-box;
   padding: 18px 32px;

@@ -56,7 +56,7 @@ export type SoundName =
   | 'flip'
   | 'wall';
 
-/** Play field between the curtains. */
+/** Central play field shared by the arcade games. */
 export const FIELD = {
   left: BOARD.left,
   right: BOARD.right,
@@ -92,8 +92,6 @@ export abstract class MiniGame {
   /** Screen shake, in pixels. The screen applies it. */
   shake = 0;
   readonly fx = new Particles();
-  /** true from the third try on: the game is a little kinder (see CONFIG.forgiveness). */
-  protected readonly easy: boolean;
   protected readonly rng: () => number;
   private sounds: { name: SoundName; arg?: number }[] = [];
   /** Seconds of "just got hit" protection left. */
@@ -104,8 +102,7 @@ export abstract class MiniGame {
 
   constructor(lives: number, attempt: number, seed: number) {
     this.pace = retrySpeed(attempt);
-    this.easy = attempt >= CONFIG.forgiveness.assistFromAttempt;
-    this.maxLives = lives > 0 && this.easy ? lives + CONFIG.forgiveness.assistExtraLives : lives;
+    this.maxLives = lives;
     this.lives = this.maxLives;
     this.rng = mulberry32(seed);
   }
@@ -122,7 +119,7 @@ export abstract class MiniGame {
   }
 
   protected abstract update(dt: number, input: MiniInput): void;
-  /** Draw the play field (the screen draws the curtains on top). */
+  /** Draw the play field. The host layers the controls on top. */
   abstract draw(ctx: CanvasRenderingContext2D): void;
   abstract hud(): MiniHud;
 

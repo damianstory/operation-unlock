@@ -13,19 +13,20 @@ import type { GameInfo } from '../../minigames/registry';
 import type { MiniGame, MiniHud, MiniInput } from '../../minigames/MiniGame';
 import { Guinea } from '../../minigames/Guinea';
 import { GymOverlay, type GymState } from './GymOverlay';
-import type { CheerKind, PlayerRole } from '../../types';
+import type { CheerKind, PlayerRole, Role } from '../../types';
 import type { HostSession, InputHandler } from '../useHostSession';
 
 /** What HostApp can ask the running mini-game to do. */
 export interface GameApi {
   /** Dev toolbar: win now. */
   debugWin(): void;
-  cheer?(kind: CheerKind): void;
+  cheer?(kind: CheerKind, role: Role, assist: boolean): number;
 }
 
 interface Props {
   info: GameInfo;
   session: HostSession;
+  unlocked: boolean[];
   hype: number;
   spendHype(): boolean;
   /** The screen puts its phone-input handler here; HostApp forwards messages to it. */
@@ -51,6 +52,8 @@ interface View {
   court?: CourtState;
   orbit?: OrbitState;
   gym?: GymState;
+  handoff: boolean;
+  boost: boolean;
   celebration: boolean;
   rewardLabel?: string;
 }
@@ -58,7 +61,7 @@ interface View {
 const MAX_TRIES = CONFIG.team.maxTriesPerRound;
 
 /** One mini-game on the TV: how-to card, countdown, play, then a win, 1 retry, or team wipeout. */
-export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
+export function MiniGameScreen({ info, session, unlocked, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View | null>(null);
 
@@ -80,6 +83,9 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
     let phaseStart = performance.now();
     let lastBeep = 4;
     let controller: PlayerRole | null = null;
+    let support: PlayerRole | null = null;
+    let assistReady = 0;
+    let handoffUntil = 0;
     let viewKey = '';
     let raf = 0;
     let last = performance.now();
@@ -110,6 +116,7 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
 
     const retry = () => {
       attempt++;
+      assistReady = 0;
       game = info.create(attempt, Date.now());
       input.pointer = null;
       setPhase('ready');
@@ -151,7 +158,7 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
 
     // ---- phone input (already filtered to joined phones by the session)
     inputRef.current = (msg, role) => {
-      if (role === 'crowd' || role !== controller) return;
+      if (role === 'crowd' || role !== controller || performance.now() < handoffUntil) return;
       if (msg.t === 'advance') {
         advance();
       } else if (msg.t === 'move') {
@@ -168,8 +175,14 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
     };
 
     apiRef.current = {
-      cheer: kind => {
-        if (phase === 'playing' && game instanceof Guinea) game.cheer(kind);
+      cheer: (kind, role, assist) => {
+        if (phase !== 'playing' || performance.now() < handoffUntil || role === controller) return 0;
+        if (assist) {
+          if (role !== support || game.time < assistReady || live.current.hype >= 100) return 0;
+          assistReady = game.time + CONFIG.hype.siblingCooldown;
+        }
+        if (game instanceof Guinea) game.cheer(kind);
+        return assist ? CONFIG.hype.siblingBoost : CONFIG.hype.perCheer;
       },
       debugWin: () => {
         if (phase === 'playing' || phase === 'ready' || phase === 'brief') {
@@ -181,7 +194,7 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
 
     // ---- laptop input (always on)
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.repeat || (e.target as HTMLElement)?.closest('button')) return;
       if (e.code === 'ArrowLeft' || (e.code === 'KeyA' && !e.shiftKey)) keys.left = true;
       else if (e.code === 'ArrowRight' || (e.code === 'KeyD' && !e.shiftKey)) keys.right = true;
       else if (e.code === 'KeyK' && live.current.debugOpen) apiRef.current?.debugWin();
@@ -227,7 +240,17 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
       const age = (now - phaseStart) / 1000;
 
       // Who holds the controller: the star of this game, or the other sibling if the star's phone is away.
-      controller = effectiveRoles(info.star, { austin: s.present('austin'), maddy: s.present('maddy') }).shooter;
+      const roles = effectiveRoles(info.star, { austin: s.present('austin'), maddy: s.present('maddy') });
+      support = roles.catcher;
+      if (roles.shooter !== controller) {
+        if (phase === 'playing') handoffUntil = now + 1800;
+        controller = roles.shooter;
+        input.down = false;
+        pendingPress = pendingRelease = pendingPress2 = false;
+        input.pointer = null;
+      }
+      const handoff = phase === 'playing' && now < handoffUntil;
+      const boost = phase === 'playing' && assistReady - game.time > CONFIG.hype.siblingCooldown - 1.2;
 
       let count = 0;
       if (phase === 'ready') {
@@ -251,7 +274,7 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
       pendingRelease = false;
       pendingPress2 = false;
 
-      if (phase === 'playing') {
+      if (phase === 'playing' && !handoff) {
         if (game.canUseHype && spendHype()) game.addLife();
         game.tick(dt, input);
         if (game.status === 'won') live.current.onWin();
@@ -321,19 +344,21 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
       } : undefined;
       const rewardLabel = game instanceof Boba || game instanceof Protein || game instanceof Guinea ? game.rewardLabel :
         game instanceof Hoops && !game.moreTime ? 'Time boosts used · Light up the stands!' : undefined;
-      const next: View = { phase, count, attempt, controller, hud, court, orbit, gym, celebration, rewardLabel };
+      const next: View = { phase, count, attempt, controller, hud, court, orbit, gym, handoff, boost, celebration, rewardLabel };
       const key = [
         phase, count, attempt, controller, hud.lives, hud.maxLives, hud.goalValue,
         hud.timeLeft === null ? '' : Math.ceil(hud.timeLeft), hud.score, Math.round(hud.progress * 100),
-        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel, orbit?.power, orbit?.hair, gym?.tier, gym?.progress, gym?.seconds,
+        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel, orbit?.power, orbit?.hair, gym?.tier, gym?.progress, gym?.seconds, handoff, boost,
       ].join('|');
       if (key !== viewKey) {
         viewKey = key;
         setView(next);
       }
       s.setPublic({
-        phase: phase === 'won' || phase === 'lost' || phase === 'wipeout' ? 'card' : phase,
+        phase: handoff ? 'ready' : phase === 'won' || phase === 'lost' || phase === 'wipeout' ? 'card' : phase,
         tier: gym?.tier,
+        support,
+        assistWait: Math.max(0, Math.ceil(assistReady - game.time)),
         controller,
         star: info.star,
         pad: info.pad,
@@ -378,13 +403,21 @@ export function MiniGameScreen({ info, session, hype, spendHype, inputRef, apiRe
       <canvas ref={canvasRef} className="ou26-canvas" width={BOARD.width} height={BOARD.height} />
 
       {view && (view.celebration
-        ? <LockVictory slot={info.slot} controller={view.controller} />
+        ? <LockVictory slot={info.slot} controller={view.controller} unlocked={unlocked}
+            sharing={session.present('austin') !== session.present('maddy')} />
         : <>
             {view.court && <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />}
             {info.id === 'boba' && <CafeOverlay {...view} lives={view.hud.lives} room={session.room} hype={hype} />}
             {view.gym && <GymOverlay {...view} gym={view.gym} room={session.room} hype={hype} />}
             {view.orbit && <OrbitOverlay {...view} orbit={view.orbit} room={session.room} hype={hype} />}
           </>)}
+
+      {view?.handoff && <div className="arcade-handoff">
+        {info.star === 'maddy' ? 'Maddy' : 'Austin'}, use {view.controller ? (view.controller === 'austin' ? 'Austin’s phone' : 'Maddy’s phone') : 'the laptop'}!
+      </div>}
+      {view?.boost && !view.handoff && <div className="arcade-boost">
+        {info.star === 'maddy' ? 'Austin' : 'Maddy'} · +{CONFIG.hype.siblingBoost} hype!
+      </div>}
 
       {phase === 'ready' && view && (
         <div className="ou26-countdown" key={view.count}>

@@ -110,7 +110,7 @@ export class Guinea extends MiniGame {
     this.length = (C.seconds * (C.speed[0] + C.speed[1])) / 2;
     this.buildCourse();
     const possible = this.things.reduce((sum, t) => sum + (POINTS[t.kind] ?? 0), 0);
-    this.target = Math.round(possible * (this.easy ? C.targetShare - 0.12 : C.targetShare));
+    this.target = Math.round(possible * C.targetShare);
   }
 
   /**
