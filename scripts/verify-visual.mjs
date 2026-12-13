@@ -10,6 +10,8 @@
 import { birdAnswer, verifyChallenges, verifyWipeout } from './verify-challenges.mjs';
 import { verifyStartup } from './verify-startup.mjs';
 import { verifyVault, maskCode } from './verify-vault.mjs';
+import { verifyPeer } from './verify-peer.mjs';
+import { verifyLegacy, verifyRetries } from './verify-retries.mjs';
 import { verifyRoom } from './verify-room.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
@@ -304,6 +306,9 @@ async function main() {
     await verifyWipeout(browser, BASE, OUT);
     await verifyVault(browser, BASE, OUT);
     await verifyStartup(browser, BASE, OUT);
+    await verifyRetries(browser, BASE, OUT);
+    await verifyLegacy(browser, BASE);
+    if (process.env.VERIFY_PEER === '1') await verifyPeer(browser, BASE);
     await browser.close();
 
     // Stitch 8 TV/showcase screens into a crisp 4x2 contact sheet for human/agent review

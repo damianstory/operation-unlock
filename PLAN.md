@@ -1,4 +1,4 @@
-> **Superseded on 2026-12-09.** This plan describes the first pass (a Peggle-style peg game). After play-testing, the author replaced it with four skill mini-games and a bird-call final round. The routing, lobby, phone link and vault reveal parts below are still true; the gameplay parts (sections D4–D14, D20–D21) are not. Current design: see `CLAUDE.md` and `src/game2026/minigames/`.
+> **Historical first pass.** For the current six rounds, family controls, vault and verification status, see [the 2026 roadmap](docs/2026-ROADMAP.md) and [the rehearsal guide](docs/2026-REHEARSAL.md).
 
 # PLAN — Operation Unlock 2026 (first pass)
 

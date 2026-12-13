@@ -1,6 +1,6 @@
 # Buzzer Beater lock
 
-The game plays its own CSS animation. The separate Blender study is a candidate for a later visual comparison. No Blender runtime or scene files ship with the website.
+The game plays its own CSS animation. The 1920 × 1080 comparison favoured the illustrated basketball. Its brass case and spring movement take cues from the Blender study. No Blender runtime or scene files ship with the website.
 
 ## Authoring only on the Mac
 
@@ -16,8 +16,7 @@ The supplied file was authored with Blender 5.3.1. Everything is procedural. The
 ## First Colab result · December 12, 2026
 
 [Frame 22](proofs/basketball-lock-frame-22.png) shows the settled dial. The brass rim
-and enamel catch the light well. The centre still reads as a flat badge. Check the
-seam weight and contrast at game size before spending time on the full sequence.
+and enamel catch the light well. The centre still reads as a flat badge. At game size the illustrated ball was easier to recognise, so the pilot ended after this frame.
 
 The Colab scratchpad recreated the scene from `basketball_lock.py` using Linux Blender
 5.3.1. Cycles reported only the NVIDIA L4 on OptiX. The 768 × 768 transparent PNG used

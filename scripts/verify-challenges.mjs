@@ -150,6 +150,13 @@ export async function verifyChallenges(browser, base, out) {
     }
     await tv.waitForSelector('.ou26-clear-tile');
     assert.equal((await saved()).screen, 'reveal');
+    await tv.waitForTimeout(700);
+    await tv.locator('.ou26-birds .ou26-clearcard').click();
+    await tv.waitForSelector('.vault-keys');
+    await a.waitForSelector('.ou26c-key');
+    await m.waitForSelector('.ou26c-key');
+    await crowd.waitForSelector('.ou26c-quiet');
+    assert.equal(await tv.locator('.vault-combination').count(), 0);
     assert.deepEqual(errors, []);
     console.log('  [ok] four handoffs, spectator rejection, shared strikes, spelling edit, audio replay, bird retry and five identifications');
   } finally { await ctx.close(); }

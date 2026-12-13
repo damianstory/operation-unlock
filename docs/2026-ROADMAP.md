@@ -145,7 +145,8 @@ for 1.8 seconds when control changes. The two-try rule stays, with the existing
 8% retry slowdown where applicable. Removed unreachable third-try bonuses.
 The room check in `npm run verify:visual` exercises late join, sibling boost,
 shared control, leaving, a closed phone, refresh, resume and confirmed reset in
-Chrome tabs with reduced motion. Lint, build, 51 tests and the room check passed.
+Chrome tabs with reduced motion. With one phone the TV also prompts Maddy
+to pass it back to Austin even if the device is registered as Austin’s. Lint, build, 51 tests and the room check passed.
 
 - [x] Interrupt the fourth win with Professor Crunch. Keep team answers with Austin and Maddy,
       give typing enough time, test text selection and keyboard in WebKit, and retain the silent clock.
@@ -176,11 +177,43 @@ Only the TV displays it. As in the original static app, it is in the client bund
 
 ## 7. Rehearsal and release
 
-- [ ] Prioritize initial assets, load upcoming scenes progressively, check memory and smoothness
+- [x] Prioritize initial assets, load upcoming scenes progressively, check memory and smoothness
       during the existing 48-frame vault sequence. Check cold and slow starts.
-- [ ] Extend repeatable captures to all briefings, victories, wipeouts, phone pads, quizzes,
+- [x] Extend repeatable captures to all briefings, victories, wipeouts, phone pads, quizzes,
       revealed bird and vault. Check saved progress, controls, audio and reduced motion.
 - [ ] Rehearse on the actual TV with two physical phones and a spectator on home Wi-Fi.
       Test reconnect, shared phone, laptop-only, refresh, sound and casting latency.
-- [ ] Confirm the configured combination against the physical lock privately. Update stale
-      project notes, run the full suite and verify the chosen release revision before Christmas.
+- [ ] Confirm the configured combination against the physical lock privately. The setting is
+      unchanged from the original game and the source marks it for replacement.
+- [x] Update the project notes, retire the old plan and prepare [the physical rehearsal](2026-REHEARSAL.md).
+- [ ] Verify the chosen Christmas release revision on the actual setup if it changes after rehearsal.
+
+### Automated rehearsal · December 12
+
+The production build, ESLint and 53 unit tests passed. Chrome tested the lobby,
+four handoffs, two player tabs, a spectator, retries and reset. Separate browser
+contexts also joined through the real PeerJS broker. Austin disconnected, Maddy
+took over, and a replacement Austin rejoined. No physical phone was involved.
+The full Chrome walkthrough reported zero console errors and zero unexpected
+asset failures. The 2025 route loaded independently. Each skill game showed a
+retry, then a team wipeout, and reset the saved locks in accelerated-clock tests.
+
+The initial art preload fell from 71 WebPs (3,839,788 bytes before this loading
+change) to four (510,988 bytes). The lobby then warms the court. Each round
+warms the next in batches. Two cold Chrome runs showed the start control
+at 198–204 ms locally and 929–943 ms at a simulated 4 Mbps with 120 ms latency.
+The backdrop finished at 121–136 ms and 2,674–2,679 ms respectively.
+
+The 48 vault frames total 6,189,350 compressed bytes. Chrome displayed all
+48 in both two-phone runs. The longest measured swing interval was 85 ms.
+WebKit showed 47 frames and passed all three vault paths.
+The peak of eight live 1280 × 720 bitmaps represents about 28 MiB of RGBA
+pixels, down from about 169 MiB if all 48 were decoded together. The estimate
+covers pixel storage alone. Zero live film bitmaps remained at the greeting. With 20 missing frames, the first test froze for nearly two
+seconds mid-opening. The revised fallback checks the sequence before playback
+and uses the two full-size stills if a run of frames is missing. Reduced motion
+skips all frame requests. Both routes reached the greeting and confirmed reset.
+
+The contact sheet masks the combination. It still spoils the two surprise rounds.
+Only share it with people helping to prepare the game. See the rehearsal guide
+for exact commands, coverage and what remains to check in the room.
