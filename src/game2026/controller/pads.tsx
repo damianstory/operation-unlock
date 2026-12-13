@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { ClientMsg } from '../net/transport';
 import { CONFIG } from '../config';
 import { artUrl } from '../render/assets';
-import type { CheerKind, PublicState, Role } from '../types';
+import type { CheerKind, PlayerRole, PublicState, Role, VaultKeys } from '../types';
 
 type Send = (msg: ClientMsg) => void;
 
@@ -356,6 +356,57 @@ export function QuizPad({ state, send }: { state: PublicState; send: Send }) {
           🔊 PLAY THE CALL AGAIN
         </button>
       )}
+    </div>
+  );
+}
+
+export function VaultPad({ keys, role, send }: { keys: VaultKeys; role: PlayerRole; send: Send }) {
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  const pointer = useRef<number | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval>>();
+  const release = () => {
+    if (pointer.current === null) return;
+    pointer.current = null;
+    clearInterval(timer.current);
+    sendRef.current({ t: 'vaultKey', down: false });
+  };
+  useEffect(() => {
+    window.addEventListener('blur', release);
+    window.addEventListener('pagehide', release);
+    document.addEventListener('visibilitychange', release);
+    return () => {
+      release();
+      window.removeEventListener('blur', release);
+      window.removeEventListener('pagehide', release);
+      document.removeEventListener('visibilitychange', release);
+    };
+  }, []);
+  const other = role === 'austin' ? 'Maddy' : 'Austin';
+  return (
+    <div className="ou26c-pad ou26c-vault">
+      <h1>{keys.mode === 'dual' ? role + '’s key' : 'Shared key'}</h1>
+      <button className="ou26c-key"
+        onPointerDown={e => {
+          if (pointer.current !== null || e.button !== 0) return;
+          pointer.current = e.pointerId;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          buzz();
+          const renew = () => sendRef.current({ t: 'vaultKey', down: true });
+          renew();
+          timer.current = setInterval(renew, 200);
+        }}
+        onPointerUp={e => { if (pointer.current === e.pointerId) release(); }}
+        onLostPointerCapture={e => { if (pointer.current === e.pointerId) release(); }}
+        onPointerCancel={release}
+        onContextMenu={e => e.preventDefault()}>
+        <svg viewBox="0 0 120 120" aria-hidden>
+          <path fillRule="evenodd" d="M51 58a31 31 0 1 1 15 12L51 85l8 8-10 10-8-8-9 9 7 7-6 6H12V97zM68 40a12 12 0 1 0 24 0 12 12 0 0 0-24 0" />
+        </svg>
+        {keys[role] ? 'Keep holding!' : 'Hold to unlock'}
+        <span><i style={{ width: keys.percent + '%' }} /></span>
+      </button>
+      <p>{keys.mode === 'dual' ? 'Hold at the same time as ' + other + '.' : 'Austin & Maddy, hold the key together.'}</p>
     </div>
   );
 }

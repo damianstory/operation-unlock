@@ -58,7 +58,7 @@ Verify the GPU and OptiX each session. Stop if unavailable. Disconnect after dow
 - [x] Compare both locks at equal size on the 1920 × 1080 victory screen. Keep the
       illustrated basketball and use the Blender study's fixed brass case, alignment stud
       and spring movement in CSS. No frame sequence to preload. Physical TV check remains in §7.
-- [ ] Review each subsequent round with Gemini Neon Extra High before implementing it.
+- [x] Review each subsequent round with Gemini Neon Extra High before implementing it.
       Use Nano Banana 3 with the style bible for new characters, poses and background layers.
 
 ## 3. Maddy · Boba Rush
@@ -162,9 +162,17 @@ also passed a silent timeout, two losses and team reset. The four game wins in t
 specific test use the debug shortcut. Lint, build and 51 unit tests passed.
 
 - [ ] Check typing, selecting and correcting with the actual iPhone software keyboard.
-- [ ] Give both players keys to hold together. Include single-device, disconnect and host alternatives.
-- [ ] Sequence hush, bolts, unobstructed vault opening, light, gift close-up, legible combination
+- [x] Give both players keys to hold together. Include single-device, disconnect and host alternatives.
+- [x] Sequence hush, bolts, unobstructed vault opening, light, gift close-up, legible combination
       and personal greeting. Hold for the real gift. Keep one confirmed restart.
+
+Gemini Neon Extra High reviewed the hold, loading and fallback plan. Two separate
+player phones hold for 1.5 seconds. One connected player gets a shared key. The
+brass dial and Space always work. Phones renew every 200 ms and a missing release
+expires after 650 ms. Letting go before the latch cancels progress. After it
+latches the vault continues even if both phones leave. The door, gift close-up
+and final message play in order. The code stays up until a confirmed restart.
+Only the TV displays it. As in the original static app, it is in the client bundle.
 
 ## 7. Rehearsal and release
 

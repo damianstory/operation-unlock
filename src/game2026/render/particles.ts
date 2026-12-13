@@ -22,6 +22,8 @@ const MAX = 1100;
 export class Particles {
   private list: Particle[] = [];
 
+  get active() { return this.list.length > 0; }
+
   private add(p: Particle): void {
     if (this.list.length < MAX) this.list.push(p);
   }

@@ -1,0 +1,105 @@
+.ou26-reveal {
+  background: #201421 center / cover;
+  overflow: hidden;
+  text-align: center;
+  isolation: isolate;
+  text-transform: uppercase;
+}
+.vault-film, .vault-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.vault-light {
+  opacity: 0;
+  background: center / cover;
+  transform-origin: 50% 65%;
+  transition: opacity .35s, transform 2.5s cubic-bezier(.35,.05,.15,1);
+}
+.vault-gifts .vault-light, .vault-code .vault-light { opacity: 1; transform: scale(2.25); }
+.vault-gifts .vault-light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, #fff9bfbb, #ffba4400 42%);
+  animation: vault-flare 1.6s both;
+}
+@keyframes vault-flare { 0%,100% { opacity: 0; } 30% { opacity: 1; } }
+.vault-player {
+  position: absolute;
+  top: 339px;
+  left: 86px;
+  width: 300px;
+  padding: 20px 0 36px;
+  background: linear-gradient(#271525f5,#381927f5);
+  border: 7px double #fbc966;
+  border-radius: 150px 150px 32px 32px;
+  box-shadow: 0 10px #28141b, 0 20px 26px #1007199c;
+  font: 400 56px/1 'Lilita One',sans-serif;
+}
+.vault-player.maddy { left: auto; right: 86px; }
+.vault-player img { display: block; object-fit: contain; margin: 0 auto 12px; width: 212px; height: 212px; }
+.vault-player strong { font-weight: 400; }
+.vault-player span { display: block; color: #ffdb7c; font: 1000 26px/1 Nunito,sans-serif; margin-top: 15px; letter-spacing: .1em; }
+.vault-player.held { background: #084f39; border-color: #91ffad; box-shadow: 0 8px #063628,0 0 60px #5afeab; }
+.vault-player.held span { color: #9ffcc9; }
+.ou26-reveal .vault-hold {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 306px; height: 306px;
+  transform: translate(-50%,-50%);
+  background: radial-gradient(circle at 27% 22%,#fff1af,#efa437 72%,#8f4725);
+  border-radius: 50%;
+  color: #411923;
+  box-shadow: inset 0 0 0 7px #613122, inset 0 0 0 12px #fff3a6,0 11px 0 #542220,0 18px 28px #291513;
+  text-transform: uppercase;
+  touch-action: none;
+  font: 1000 26px/1 Nunito,sans-serif;
+}
+.vault-hold svg { position: absolute; inset: -18px; transform: rotate(-90deg); fill: none; stroke: #88ffc0; stroke-width: 5; }
+.vault-hold strong { display: block; font: 400 55px/1 'Lilita One',sans-serif; margin: 13px 0; }
+.vault-hint {
+  position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+  white-space: nowrap;
+  font: 400 45px/1 'Lilita One',sans-serif;
+  padding: 22px 60px;
+  background: #211321f2;
+  border: 4px solid #efbc5d;
+  border-radius: 32px;
+  box-shadow: 0 8px #120b19;
+}
+.vault-hint small { display: block; font: 900 28px/1 Nunito,sans-serif; text-transform: none; color: #ffdf8f; margin-top: 10px; }
+.vault-letter {
+  z-index: 6;
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, #301123f7 16%,#2f0a1cd9 52%,#39102133);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding-bottom: 80px;
+  animation: ou26-rise .65s both;
+}
+.vault-letter p { font: 1000 34px/1 Nunito,sans-serif; color: #ffdf8c; letter-spacing: .2em; }
+.vault-letter h1 { margin: 24px 0 52px; font: 400 112px/.92 'Lilita One',sans-serif; text-shadow: 0 7px #901e27,0 13px #261323; }
+.vault-letter em { color: #ffda72; font-style: normal; }
+.vault-combination { display: flex; gap: 25px; margin-bottom: 52px; }
+.vault-combination b {
+  display: grid; place-items: center;
+  width: 228px; height: 263px;
+  background: linear-gradient(#fff5bf,#ffcf59);
+  border: 8px double #fff3c3;
+  color: #20122b;
+  border-radius: 32px;
+  font: 400 203px/1 'Lilita One',sans-serif;
+  box-shadow: 0 12px #a45320,0 20px 25px #12091a;
+}
+.vault-letter strong { font: 900 43px/1.2 Nunito,sans-serif; text-transform: none; }
+.vault-restart { z-index: 7; position: absolute; bottom: 35px; right: 48px; display: flex; gap: 20px; align-items: center; padding: 10px 20px; background: #160d1dde; border-radius: 40px; font-size: 24px; }
+.vault-restart button { color: #ffdc83; padding: 8px 16px; }
+.vault-restart button:hover { color: white; }
+@media (prefers-reduced-motion: reduce) {
+  .vault-gifts .vault-light, .vault-code .vault-light { transform: none; transition: opacity .45s !important; }
+  .vault-gifts .vault-light::after { display: none; }
+}

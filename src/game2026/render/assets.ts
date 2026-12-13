@@ -41,11 +41,6 @@ export function preload(ids: readonly string[]): Promise<void> {
   return Promise.all(ids.map((id) => promises.get(id) ?? Promise.resolve())).then(() => undefined);
 }
 
-export function preloadVaultFrames(): Promise<void> {
-  const ids = Array.from({ length: VAULT_FRAME_COUNT }, (_, i) => vaultFrameId(i + 1));
-  return preload(['vault/closed', 'vault/open', ...ids]);
-}
-
 export const GAME_ART = {
   hub: ['hub/lobby-bg', 'hub/austin-portrait', 'hub/maddy-portrait', 'hub/family-badge'],
   hoops: [
@@ -123,22 +118,19 @@ export const GAME_ART = {
   ],
 } as const;
 
-let warmed = false;
-/** Kick off background loading of core 2026 art once the host mounts. */
-export function warm2026Art(): void {
-  if (warmed || typeof Image === 'undefined') return;
-  warmed = true;
-  void preload([
-    ...GAME_ART.hub,
-    ...GAME_ART.hoops,
-    ...GAME_ART.boba,
-    ...GAME_ART.protein,
-    ...GAME_ART.guinea,
-    ...GAME_ART.homework,
-    ...GAME_ART.birds,
-    'vault/closed',
-    'vault/open',
-  ]);
+const artOrder = [GAME_ART.hub, GAME_ART.hub, GAME_ART.hoops, GAME_ART.boba, GAME_ART.protein, GAME_ART.guinea, GAME_ART.homework, GAME_ART.birds];
+
+/** Give the current scene priority. Stop speculative work when the screen changes. */
+export function warmScene(index: number) {
+  let cancelled = false;
+  const current = artOrder[index] ?? [];
+  const upcoming = artOrder[index + 1] ?? [];
+  void preload(current).then(async () => {
+    for (let i = 0; i < upcoming.length && !cancelled; i += 4) {
+      await preload(upcoming.slice(i, i + 4));
+    }
+  });
+  return () => { cancelled = true; };
 }
 
 /**

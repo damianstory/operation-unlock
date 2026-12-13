@@ -5,7 +5,7 @@ import { createClientLink, readForcedTransport, type ClientLink } from '../net/c
 import { makeClientId } from '../net/roomCode';
 import type { ClientMsg, LinkStatus } from '../net/transport';
 import type { PublicState, Role } from '../types';
-import { CheerPad, GamePad, QuizPad, RolePicker } from './pads';
+import { CheerPad, GamePad, QuizPad, RolePicker, VaultPad } from './pads';
 
 // Kept in sessionStorage (one value per browser tab), so two controller tabs in one
 // browser are two different phones. A reload of the tab keeps its id and role.
@@ -236,7 +236,11 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
         </CheerPad>
       );
     } else if (state.screen === 'reveal') {
-      body = <CheerPad state={state} send={send} title="🎁 OPERATION COMPLETE! LOOK AT THE TV" />;
+      body = role !== 'crowd' && state.vault ? <VaultPad role={role} keys={state.vault} send={send} /> :
+        <div className="ou26c-pad ou26c-quiet">
+          <h1>{state.phase === 'card' ? 'Merry Christmas!' : 'Eyes on the TV'}</h1>
+          <p>{state.phase === 'card' ? 'Time to open the present together.' : 'Austin & Maddy have the keys.'}</p>
+        </div>;
     } else {
       const starName = state.star ? ROLE_NAME[state.star] : 'THEM';
       body = <CheerPad state={state} send={send} title={state.support === role ? 'TEAM UP WITH ' + starName : 'CHEER FOR ' + starName + '!'} support={state.support === role} />;

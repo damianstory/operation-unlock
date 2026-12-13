@@ -139,7 +139,7 @@ export const CONFIG = {
   timing: {
     stageClearSeconds: 6,
     birdRevealSeconds: 6,
-    revealLockSeconds: 1.2,
+    revealLockSeconds: 0.62,
   },
 
   // ---------------------------------------------------------------------------

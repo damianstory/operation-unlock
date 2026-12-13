@@ -40,6 +40,8 @@ export function createHostLink(room: string, forced: ForcedTransport = null): Ho
     });
     t.onPeerChange((id, up) => {
       if (up) routes.set(id, t);
+      else if (routes.get(id) !== t) return;
+      else routes.delete(id);
       peers.emit(id, up);
     });
     t.onStatus((_, why) => statuses.emit(link.status(), why));

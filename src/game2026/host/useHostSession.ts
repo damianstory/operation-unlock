@@ -22,7 +22,7 @@ export interface HostSession {
   bcStatus: LinkStatus;
   peerStatus: LinkStatus;
   /** Live check: is this player's phone connected right now? */
-  present(role: PlayerRole): boolean;
+  present(role: PlayerRole, clientId?: string): boolean;
   /** One handler gets every gameplay message from joined phones. */
   setInputHandler(handler: InputHandler | null): void;
   /** Change part of the public state. It is sent to phones on the next tick. */
@@ -130,6 +130,13 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
         }
       });
 
+      l.onPeerChange((id, up) => {
+        if (!up && members.current.delete(id)) {
+          dirty.current = true;
+          setRoster(rosterNow());
+        }
+      });
+
       l.onMessage((msg, from) => {
         if (msg.t === 'ping') {
           const m = members.current.get(from);
@@ -193,9 +200,11 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
 
   const api = useMemo(
     () => ({
-      present(role: PlayerRole): boolean {
+      present(role: PlayerRole, clientId?: string): boolean {
         const now = Date.now();
-        for (const m of members.current.values()) if (m.role === role && now - m.lastSeen < PRESENCE_MS) return true;
+        for (const [id, m] of members.current) {
+          if ((!clientId || id === clientId) && m.role === role && now - m.lastSeen < PRESENCE_MS) return true;
+        }
         return false;
       },
       setInputHandler(h: InputHandler | null): void {

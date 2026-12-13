@@ -21,8 +21,16 @@ export interface PadSpec {
   hold: boolean;
 }
 
+export interface VaultKeys {
+  mode: 'dual' | 'shared' | 'host';
+  austin: boolean;
+  maddy: boolean;
+  percent: number;
+}
+
 /** What a phone needs to draw its pad. Sent by the TV in every stateSync. */
 export interface PublicState {
+  vault?: VaultKeys | null;
   screen: Screen;
   /** brief = how-to card, ready = countdown, playing, card = win / lose card, idle = no game. */
   phase: 'idle' | 'brief' | 'ready' | 'playing' | 'judging' | 'card';

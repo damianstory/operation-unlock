@@ -3,10 +3,11 @@ import '../game2026.css';
 import { sfx } from '../audio/sfx';
 import { soundtrack, type MusicTrack } from '../audio/soundtrack';
 import { BOARD, CONFIG } from '../config';
-import { preloadVaultFrames, warm2026Art } from '../render/assets';
+import { preload, warmScene } from '../render/assets';
+import { VaultFilm } from '../render/vaultFilm';
 import { clearProgress, freshProgress, loadProgress, saveProgress, type Progress } from '../state/progress';
 import { GAMES } from '../minigames/registry';
-import { screenGame, type Screen } from '../types';
+import { SCREEN_ORDER, screenGame, type Screen } from '../types';
 import { CheerLayer, type CheerLayerHandle } from './CheerLayer';
 import { DevToolbar } from './DevToolbar';
 import { BirdRound } from './screens/BirdRound';
@@ -35,7 +36,7 @@ const SCREEN_TRACK: Record<Screen, MusicTrack | null> = {
   game4: 'guinea',
   homework: 'homework',
   birds: null,
-  reveal: 'vault',
+  reveal: null,
 };
 
 /** Scale the 1920 x 1080 stage to fit the window (letterboxed 16:9). */
@@ -77,13 +78,19 @@ export default function HostApp() {
 
   useEffect(() => saveProgress(progress), [progress]);
 
-  // Preload all bespoke Nano Banana 3 art in the background; warm the 48 Vault frames ahead of the finale.
+  const film = useRef<VaultFilm | null>(null);
+  const nearVault = view === 'birds' || view === 'reveal';
+  useEffect(() => warmScene(SCREEN_ORDER.indexOf(view)), [view]);
   useEffect(() => {
-    warm2026Art();
-  }, []);
-  useEffect(() => {
-    if (view === 'game4' || view === 'homework' || view === 'birds' || view === 'reveal') void preloadVaultFrames();
-  }, [view]);
+    if (!nearVault) return;
+    void preload(['vault/closed', 'vault/open']);
+    if (CONFIG.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof createImageBitmap !== 'function') return;
+    film.current = new VaultFilm();
+    return () => {
+      film.current?.dispose();
+      film.current = null;
+    };
+  }, [nearVault]);
 
   const addHype = useCallback((amount: number) => {
     if (screenGame(viewRef.current) === null || !gameApi.current) return;
@@ -293,7 +300,7 @@ export default function HostApp() {
               onDone={cardDone}
             />
           )}
-          {view === 'reveal' && <VaultReveal key={viewKey} onRestart={reset} />}
+          {view === 'reveal' && <VaultReveal key={viewKey} film={film} session={session} inputRef={screenInput} apiRef={gameApi} onRestart={reset} />}
 
           <CheerLayer ref={cheerLayer} />
 

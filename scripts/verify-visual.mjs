@@ -8,6 +8,8 @@
  * an inspection contact sheet at `.cache/visual-check/contact-sheet.png`.
  */
 import { birdAnswer, verifyChallenges, verifyWipeout } from './verify-challenges.mjs';
+import { verifyStartup } from './verify-startup.mjs';
+import { verifyVault, maskCode } from './verify-vault.mjs';
 import { verifyRoom } from './verify-room.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
@@ -194,7 +196,7 @@ async function main() {
       }
       if (opts.after) await opts.after();
       await waitImages();
-      await page.screenshot({ path: path.join(OUT, filename) });
+      await page.screenshot({ path: path.join(OUT, filename), style: maskCode });
       console.log('  [cap]', filename);
       if (opts.skipBrief) {
         await page.keyboard.press('Shift+N');
@@ -287,7 +289,12 @@ async function main() {
     // 8. Vault Reveal — wait for tumblers to lock + vault door to swing open!
     await jumpAndCapture('Final Reveal', '08-vault-open.png', {
       after: async () => {
-        await page.waitForTimeout(8200);
+        await page.waitForSelector('.vault-hold');
+        await page.keyboard.down('Space');
+        await page.waitForSelector('.vault-opening', { timeout: 3500 });
+        await page.keyboard.up('Space');
+        await page.waitForSelector('.vault-code', { timeout: 10000 });
+        await page.waitForTimeout(1900);
       },
     });
 
@@ -295,6 +302,8 @@ async function main() {
     await verifyRoom(browser, BASE, OUT);
     await verifyChallenges(browser, BASE, OUT);
     await verifyWipeout(browser, BASE, OUT);
+    await verifyVault(browser, BASE, OUT);
+    await verifyStartup(browser, BASE, OUT);
     await browser.close();
 
     // Stitch 8 TV/showcase screens into a crisp 4x2 contact sheet for human/agent review

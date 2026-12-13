@@ -14,6 +14,7 @@ import type { CheerKind, PublicState, Role } from '../types';
 export type ClientMsg =
   | { t: 'leave' }
   | { t: 'assist' }
+  | { t: 'vaultKey'; down: boolean }
   | { t: 'join'; role: Role; name?: string }
   /** Slide track position, 0 (left) to 1 (right). */
   | { t: 'move'; x: number }

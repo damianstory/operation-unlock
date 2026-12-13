@@ -44,6 +44,8 @@ export function cleanClientMsg(body: Body): ClientMsg | null {
       return typeof b.role === 'string' && ROLES.includes(b.role) ? (body as ClientMsg) : null;
     case 'move':
       return num(b.x) ? (body as ClientMsg) : null;
+    case 'vaultKey':
+      return typeof b.down === 'boolean' ? (body as ClientMsg) : null;
     case 'action':
       return typeof b.down === 'boolean' && (b.b === undefined || b.b === 2) ? (body as ClientMsg) : null;
     case 'cheer':

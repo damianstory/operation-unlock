@@ -12,12 +12,16 @@ export const ConfettiCanvas = forwardRef<ConfettiHandle>(function ConfettiCanvas
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particles = useRef(new Particles());
 
+  const animate = useRef<() => void>();
+
   useImperativeHandle(ref, () => ({
     cannons() {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const p = particles.current;
       p.confetti(40, BOARD.height - 20, 140, -1.0, 0.7, 2100);
       p.confetti(BOARD.width - 40, BOARD.height - 20, 140, -2.14, 0.7, 2100);
       p.confetti(BOARD.width / 2, -20, 120, Math.PI / 2, Math.PI, 900);
+      animate.current?.();
     },
   }));
 
@@ -32,10 +36,18 @@ export const ConfettiCanvas = forwardRef<ConfettiHandle>(function ConfettiCanvas
       particles.current.update(dt);
       ctx.clearRect(0, 0, BOARD.width, BOARD.height);
       particles.current.draw(ctx);
-      raf = requestAnimationFrame(frame);
+      raf = particles.current.active ? requestAnimationFrame(frame) : 0;
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    animate.current = () => {
+      if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    return () => {
+      animate.current = undefined;
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   return <canvas ref={canvasRef} className="ou26-confetti" width={BOARD.width} height={BOARD.height} aria-hidden />;
