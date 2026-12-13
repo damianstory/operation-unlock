@@ -54,6 +54,43 @@ async function waitForServer(url, timeoutMs = 15_000) {
   throw new Error(`Preview server did not start at ${url}`);
 }
 
+// Observe actual outbound messages while two independent fingers operate the pad.
+async function checkShaker(context, phone, room) {
+  const touch = await context.newCDPSession(phone);
+  const point = async (selector, ratio, id) => {
+    const box = await phone.locator(selector).boundingBox();
+    if (!box) throw new Error('Missing touch control ' + selector);
+    return { id, x: box.x + ratio * box.width, y: box.y + box.height / 2 };
+  };
+  const fire = await point('.is-protein .ou26c-big', .5, 1);
+  const left = await point('.is-protein .ou26c-track', .2, 2);
+  const right = await point('.is-protein .ou26c-track', .8, 2);
+  const dispatch = (type, ...touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await phone.evaluate(code => {
+    const channel = new BroadcastChannel('ou2026-' + code);
+    window.actions = [];
+    channel.onmessage = ({ data: { body } }) => {
+      if (body.t === 'action' || body.t === 'move') window.actions.push(body);
+    };
+    window.closeCheck = () => channel.close();
+  }, room);
+  try {
+    await dispatch('touchStart', fire);
+    await dispatch('touchStart', fire, left);
+    await dispatch('touchMove', fire, right);
+    await phone.waitForFunction(() => window.actions.some(msg => msg.t === 'move' && msg.x > .75), null, { timeout: 1500 });
+    await dispatch('touchEnd', right);
+    await phone.waitForTimeout(200);
+    const held = await phone.evaluate(() => window.actions.filter(msg => msg.t === 'action').map(msg => msg.down));
+    if (held.length !== 1 || !held[0]) throw new Error('Releasing the shaker also released Fire');
+    await dispatch('touchEnd');
+    await phone.waitForFunction(() => window.actions.some(msg => msg.t === 'action' && !msg.down), null, { timeout: 1500 });
+  } finally {
+    await phone.evaluate(() => window.closeCheck());
+    await touch.detach();
+  }
+}
+
 async function main() {
   if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
@@ -76,7 +113,7 @@ async function main() {
         : undefined,
     });
 
-    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, hasTouch: true });
     const page = await context.newPage();
 
     page.on('console', (msg) => {
@@ -196,9 +233,7 @@ async function main() {
       skipBrief: true,
       after: async () => {
         await page.waitForTimeout(1400);
-        await page.keyboard.down('Space');
-        await page.waitForTimeout(600);
-        await page.keyboard.up('Space');
+        await checkShaker(context, phone, room);
       },
     });
 
