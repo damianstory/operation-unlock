@@ -15,7 +15,7 @@ export interface Progress {
   roomCode: string | null;
   /** Completed this mission's opening, even if the team has no locks yet. */
   openingSeen?: boolean;
-  /** Set once Austin & Maddy defeat Professor Crunch (Round 5). */
+  /** Set once Austin & Madi defeat Professor Crunch (Round 5). */
   homeworkDone?: boolean;
 }
 
@@ -51,6 +51,10 @@ export function loadProgress(storage: StorageLike | null = defaultStorage()): Pr
     };
     if (p.homeworkDone === true) out.homeworkDone = true;
     if (p.openingSeen === true) out.openingSeen = true;
+    // A pre-film save sitting on Round 1 with no locks never showed the opening.
+    if (out.screen === 'game1' && !out.openingSeen && !out.unlocked.some(Boolean) && !out.homeworkDone) {
+      out.screen = 'intro';
+    }
     return out;
   } catch {
     return freshProgress();

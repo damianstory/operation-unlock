@@ -24,6 +24,18 @@ describe('2026 progress', () => {
     expect(loadProgress(store).openingSeen).toBeUndefined();
   });
 
+  it('sends a pre-opening Round 1 save back to the intro, but keeps Round 1 once the opening was seen', () => {
+    const preOpening = memoryStorage({
+      [PROGRESS_KEY]: JSON.stringify({ v: 1, unlocked: [false, false, false, false], screen: 'game1', muted: false, roomCode: 'BCDF' }),
+    });
+    expect(loadProgress(preOpening).screen).toBe('intro');
+
+    const postOpening = memoryStorage({
+      [PROGRESS_KEY]: JSON.stringify({ v: 1, unlocked: [false, false, false, false], screen: 'game1', muted: false, roomCode: 'BCDF', openingSeen: true }),
+    });
+    expect(loadProgress(postOpening).screen).toBe('game1');
+  });
+
   it('keeps unlocks and the screen through save and load', () => {
     const store = memoryStorage();
     saveProgress({ v: 1, unlocked: [true, true, false, false], screen: 'game3', muted: true, roomCode: 'BCDF' }, store);

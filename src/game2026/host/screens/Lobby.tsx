@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PLAYER_NAMES } from '../../../playerNames';
 import { LockStrip } from './CourtOverlay';
 import { JoinCode } from './JoinCode';
 import { artUrl } from '../../render/assets';
@@ -9,11 +10,12 @@ interface Props {
   session: HostSession;
   unlocked: boolean[];
   homeworkDone?: boolean;
+  openingSeen?: boolean;
   onStart(): void;
   onReset(): void;
 }
 
-export function Lobby({ session, unlocked, homeworkDone, onStart, onReset }: Props) {
+export function Lobby({ session, unlocked, homeworkDone, openingSeen, onStart, onReset }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [linkSlow, setLinkSlow] = useState(false);
   useEffect(() => {
@@ -44,11 +46,11 @@ export function Lobby({ session, unlocked, homeworkDone, onStart, onReset }: Pro
   const maddyIn = here('maddy');
   const both = austinIn && maddyIn;
   const sharing = austinIn !== maddyIn;
-  const hasProgress = unlocked.some(Boolean) || Boolean(homeworkDone);
+  const hasProgress = unlocked.some(Boolean) || Boolean(homeworkDone) || Boolean(openingSeen);
   const next = unlocked.indexOf(false);
   const action = hasProgress ? next < 0 ? 'Resume mission' : 'Resume round ' + (next + 1) :
     both ? 'Start mission' : sharing ? 'Start with one phone' : 'Start on laptop';
-  const help = both ? 'Both phones ready' : sharing ? 'Pass ' + (austinIn ? 'Austin’s' : 'Maddy’s') + ' phone between rounds' : 'Keyboard or mouse · Phones can join anytime';
+  const help = both ? 'Both phones ready' : sharing ? 'Pass ' + (austinIn ? 'Austin’s' : 'Madi’s') + ' phone between rounds' : 'Keyboard or mouse · Phones can join anytime';
 
   return (
     <div className="ou26-screen ou26-lobby" style={{ backgroundImage: 'url(' + artUrl('hub/lobby-bg') + ')' }}>
@@ -62,7 +64,7 @@ export function Lobby({ session, unlocked, homeworkDone, onStart, onReset }: Pro
           <section key={id} className={'arcade-agent ' + id + (here(id) ? ' joined' : '')}>
             <img src={artUrl('hub/' + id + '-portrait')} alt="" />
             <div className="arcade-name">
-              <b>{id}</b>
+              <b>{PLAYER_NAMES[id]}</b>
               <span>{here(id) ? '✓ Connected' : sharing ? 'Sharing' : 'Laptop'}</span>
             </div>
             <LockStrip unlocked={unlocked} slots={id === 'austin' ? [1, 3] : [2, 4]} />

@@ -230,6 +230,7 @@ export default function HostApp() {
     clearProgress();
     hypeRef.current = 0;
     setHype(0);
+    setOpening('idle');
     setProgress({ ...freshProgress(), roomCode: progressRef.current.roomCode, muted: progressRef.current.muted, screen: 'lobby' });
     sessionRef.current.setPublic({ screen: 'lobby', phase: 'idle', controller: null, star: null, pad: null, quiz: null });
     setView('lobby');
@@ -267,6 +268,7 @@ export default function HostApp() {
               session={session}
               unlocked={progress.unlocked}
               homeworkDone={progress.homeworkDone}
+              openingSeen={progress.openingSeen}
               onStart={start}
               onReset={reset}
             />
