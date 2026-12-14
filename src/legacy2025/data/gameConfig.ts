@@ -2,7 +2,7 @@ export const CONFIG = {
   // Code configuration - Letters spelling B-O-L-T
   code: {
     full: ['B', 'O', 'L', 'T'],   // Complete 4-letter code in correct order
-    maddy: ['B'],                  // Maddy reveals B
+    maddy: ['B'],                  // Madi reveals B
     austin: ['L'],                 // Austin reveals L
     finalBoss: ['O', 'T'],         // Final Boss reveals O and T (scrambled - not in order!)
   },
@@ -51,13 +51,13 @@ export const CONFIG = {
     collectible: '#FFD700',    // gold-bright (default)
     player: '#FFD700',         // gold-bright (default)
     // Player-specific theming
-    wallMaddy: '#C41E3A',      // red walls for Maddy
+    wallMadi: '#C41E3A',      // red walls for Madi
     wallAustin: '#228B22',     // forest green walls for Austin
-    collectibleMaddy: '#E67E22', // orange (carrots)
+    collectibleMadi: '#E67E22', // orange (carrots)
     collectibleAustin: '#6B4BA3', // purple (protein shakes)
-    playerMaddy: '#E67E22',    // carrot-orange
+    playerMadi: '#E67E22',    // carrot-orange
     playerAustin: '#6B4BA3',   // shake-purple
-    enemyMaddy: '#8B0000',     // dark red enemies
+    enemyMadi: '#8B0000',     // dark red enemies
     enemyAustin: '#006400',    // dark green enemies
   },
 } as const;

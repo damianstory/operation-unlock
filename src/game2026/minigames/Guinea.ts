@@ -1,5 +1,5 @@
 /**
- * ROUND 4 — WHEEK-LYMPICS (Maddy).
+ * ROUND 4 — GUINEA-LYMPICS (Madi).
  * The guinea pig sprints a fast-paced gymnastics course with three levels: floor, beam, high bar.
  * Two buttons: UP and DOWN. Keep moving — dodge Cody the golden retriever sprinting toward you,
  * hurdles, and guinea pig poops while grabbing carrots for a 9.0 judges' score!
@@ -80,7 +80,7 @@ export class Guinea extends MiniGame {
   }
 
   cheer(kind: CheerKind) {
-    this.sign = { swish: 'AUSTIN SAYS 10!', boba: 'GO MADDY!', confetti: 'GO GERALD!', squeak: 'WHEEK! WHEEK!' }[kind];
+    this.sign = { swish: 'AUSTIN SAYS 10!', boba: 'GO MADI!', confetti: 'GO GERALD!', squeak: 'WHEEK! WHEEK!' }[kind];
     this.signUntil = this.time + 1.6;
   }
 

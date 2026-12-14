@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ClientMsg } from '../net/transport';
 import { CONFIG } from '../config';
+import { PLAYER_NAMES } from '../../playerNames';
 import { artUrl } from '../render/assets';
 import type { CheerKind, PlayerRole, PublicState, Role, VaultKeys } from '../types';
 
@@ -88,8 +89,8 @@ function Track({ value, onChange, className, children }: { value: number; onChan
 
 const ROLE_INFO: { role: Role; name: string; art: string; line: string }[] = [
   { role: 'austin', name: 'AUSTIN', art: 'hub/austin-portrait', line: 'Basketball · Protein' },
-  { role: 'maddy', name: 'MADDY', art: 'hub/maddy-portrait', line: 'Boba tea · Guinea pigs' },
-  { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer for Austin and Maddy' },
+  { role: 'maddy', name: 'MADI', art: 'hub/maddy-portrait', line: 'Boba tea · Guinea pigs' },
+  { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer for Austin and Madi' },
 ];
 
 export function RolePicker({ state, clientId, error, onPick }: { state: PublicState | null; clientId: string; error: string | null; onPick(role: Role): void }) {
@@ -161,7 +162,7 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   let sub = pad?.hold ? 'tap or hold' : 'tap';
   if (state.phase === 'brief') {
     label = "I'M READY!";
-    sub = role !== state.star && state.star ? 'Pass the phone to ' + state.star.toUpperCase() : 'read the mission on the TV first';
+    sub = role !== state.star && state.star ? 'Pass the phone to ' + PLAYER_NAMES[state.star].toUpperCase() : 'read the mission on the TV first';
   } else if (state.phase === 'ready') {
     label = 'GET SET…';
     sub = '';
@@ -179,7 +180,7 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   return (
     <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : boba ? ' is-boba' : protein ? ' is-protein' : gym ? ' is-guinea' : ''}`}>
       <div className="ou26c-hint">
-        {hoops ? 'AUSTIN · BUZZER BEATER' : boba ? 'MADDY · BOBA RUSH' : protein ? 'AUSTIN · PROTEIN INVADERS' : 'MADDY · WHEEK-LYMPICS'}
+        {hoops ? 'AUSTIN · BUZZER BEATER' : boba ? 'MADI · BOBA RUSH' : protein ? 'AUSTIN · PROTEIN INVADERS' : 'MADI · GUINEA-LYMPICS'}
         {state.lives > 0 && <> · {(boba ? '⭐' : '❤️').repeat(Math.min(6, state.lives))}</>}
       </div>
       {gym && playing && <div className="ou26c-lanes">{['FLOOR', 'BEAM', 'HIGH BAR'].map((label, i) =>
@@ -239,7 +240,7 @@ export function CheerPad({ state, send, title, children, support }: { support?: 
         <button className="ou26c-assist" disabled={state.phase !== 'playing' || !!state.assistWait || state.hype >= 100}
           onClick={() => { buzz(25); send({ t: 'assist' }); }}>
           {state.phase !== 'playing' ? 'Watch the TV' : state.hype >= 100 ? 'Meter full!' : state.assistWait ? 'Ready in ' + state.assistWait + 's' :
-            state.star === 'austin' ? 'Maddy’s Boba Boost' : 'Austin’s Alley-oop'}
+            state.star === 'austin' ? 'Madi’s Boba Boost' : 'Austin’s Alley-oop'}
           <small>+{CONFIG.hype.siblingBoost} family hype</small>
         </button>
       )}
@@ -382,7 +383,7 @@ export function VaultPad({ keys, role, send }: { keys: VaultKeys; role: PlayerRo
       document.removeEventListener('visibilitychange', release);
     };
   }, []);
-  const other = role === 'austin' ? 'Maddy' : 'Austin';
+  const other = role === 'austin' ? 'Madi' : 'Austin';
   return (
     <div className="ou26c-pad ou26c-vault">
       <h1>{keys.mode === 'dual' ? role + '’s key' : 'Shared key'}</h1>
@@ -406,7 +407,7 @@ export function VaultPad({ keys, role, send }: { keys: VaultKeys; role: PlayerRo
         {keys[role] ? 'Keep holding!' : 'Hold to unlock'}
         <span><i style={{ width: keys.percent + '%' }} /></span>
       </button>
-      <p>{keys.mode === 'dual' ? 'Hold at the same time as ' + other + '.' : 'Austin & Maddy, hold the key together.'}</p>
+      <p>{keys.mode === 'dual' ? 'Hold at the same time as ' + other + '.' : 'Austin & Madi, hold the key together.'}</p>
     </div>
   );
 }

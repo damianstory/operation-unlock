@@ -52,10 +52,10 @@ function Introduction({ phone }: { phone: string | null }) {
 }
 
 const locks = {
-  1: { art: 'hoops/ball', owner: 'Austin', ordinal: 'First', next: 'Maddy', title: 'Boba Rush' },
-  2: { art: 'boba/cup', owner: 'Maddy', ordinal: 'Second', next: 'Austin', title: 'Protein Invaders' },
-  3: { art: 'protein/shaker', owner: 'Austin', ordinal: 'Third', next: 'Maddy', title: 'Wheek-lympics' },
-  4: { art: 'guinea/gerald-flip', owner: 'Maddy', ordinal: 'Fourth', next: null, title: '' },
+  1: { art: 'hoops/ball', owner: 'Austin', ordinal: 'First', next: 'Madi', title: 'Boba Rush' },
+  2: { art: 'boba/cup', owner: 'Madi', ordinal: 'Second', next: 'Austin', title: 'Protein Invaders' },
+  3: { art: 'protein/shaker', owner: 'Austin', ordinal: 'Third', next: 'Madi', title: 'Guinea-lympics' },
+  4: { art: 'guinea/gerald-flip', owner: 'Madi', ordinal: 'Fourth', next: null, title: '' },
 } as const;
 
 export function LockStrip({ unlocked, slots = [1, 2, 3, 4] }: { unlocked: boolean[]; slots?: GameSlot[] }) {
@@ -88,7 +88,7 @@ export function LockVictory({ slot, unlocked, sharing }: { slot: GameSlot; unloc
 }
 
 export function CourtOverlay({ phase, attempt, controller, hud, court, room, hype }: Props) {
-  const phone = controller === 'austin' ? 'Austin’s phone' : controller === 'maddy' ? 'Maddy’s phone' : null;
+  const phone = controller === 'austin' ? 'Austin’s phone' : controller === 'maddy' ? 'Madi’s phone' : null;
   const seconds = Math.max(0, Math.ceil(hud.timeLeft ?? 0));
   const onFire = court.streak >= 3;
   if (phase === 'brief') return <Introduction phone={phone} />;

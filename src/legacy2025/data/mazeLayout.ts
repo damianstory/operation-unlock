@@ -72,7 +72,7 @@ function getRandomPathPositions(excludePositions: Position[]): Position[] {
 }
 
 // Generate power-up positions (both get 5: 4 corners + 1 extra)
-// Maddy: 4 corners + 1 random tunnel
+// Madi: 4 corners + 1 random tunnel
 // Austin: 4 corners + 1 random (not on tunnel row)
 export function generatePowerUpPositions(playerId: PlayerId): Position[] {
   if (playerId === 'austin') {
@@ -85,7 +85,7 @@ export function generatePowerUpPositions(playerId: PlayerId): Position[] {
     return [...CORNER_POWER_UPS];
   }
 
-  // Maddy: 4 corners + 1 random tunnel entrance
+  // Madi: 4 corners + 1 random tunnel entrance
   const randomTunnel = TUNNEL_POWER_UPS[Math.floor(Math.random() * 2)];
   return [...CORNER_POWER_UPS, randomTunnel];
 }

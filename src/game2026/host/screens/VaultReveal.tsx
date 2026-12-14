@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import { sfx } from '../../audio/sfx';
+import { PLAYER_NAMES } from '../../../playerNames';
 import { soundtrack } from '../../audio/soundtrack';
 import { CONFIG } from '../../config';
 import { artUrl } from '../../render/assets';
@@ -191,7 +192,7 @@ function VaultSequence({ session: { present, setPublic }, film, reduced, inputRe
         {(['austin', 'maddy'] as const).map(name => (
           <div key={name} className={'vault-player ' + name + (keys[name] ? ' held' : '')}>
             <img src={artUrl('hub/' + name + '-portrait')} alt="" />
-            <strong>{name}</strong>
+            <strong>{PLAYER_NAMES[name]}</strong>
             <span>{keys[name] ? '✓ Ready' : keys.mode === 'host' ? 'Team key' : 'Hold key'}</span>
           </div>
         ))}
@@ -216,7 +217,7 @@ function VaultSequence({ session: { present, setPublic }, film, reduced, inputRe
       {stage === 'code' && <>
         <div className="vault-letter">
           <p>★ Christmas 2026 ★</p>
-          <h1>Merry Christmas,<br /><em>Austin &amp; Maddy!</em></h1>
+          <h1>Merry Christmas,<br /><em>Austin &amp; Madi!</em></h1>
           <div className="vault-combination" aria-label="Your lock combination">
             {CONFIG.code.map((char, i) => <b key={i}>{char}</b>)}
           </div>

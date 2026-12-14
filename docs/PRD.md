@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-**Operation Unlock** is a browser-based Christmas gift experience that combines two Pac-Man-style mini-games with a family trivia challenge to reveal a 4-digit lock combination. The experience is designed for two players (Maddy, age 12, and Austin, age 15) to complete together on Christmas morning, with family members watching and participating in the final bonus round.
+**Operation Unlock** is a browser-based Christmas gift experience that combines two Pac-Man-style mini-games with a family trivia challenge to reveal a 4-digit lock combination. The experience is designed for two players (Madi, age 12, and Austin, age 15) to complete together on Christmas morning, with family members watching and participating in the final bonus round.
 
 ### The Physical Setup
 - A locked bag containing collectible coins (a shared cash gift)
@@ -20,7 +20,7 @@ On Christmas morning, after opening smaller gifts, the kids discover a mysteriou
 The website builds suspense with a dramatic initialization sequence before launching into arcade-style games that feel like a genuine Christmas adventure—not just a digital card.
 
 ### Target Audience
-- **Primary Players:** Maddy (12, Grade 7) and Austin (15, Grade 10)
+- **Primary Players:** Madi (12, Grade 7) and Austin (15, Grade 10)
 - **Secondary Participant:** Aunt (bird enthusiast, completes bonus round)
 - **Observers:** Parents and extended family watching the fun unfold
 
@@ -40,7 +40,7 @@ The website builds suspense with a dramatic initialization sequence before launc
 3. Main menu appears with "OPERATION UNLOCK" title and player selection
 
 ### Phase 2: Gameplay Loop
-1. Player selects their name (Maddy or Austin)
+1. Player selects their name (Madi or Austin)
 2. Brief instruction screen explains controls and objectives
 3. Player completes their Pac-Man-style maze game
 4. **On Win:** Dramatic reveal of their 2 code digits, return to main menu with "Mission Complete" status
@@ -53,7 +53,7 @@ The website builds suspense with a dramatic initialization sequence before launc
 - Same player cannot play twice in a row until one game is complete
 
 ### Phase 4: Bonus Round
-1. Unlocks only after both Maddy and Austin complete their games
+1. Unlocks only after both Madi and Austin complete their games
 2. Bird call identification quiz (5 questions, multiple choice)
 3. Must get all 5 correct; any wrong answer restarts
 4. Aunt's expertise is needed (kids won't know the bird calls)
@@ -76,7 +76,7 @@ The website builds suspense with a dramatic initialization sequence before launc
   ```
   INITIALIZING OPERATION UNLOCK...
   SCANNING FOR AGENTS...
-  AGENT MADDY DETECTED ✓
+  AGENT MADI DETECTED ✓
   AGENT AUSTIN DETECTED ✓
   MISSION PARAMETERS LOADED...
   STANDBY FOR BRIEFING...
@@ -86,13 +86,13 @@ The website builds suspense with a dramatic initialization sequence before launc
 
 **Main Menu (Hero Screen)**
 - Title: "OPERATION UNLOCK" in retro arcade styling
-- Two large buttons: "MADDY" and "AUSTIN"
+- Two large buttons: "MADI" and "AUSTIN"
 - Buttons show status:
   - **Not started:** Button is active, ready to play
   - **Complete:** "MISSION COMPLETE" badge with revealed digits displayed, smaller "Play Again" option
 - Bonus round button appears (grayed out) once both games are complete
 
-### 2. Maddy's Game: Gerald the Guinea Pig
+### 2. Madi's Game: Gerald the Guinea Pig
 
 **Character & Theme**
 - Protagonist: Gerald the Guinea Pig (smooth cartoon style)
@@ -101,7 +101,7 @@ The website builds suspense with a dramatic initialization sequence before launc
 - Enemies: Cat and Dog (2 enemies, pixelated style)
 
 **Narrative Introduction**
-- "Agent Maddy, your mission: Guide Gerald the Guinea Pig through the maze!"
+- "Agent Madi, your mission: Guide Gerald the Guinea Pig through the maze!"
 - "Collect all the carrots while avoiding the cat and dog."
 - "Grab the Mega Carrots to scare them away!"
 - Controls: Arrow keys to move
@@ -141,11 +141,11 @@ The website builds suspense with a dramatic initialization sequence before launc
 - Collectibles: 75 protein shakes (configurable for tuning)
 - Power-ups: 4 mega shakes (one in each corner)
 - Power-up effect: Enemies flee to opposite side of maze for 5 seconds
-- Enemies: 3 zookeepers - chase player at varying speeds (FASTER than Maddy's enemies)
+- Enemies: 3 zookeepers - chase player at varying speeds (FASTER than Madi's enemies)
 - Lives: 3
 - Difficulty progression: Enemies speed up as more shakes are collected
 
-**Difficulty Difference from Maddy**
+**Difficulty Difference from Madi**
 - 3 enemies vs. 2 enemies
 - Base enemy speed is higher
 - Austin is older (15) and games more frequently
@@ -200,7 +200,7 @@ The website builds suspense with a dramatic initialization sequence before launc
 ### 6. Bonus Round: Bird Call Challenge
 
 **Unlock Condition**
-- Both Maddy and Austin must have "Mission Complete" status
+- Both Madi and Austin must have "Mission Complete" status
 
 **Instructions Screen**
 - "Final Mission: Identify the Bird Call"
@@ -263,7 +263,7 @@ All birds are native to Eastern Canada/Ontario.
 **Code Configuration**
 - Placeholder: 1111
 - Easy to change in codebase when actual lock combination is known
-- Maddy's digits: First 2
+- Madi's digits: First 2
 - Austin's digits: Last 2
 - Order determined by bonus round reveal
 
@@ -276,7 +276,7 @@ All birds are native to Eastern Canada/Ontario.
 - Single device expected (laptop cast to TV)
 
 **Stored State**
-- Maddy: complete/incomplete, revealed digits (if complete)
+- Madi: complete/incomplete, revealed digits (if complete)
 - Austin: complete/incomplete, revealed digits (if complete)
 - Bonus: complete/incomplete
 
@@ -330,11 +330,11 @@ All birds are native to Eastern Canada/Ontario.
 | Item | Default Value | Notes |
 |------|---------------|-------|
 | Lock code | 1111 | Update when physical lock is opened |
-| Maddy's digits | 1, 1 | First two digits |
+| Madi's digits | 1, 1 | First two digits |
 | Austin's digits | 1, 1 | Last two digits |
 | Collectible count | 75 | Tune based on testing |
-| Enemy speed (Maddy) | TBD | Tune based on testing |
-| Enemy speed (Austin) | TBD | Faster than Maddy |
+| Enemy speed (Madi) | TBD | Tune based on testing |
+| Enemy speed (Austin) | TBD | Faster than Madi |
 | Power-up duration | 5 seconds | |
 
 ---

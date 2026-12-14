@@ -63,7 +63,7 @@ const VOICE = [
   {
     id: 'intro',
     style: 'Charismatic, playful Nintendo game-show host delivering an exciting holiday mission briefing',
-    text: 'Incoming transmission! Austin and Maddy, your mission: crack the Christmas vault!',
+    text: 'Incoming transmission! Austin and Madi, your mission: crack the Christmas vault!',
   },
   {
     id: 'round1',
@@ -73,7 +73,7 @@ const VOICE = [
   {
     id: 'round2',
     style: 'Cheerful, bright, fast-paced arcade game-show host',
-    text: 'Round two! Maddy, open the café for Boba Rush!',
+    text: 'Round two! Madi, open the café for Boba Rush!',
   },
   {
     id: 'round3',
@@ -83,12 +83,12 @@ const VOICE = [
   {
     id: 'round4',
     style: 'Joyful, enthusiastic Olympic stadium announcer',
-    text: 'Round four! Maddy, hit the floor for the Wheek-lympics!',
+    text: 'Round four! Madi, hit the floor for the Guinea-lympics!',
   },
   {
     id: 'homework',
     style: 'Playful, dramatic Nintendo game-show boss announcer introducing a mischievous classroom monster',
-    text: 'Hold everything! Before the final lock, Austin and Maddy must team up to defeat Professor Crunch, the Homework Monster!',
+    text: 'Hold everything! Before the final lock, Austin and Madi must team up to defeat Professor Crunch, the Homework Monster!',
   },
   {
     id: 'round5',
@@ -113,7 +113,7 @@ const VOICE = [
   {
     id: 'vault',
     style: 'Triumphant, joyous, warm Christmas morning finale celebration',
-    text: 'Operation complete! The vault is open! Merry Christmas, Austin and Maddy!',
+    text: 'Operation complete! The vault is open! Merry Christmas, Austin and Madi!',
   },
 ];
 

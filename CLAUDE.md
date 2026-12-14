@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Operation Unlock is a yearly browser-based Christmas gift game for Austin and Maddy. Beating it reveals a lock combination that opens a real present. One static site holds two editions:
+Operation Unlock is a yearly browser-based Christmas gift game for Austin and Madi. Beating it reveals a lock combination that opens a real present. One static site holds two editions:
 
 | URL | What | Code |
 |---|---|---|
@@ -46,10 +46,10 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 | Round | Screen | Game | Star | Controls | Win / lose |
 |---|---|---|---|---|---|
 | 1 | `game1` | BUZZER BEATER (`minigames/Hoops.ts`) | Austin | slider = shot power, button = shoot | 20 points in 35 s, up to two 5 s extensions |
-| 2 | `game2` | BOBA RUSH (`minigames/Boba.ts`) | Maddy | slider = move the cup | serve 9 customers / lose 3 shop stars |
+| 2 | `game2` | BOBA RUSH (`minigames/Boba.ts`) | Madi | slider = move the cup | serve 9 customers / lose 3 shop stars |
 | 3 | `game3` | PROTEIN INVADERS (`minigames/Protein.ts`) | Austin | slider = move, hold button = fire | 3 waves + pizza boss / 3 hearts, or junk food reaches the line |
-| 4 | `game4` | WHEEK-LYMPICS (`minigames/Guinea.ts`) | Maddy | two buttons: up / down between 3 levels | finish with at least 9.0 and a heart left, −0.2 per heart lost |
-| 5 | `homework` | HOMEWORK HAVOC (`host/screens/HomeworkRound.tsx`) | Austin and Maddy | choose or type on either player phone or the laptop | 8 questions, 3 hearts, 10 s each and 25 s to spell |
+| 4 | `game4` | GUINEA-LYMPICS (`minigames/Guinea.ts`) | Madi | two buttons: up / down between 3 levels | finish with at least 9.0 and a heart left, −0.2 per heart lost |
+| 5 | `homework` | HOMEWORK HAVOC (`host/screens/HomeworkRound.tsx`) | Austin and Madi | choose or type on either player phone or the laptop | 8 questions, 3 hearts, 10 s each and 25 s to spell |
 | 6 | `birds` | OPERATION BIRD CALL (`host/screens/BirdRound.tsx`) | "Agent" in `CONFIG.birds.agent` | pick 1 of 4 | name 5 bird calls / 3 strikes restart only the birds |
 | Finale | `reveal` | `host/screens/VaultReveal.tsx` | Both | hold both keys, one shared key, Space or the TV dial | hold 1.5 s and leave the code on screen |
 
@@ -71,12 +71,12 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 Do not change gameplay here; it is last year's game, preserved.
 
 - Flow: `init` → `menu` → `instructions` → `game` → `victory`/`defeat` → `finalBoss` → `final`, managed by `context/GameContext.tsx`.
-- **Maddy's Game:** Gerald the Guinea Pig collects carrots, avoids cat and dog. **Austin's Game:** Professor Protein collects protein shakes, avoids zookeepers. Same 21x21 maze, different theming.
+- **Madi's Game:** Gerald the Guinea Pig collects carrots, avoids cat and dog. **Austin's Game:** Professor Protein collects protein shakes, avoids zookeepers. Same 21x21 maze, different theming.
 - Tunables: `data/gameConfig.ts`. Bonus round: 5 bird calls in `data/birdQuestions.ts`.
 - Look: "Arcade Christmas", Press Start 2P + VT323. See `docs/DESIGN_SPECS.md`.
 
 ## 2026 Design Guidelines
 
 - Use the full 16:9 stage. Keep the action clear and instructions readable across a living room. Use Lilita One for display type and Nunito for body copy.
-- **People:** Austin (16): basketball, protein shakes, gaming. Maddy (13): guinea pigs, boba tea, gymnastics.
+- **People:** Austin (16): basketball, protein shakes, gaming. Madi (13): guinea pigs, boba tea, gymnastics.
 - Keep the two-try rule and the per-game reward caps. Rehearse changes solo and with help.

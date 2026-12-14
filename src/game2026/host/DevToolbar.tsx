@@ -1,4 +1,5 @@
 import type { Screen } from '../types';
+import { PLAYER_NAMES } from '../../playerNames';
 import type { HostSession } from './useHostSession';
 
 const JUMPS: [Screen, string][] = [
@@ -42,7 +43,7 @@ export function DevToolbar({ view, session, onJump, onReset, onProgress, onClose
       <span className="ou26-dev-sep" />
       <span className="ou26-dev-info">
         room {session.room} · tab link {session.bcStatus} · phone link {session.peerStatus} · {connected.length} joined
-        {connected.length > 0 && ` (${connected.map((r) => r.role).join(', ')})`}
+        {connected.length > 0 && ` (${connected.map((r) => r.role === 'crowd' ? 'crowd' : PLAYER_NAMES[r.role]).join(', ')})`}
       </span>
       <button onClick={onClose} aria-label="Close dev toolbar">
         ✕

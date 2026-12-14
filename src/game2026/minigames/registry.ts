@@ -51,7 +51,7 @@ export const GAMES: Record<GameSlot, GameInfo> = {
     slot: 4,
     id: 'guinea',
     star: 'maddy',
-    title: 'WHEEK-LYMPICS',
+    title: 'GUINEA-LYMPICS',
     objective: "Reach the finish with a score of at least 9.0. Keep at least one heart.",
     pad: { move: null, action: '▲ UP', action2: '▼ DOWN', hold: false },
     create: (attempt, seed) => new Guinea(attempt, seed),

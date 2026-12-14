@@ -1,4 +1,5 @@
 import { useGame } from '../../context/GameContext';
+import { PLAYER_NAMES } from '../../../playerNames';
 
 const PLAYER_CONTENT = {
   maddy: {
@@ -33,7 +34,7 @@ export function InstructionsScreen() {
           MISSION BRIEFING
         </h1>
         <h2 className="font-pixel text-lg text-center text-white-cream">
-          AGENT {playerId.toUpperCase()}
+          AGENT {PLAYER_NAMES[playerId].toUpperCase()}
         </h2>
 
         {/* Mission description */}

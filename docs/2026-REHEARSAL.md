@@ -40,7 +40,7 @@ The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
       Check the TV edges and make sure the room QR scans from the couch.
 - [ ] One gesture starts the intro with sound. M toggles mute. Check the voices,
       music balance and all five bird calls on the TV speakers.
-- [ ] Connect Austin, Maddy and one spectator over the actual home Wi-Fi.
+- [ ] Connect Austin, Madi and one spectator over the actual home Wi-Fi.
       Verify the turn switches, sibling assist, family cheers and J for late joining.
 - [ ] Wait for both names to show Connected, then select **Start mission** on
       the TV. The same opening plays for shared phone and laptop starts. Check

@@ -56,10 +56,10 @@ export function GameCanvas({
 
   // Get player-specific colors (memoized to prevent effect re-runs)
   const colors = useMemo(() => ({
-    wall: playerId === 'maddy' ? CONFIG.colors.wallMaddy : CONFIG.colors.wallAustin,
-    collectible: playerId === 'maddy' ? CONFIG.colors.collectibleMaddy : CONFIG.colors.collectibleAustin,
-    player: playerId === 'maddy' ? CONFIG.colors.playerMaddy : CONFIG.colors.playerAustin,
-    enemy: playerId === 'maddy' ? CONFIG.colors.enemyMaddy : CONFIG.colors.enemyAustin,
+    wall: playerId === 'maddy' ? CONFIG.colors.wallMadi : CONFIG.colors.wallAustin,
+    collectible: playerId === 'maddy' ? CONFIG.colors.collectibleMadi : CONFIG.colors.collectibleAustin,
+    player: playerId === 'maddy' ? CONFIG.colors.playerMadi : CONFIG.colors.playerAustin,
+    enemy: playerId === 'maddy' ? CONFIG.colors.enemyMadi : CONFIG.colors.enemyAustin,
     path: CONFIG.colors.path,
   }), [playerId]);
 
@@ -76,7 +76,7 @@ export function GameCanvas({
   const invincibilityEndRef = useRef<number>(0);
   const gameOverRef = useRef(false);
 
-  // Power-up state refs (Maddy: 5, Austin: 6 power-ups)
+  // Power-up state refs (Madi: 5, Austin: 6 power-ups)
   const powerUpPositionsRef = useRef<Position[]>(generatePowerUpPositions(playerId));
   const powerUpsRemainingRef = useRef<boolean[]>(
     generatePowerUpPositions(playerId).map(() => true)
@@ -106,7 +106,7 @@ export function GameCanvas({
     );
   }, [enemyConfig.count, enemyConfig.baseSpeed]);
 
-  // Reset power-ups on mount (Maddy: 5, Austin: 6 with random positions)
+  // Reset power-ups on mount (Madi: 5, Austin: 6 with random positions)
   useEffect(() => {
     const positions = generatePowerUpPositions(playerId);
     powerUpPositionsRef.current = positions;
@@ -396,7 +396,7 @@ export function GameCanvas({
 
           // Glow effect behind power-up
           const glowColor = powerUpConfig.color === '#FFD700'
-            ? 'rgba(255, 215, 0, 0.3)'   // Gold glow for Maddy
+            ? 'rgba(255, 215, 0, 0.3)'   // Gold glow for Madi
             : 'rgba(107, 75, 163, 0.3)'; // Purple glow for Austin
           ctx.fillStyle = glowColor;
           ctx.beginPath();

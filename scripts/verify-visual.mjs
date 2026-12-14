@@ -250,7 +250,7 @@ async function main() {
       },
     });
 
-    // 5. Round 4 — Wheek-lympics (Guinea pig dodging Cody & poops across parallax gym)
+    // 5. Round 4 — Guinea-lympics (Guinea pig dodging Cody & poops across parallax gym)
     await jumpAndCapture('4 Guinea pig', '05-guinea.png', {
       skipBrief: true,
       after: async () => {

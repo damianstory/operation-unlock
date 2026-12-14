@@ -37,7 +37,7 @@ interface Props {
   onWin(): void;
   /** Called when the win card is done. */
   onDone(): void;
-  /** Called when both tries on this round fail: reset Austin & Maddy back to Round 1! */
+  /** Called when both tries on this round fail: reset Austin & Madi back to Round 1! */
   onTeamWipeout(): void;
 }
 
@@ -413,10 +413,10 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
           </>)}
 
       {view?.handoff && <div className="arcade-handoff">
-        {info.star === 'maddy' ? 'Maddy' : 'Austin'}, use {view.controller ? (view.controller === 'austin' ? 'Austin’s phone' : 'Maddy’s phone') : 'the laptop'}!
+        {info.star === 'maddy' ? 'Madi' : 'Austin'}, use {view.controller ? (view.controller === 'austin' ? 'Austin’s phone' : 'Madi’s phone') : 'the laptop'}!
       </div>}
       {view?.boost && !view.handoff && <div className="arcade-boost">
-        {info.star === 'maddy' ? 'Austin' : 'Maddy'} · +{CONFIG.hype.siblingBoost} hype!
+        {info.star === 'maddy' ? 'Austin' : 'Madi'} · +{CONFIG.hype.siblingBoost} hype!
       </div>}
 
       {phase === 'ready' && view && (
@@ -432,7 +432,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
           </div>
           <h2>SO CLOSE!</h2>
           <p className="ou26-objective">{info.objective}</p>
-          <p>One retry left! Lose again and Austin &amp; Maddy start back at Round 1 as a team.</p>
+          <p>One retry left! Lose again and Austin &amp; Madi start back at Round 1 as a team.</p>
           <div className="ou26-skip">Press your button, click, or press Space for your FINAL TRY</div>
         </div>
       )}
@@ -442,7 +442,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
           <div className="ou26-kicker">BOTH TRIES USED · TEAM WIPEOUT</div>
           <h2>BACK TO ROUND 1!</h2>
           <p className="ou26-objective">Each round allows 1 retry before a full team reset.</p>
-          <p>Shake it off — Austin &amp; Maddy start over from Round 1 together!</p>
+          <p>Shake it off — Austin &amp; Madi start over from Round 1 together!</p>
           <div className="ou26-skip">Press your button, click, or press Space to restart from Round 1</div>
         </div>
       )}

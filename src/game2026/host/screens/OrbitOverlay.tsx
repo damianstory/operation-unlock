@@ -23,7 +23,7 @@ interface Props {
 }
 
 export function OrbitOverlay({ phase, attempt, controller, room, hud, orbit, rewardLabel, hype }: Props) {
-  const phone = controller === 'austin' ? 'Austin’s phone' : controller === 'maddy' ? 'Maddy’s phone' : null;
+  const phone = controller === 'austin' ? 'Austin’s phone' : controller === 'maddy' ? 'Madi’s phone' : null;
   if (phase === 'brief') {
     return (
       <div className="court-intro orbit-intro">

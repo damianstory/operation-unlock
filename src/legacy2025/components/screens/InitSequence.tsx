@@ -4,7 +4,7 @@ import { useGame } from '../../context/GameContext';
 const INIT_LINES = [
   { text: 'INITIALIZING OPERATION UNLOCK...', delay: 500 },
   { text: 'SCANNING FOR AGENTS...', delay: 2000 },
-  { text: 'AGENT MADDY DETECTED', delay: 3500, hasCheck: true },
+  { text: 'AGENT MADI DETECTED', delay: 3500, hasCheck: true },
   { text: 'AGENT AUSTIN DETECTED', delay: 4500, hasCheck: true },
   { text: 'MISSION PARAMETERS LOADED...', delay: 6000 },
   { text: 'STANDBY FOR BRIEFING...', delay: 7000 },

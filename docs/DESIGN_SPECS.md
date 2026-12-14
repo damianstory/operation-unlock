@@ -56,7 +56,7 @@ This game blends two visual worlds: the authentic look of 1980s arcade cabinets 
   --gold-bright: #FFD700;       /* Bright gold for highlights */
   --gold-glow: rgba(218, 165, 32, 0.4);
 
-  /* Game-Specific: Maddy's Theme */
+  /* Game-Specific: Madi's Theme */
   --carrot-orange: #E67E22;     /* Carrot collectibles */
   --guinea-pig-brown: #8B7355;  /* Gerald's fur */
 
@@ -214,7 +214,7 @@ For buttons and cards:
 [0.0s] Black screen
 [0.5s] "INITIALIZING OPERATION UNLOCK..." types out
 [2.0s] "SCANNING FOR AGENTS..." types out
-[3.5s] "AGENT MADDY DETECTED ✓" - checkmark appears with flash
+[3.5s] "AGENT MADI DETECTED ✓" - checkmark appears with flash
 [4.5s] "AGENT AUSTIN DETECTED ✓" - checkmark appears with flash
 [6.0s] "MISSION PARAMETERS LOADED..."
 [7.0s] "STANDBY FOR BRIEFING..."
@@ -234,7 +234,7 @@ For buttons and cards:
 │                                            │
 │    ┌─────────────┐    ┌─────────────┐     │
 │    │             │    │             │     │
-│    │   MADDY     │    │   AUSTIN    │     │  ← Player buttons
+│    │   MADI      │    │   AUSTIN    │     │  ← Player buttons
 │    │             │    │             │     │
 │    └─────────────┘    └─────────────┘     │
 │                                            │
@@ -329,7 +329,7 @@ For buttons and cards:
 **Maze Visual Treatment:**
 - Dark background (`--bg-primary`)
 - Walls: Chunky pixel blocks in Christmas colors
-  - Maddy's maze: `--red-deep` walls with `--red-primary` highlights
+  - Madi's maze: `--red-deep` walls with `--red-primary` highlights
   - Austin's maze: `--green-deep` walls with `--green-primary` highlights
 - Paths: Slightly lighter than background (`--bg-secondary`)
 - Collectibles: Bright and visible against dark paths
@@ -459,12 +459,12 @@ For buttons and cards:
 - Clear silhouettes
 - Should look slightly menacing but not scary
 
-**Cat (Maddy's enemy):**
+**Cat (Madi's enemy):**
 - Orange tabby or black cat
 - Hunting pose, eyes focused
 - 4 directional frames
 
-**Dog (Maddy's enemy):**
+**Dog (Madi's enemy):**
 - Generic dog shape (maybe cartoon bulldog style)
 - Playful but threatening
 - 4 directional frames

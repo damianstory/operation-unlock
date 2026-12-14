@@ -30,7 +30,7 @@ the court open during play and use the existing victory window for the first loc
       Give a winning shot its own close-up without delaying the save. Respect reduced motion.
 - [x] Connect cheers to the audience and lights. Keep the ball clear and show the +5s reward.
 - [x] Make the slider comfortable on phones and distinguish the current player from the device.
-- [x] Celebrate with a basketball lock, mechanical sound and a clear handoff to Maddy.
+- [x] Celebrate with a basketball lock, mechanical sound and a clear handoff to Madi.
 - [x] Test phone, laptop, spectator, no-input loss, retry, wipeout, win, save and next round.
       Keep the 20 point target, 35s clock, 8s defence, 22s clutch and two-try rules.
 
@@ -39,7 +39,7 @@ the court open during play and use the existing victory window for the first loc
 The production build, lint, 42 tests and visual checks passed. Repeat with
 `npm run build`, `npm run lint`, `npx vitest run` and `npm run verify:visual`.
 An additional browser playthrough with a simulated phone and spectator reached the target
-in five shots, saved the next round and handed off to Maddy automatically. Physical phones
+in five shots, saved the next round and handed off to Madi automatically. Physical phones
 and the living-room TV are still untested.
 
 ## 2. Small 3D experiment · separate from gameplay
@@ -61,7 +61,7 @@ Verify the GPU and OptiX each session. Stop if unavailable. Disconnect after dow
 - [x] Review each subsequent round with Gemini Neon Extra High before implementing it.
       Use Nano Banana 3 with the style bible for new characters, poses and background layers.
 
-## 3. Maddy · Boba Rush
+## 3. Madi · Boba Rush
 
 - [x] Move the order ticket and avoid list clear of drops. Align all five chutes with lane centres.
 - [x] Add café depth around a quiet drop area, customers arriving, reacting and leaving,
@@ -76,7 +76,7 @@ are at least 10 seconds apart. A full meter waits until the next eligible moment
 
 The scripted player cleared all nine orders across 100 seeds without cheers. With
 decisions every 200 ms it cleared 93/100 solo and 100/100 with frequent rewards.
-These are simulations. A single simulated Austin phone started Maddy's round and
+These are simulations. A single simulated Austin phone started Madi's round and
 moved the cup in Chrome. The last-tick catch and all five lane stops have unit tests.
 
 ## 4. Austin · Protein Invaders
@@ -98,7 +98,7 @@ and release, then stopping on the firing finger's release. Inspected the briefin
 formations, boss transformation, portrait and landscape pads and third lock.
 Lint, build and 48 tests passed. Real device checks remain in §7.
 
-## 5. Maddy · Wheek-lympics
+## 5. Madi · Guinea-lympics
 
 - [x] Extend Gerald's run, takeoff, flip, landing and panic poses. Add dust to Cody's chase.
 - [x] Give the mat depth, separate the three lanes, keep incoming hazards clear of UI,
@@ -115,7 +115,7 @@ Cheers lift signs and can add two hearts per attempt, at least 15 seconds apart.
 In 60 first-try simulations at 200 ms between decisions the player won 59.
 At 250 ms it won 44. Chrome verified the shared phone's up/down controls, a forced
 one-point miss and retry, a full 82.6-second keyboard retry to 10.0, save before
-the fourth lock, and a spectator's GO MADDY sign. Inspected the fast final stretch,
+the fourth lock, and a spectator's GO MADI sign. Inspected the fast final stretch,
 judges, phone orientations and fourth lock. Lint, build, 51 tests and the visual
 walkthrough passed without console errors or failed assets.
 
@@ -145,10 +145,10 @@ for 1.8 seconds when control changes. The two-try rule stays, with the existing
 8% retry slowdown where applicable. Removed unreachable third-try bonuses.
 The room check in `npm run verify:visual` exercises late join, sibling boost,
 shared control, leaving, a closed phone, refresh, resume and confirmed reset in
-Chrome tabs with reduced motion. With one phone the TV also prompts Maddy
+Chrome tabs with reduced motion. With one phone the TV also prompts Madi
 to pass it back to Austin even if the device is registered as Austin’s. Lint, build, 51 tests and the room check passed.
 
-- [x] Interrupt the fourth win with Professor Crunch. Keep team answers with Austin and Maddy,
+- [x] Interrupt the fourth win with Professor Crunch. Keep team answers with Austin and Madi,
       give typing enough time, test text selection and keyboard in WebKit, and retain the silent clock.
 - [x] Give Meredith a clear handoff, quiet listening, high-contrast strikes, replay and a
       full-colour bird reveal. Retain independent bird retries.
@@ -192,7 +192,7 @@ Only the TV displays it. As in the original static app, it is in the client bund
 
 The production build, ESLint and 53 unit tests passed. Chrome tested the lobby,
 four handoffs, two player tabs, a spectator, retries and reset. Separate browser
-contexts also joined through the real PeerJS broker. Austin disconnected, Maddy
+contexts also joined through the real PeerJS broker. Austin disconnected, Madi
 took over, and a replacement Austin rejoined. No physical phone was involved.
 The full Chrome walkthrough reported zero console errors and zero unexpected
 asset failures. The 2025 route loaded independently. Each skill game showed a

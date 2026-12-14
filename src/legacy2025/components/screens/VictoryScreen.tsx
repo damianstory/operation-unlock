@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useGame } from '../../context/GameContext';
+import { PLAYER_NAMES } from '../../../playerNames';
 
 export function VictoryScreen() {
   const { returnToMenu, state } = useGame();
   const [phase, setPhase] = useState(0);
 
-  const playerName = state.currentPlayer?.toUpperCase() || 'AGENT';
+  const playerName = state.currentPlayer ? PLAYER_NAMES[state.currentPlayer].toUpperCase() : 'AGENT';
   const letters = state.currentPlayer ? state[state.currentPlayer].revealedLetters : null;
   const bothComplete = state.maddy.complete && state.austin.complete;
 

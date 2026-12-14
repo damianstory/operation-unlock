@@ -92,7 +92,7 @@ export async function verifyRoom(browser, base, out) {
     await austin.waitForSelector('.ou26c-game.is-boba');
     await austin.reload();
     await austin.waitForSelector('.ou26c-game.is-boba');
-    // Maddy just played on Austin's device. It still needs to go back to him.
+    // Madi just played on Austin's device. It still needs to go back to him.
     await tv.keyboard.press('Shift+N');
     await tv.waitForSelector('.court-victory');
     assert.match(await tv.locator('.court-victory').innerText(), /Pass the phone to Austin/i);

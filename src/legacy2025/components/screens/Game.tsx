@@ -6,6 +6,7 @@ import { HUD } from '../game/HUD';
 import { AudioToggle } from '../ui/AudioToggle';
 import { MAZE_WIDTH, CELL_SIZE } from '../../data/mazeLayout';
 import { CONFIG } from '../../data/gameConfig';
+import { PLAYER_NAMES } from '../../../playerNames';
 
 export function Game() {
   const { state, returnToMenu, completeGame, failGame } = useGame();
@@ -63,7 +64,7 @@ export function Game() {
     failGame();
   }, [failGame, playSound, stopMusic]);
 
-  const playerName = state.currentPlayer || 'AGENT';
+  const playerName = state.currentPlayer ? PLAYER_NAMES[state.currentPlayer] : 'AGENT';
 
   return (
     <div className="min-h-screen bg-bg-primary flex flex-col items-center justify-center p-4">

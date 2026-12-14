@@ -32,7 +32,7 @@ export default {
         'gold-primary': '#DAA520',
         'gold-bright': '#FFD700',
 
-        // Game-Specific: Maddy's Theme
+        // Game-Specific: Madi's Theme
         'carrot-orange': '#E67E22',
         'guinea-pig-brown': '#8B7355',
 

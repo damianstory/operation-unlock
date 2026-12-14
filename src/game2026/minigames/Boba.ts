@@ -1,5 +1,5 @@
 /**
- * ROUND 2 — BOBA RUSH (Maddy).
+ * ROUND 2 — BOBA RUSH (Madi).
  * Slide the cup under five dispensers. Catch pearls and the fruit on the ticket.
  * Never catch the gross stuff. Serve every customer before they give up.
  */

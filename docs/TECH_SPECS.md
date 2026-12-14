@@ -139,7 +139,7 @@ export const CONFIG = {
     },
     austin: {
       count: 3,
-      baseSpeed: 2.5,         // faster than Maddy
+      baseSpeed: 2.5,         // faster than Madi
       maxSpeed: 4.0,
       speedIncreaseRate: 0.025,
     },

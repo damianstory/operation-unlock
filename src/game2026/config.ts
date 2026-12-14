@@ -29,7 +29,7 @@ export const CONFIG = {
   reducedMotion: false,
 
   // ---------------------------------------------------------------------------
-  // 2. THE FOUR MINI-GAMES (played in this order: Austin, Maddy, Austin, Maddy)
+  // 2. THE FOUR MINI-GAMES (played in this order: Austin, Madi, Austin, Madi)
   // ---------------------------------------------------------------------------
 
   /** Round 1 — Austin — BUZZER BEATER. Slider = shot power, button = shoot. */
@@ -55,7 +55,7 @@ export const CONFIG = {
     maxTimeBonuses: 2,
   },
 
-  /** Round 2 — Maddy — BOBA RUSH. Slider = move the cup. */
+  /** Round 2 — Madi — BOBA RUSH. Slider = move the cup. */
   boba: {
     /** Customers to serve to win. */
     orders: 9,
@@ -87,7 +87,7 @@ export const CONFIG = {
     familyCooldown: 15,
   },
 
-  /** Round 4 — Maddy — WHEEK-LYMPICS. Two buttons: up and down between floor, beam and high bar. */
+  /** Round 4 — Madi — GUINEA-LYMPICS. Two buttons: up and down between floor, beam and high bar. */
   guinea: {
     lives: 3,
     /** Seconds from start to the finish line. */
@@ -99,7 +99,7 @@ export const CONFIG = {
     speed: [485, 725] as [number, number],
   },
 
-  /** Round 5 — Austin & Maddy (Shared Boss) — HOMEWORK HAVOC vs. PROFESSOR CRUNCH. */
+  /** Round 5 — Austin & Madi (Shared Boss) — HOMEWORK HAVOC vs. PROFESSOR CRUNCH. */
   homework: {
     bossName: 'PROFESSOR CRUNCH',
     /** Wrong answers before a try is lost. */
@@ -114,7 +114,7 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------
   // 3. TEAM STAKES & RETRIES
   // Each round before Birds allows 1 retry (2 tries total). Losing both tries
-  // resets Austin & Maddy back to Round 1 as a team! Bird Call is excluded.
+  // resets Austin & Madi back to Round 1 as a team! Bird Call is excluded.
   // ---------------------------------------------------------------------------
   team: {
     /** Total tries per round before a Team Wipeout resets back to Round 1. */

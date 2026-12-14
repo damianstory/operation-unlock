@@ -17,7 +17,7 @@ export function MainMenu() {
                      shadow-[inset_-4px_-4px_0_0_#C9C5B8,inset_4px_4px_0_0_#FFFEF5]
                      hover:shadow-[inset_-4px_-4px_0_0_#8B1E1E,inset_4px_4px_0_0_#E63946]"
         >
-          MADDY
+          MADI
           {state.maddy.complete && (
             <div className="text-green-bright text-xs mt-2">COMPLETE</div>
           )}

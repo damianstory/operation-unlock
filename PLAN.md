@@ -6,7 +6,7 @@ Author's full spec: `extra1/SPEC.md` (given to the reviewer as a read folder). T
 
 ## 1. Goal
 
-Ship a playable first pass of **Operation Unlock 2026** at `/`: a TV-hosted, phone-controlled Peggle-style game ("Swish & Boba") for Austin (16) and Maddy (13). Four unlock steps (3 peg stages + a family quiz) reveal a 4-character lock code. Keep the 2025 Pac-Man game fully playable at `/2025`. Static site only. No backend, no API keys.
+Ship a playable first pass of **Operation Unlock 2026** at `/`: a TV-hosted, phone-controlled Peggle-style game ("Swish & Boba") for Austin (16) and Madi (13). Four unlock steps (3 peg stages + a family quiz) reveal a 4-character lock code. Keep the 2025 Pac-Man game fully playable at `/2025`. Static site only. No backend, no API keys.
 
 ## 2. Current repo (recon, with sources)
 
@@ -80,13 +80,13 @@ New runtime dependencies: `peerjs`, `qrcode`. New dev dependencies: `@types/qrco
 
 **D6 — Trajectory preview** calls the same `stepBall` function on a ghost ball: draw dots along the launch arc to the first contact, then a short segment (about 140 px) along the reflected direction. It ignores special effects. It is recomputed every frame. On stage 3 each ghost step advances the ghost's own copy of `time`, so the shield ring is where it will be when the ball gets there. After a Hype Refill the preview shows a second bounce (forgiveness, config flag).
 
-**D7 — Mid-air move, one per shot.** Austin "SLAM DUNK": set velocity to (0.35 × current vx, +1300), fire trail, small shake. Maddy "GYMNASTICS FLIP": set velocity to (dir × 520, −980) where dir is `vx >= 0 ? 1 : -1`, sparkle trail. With multiball, the move applies to the lowest ball (slam) or the highest ball (flip). The engine rejects a second use in the same shot.
+**D7 — Mid-air move, one per shot.** Austin "SLAM DUNK": set velocity to (0.35 × current vx, +1300), fire trail, small shake. Madi "GYMNASTICS FLIP": set velocity to (dir × 520, −980) where dir is `vx >= 0 ? 1 : -1`, sparkle trail. With multiball, the move applies to the lowest ball (slam) or the highest ball (flip). The engine rejects a second use in the same shot.
 
 **D8 — Special pegs.** Protein Shake: "MAX GAINS" splits the ball into 2 (max 3 balls alive). Gamer peg: alternates "CLUTCH SLOW-MO" (timeScale 0.45 for 2.5 real seconds) and "+1 ball". Guinea Pig peg: squeak, then for 4 s the ball gets a gentle pull toward the nearest unlit Vault peg within 260 px (stage 3: toward the nearest shield peg, or the boss core when the ring is empty). (Spec says the pegs are pulled toward the ball. Pegs stay fixed here so the preview stays honest; the felt effect is the same.) Springboards are segments, not pegs. All four kinds can appear on any stage; counts per stage are in config.
 
 **D9 — Catcher.** A catcher (hoop on stage 1, boba cup / trampoline on stage 2, both skins alternating on stage 3) moves along the bottom. Its rim ends are small bounce circles, so a rim hit sends the ball back up. A ball that enters the mouth while moving down (`vy > 0`) is "caught": +1 free ball, and one random Vault peg takes a hit (stage 3: boss core −1 HP). Left and right of the catcher path are 4 fixed bonus slots (points, +hype, "lucky bounce" that relaunches the ball upward once per shot, points). **Who controls it:** if the catching role's phone is connected now, the catcher follows that phone (target position, eased, max speed from config). Otherwise it glides on its own (sine sweep) and `A`/`D` on the laptop add a nudge offset. This rule is checked at every frame, so a phone that drops mid-shot hands the catcher back to auto-glide. The "catching role" here is the effective catcher from D10.
 
-**D10 — Turn order and who may shoot.** Preferred shooter: stage 1 Austin, stage 2 Maddy, stage 3 alternates each shot. (Spec text says both "roles swap each shot" and "Austin takes the lead" on stage 1. This plan follows the per-stage text for stages 1–2 and swaps on stage 3. Config flag `swapEveryShot` per stage lets the author change it.) The ball skin and the mid-air move always follow the preferred shooter of that shot.
+**D10 — Turn order and who may shoot.** Preferred shooter: stage 1 Austin, stage 2 Madi, stage 3 alternates each shot. (Spec text says both "roles swap each shot" and "Austin takes the lead" on stage 1. This plan follows the per-stage text for stages 1–2 and swaps on stage 3. Config flag `swapEveryShot` per stage lets the author change it.) The ball skin and the mid-air move always follow the preferred shooter of that shot.
 
 The TV works out the **effective** roles every frame from live presence (D16), the same way as the catcher rule in D9:
 
@@ -151,14 +151,14 @@ Implementations:
 Host session rules (`useHostSession`):
 - **Room code life cycle.** The session owns the room code. On start it uses the saved code. If the peer transport reports `id-taken` (the broker may still hold the id for a moment after a reload), it retries the same code 3 times, 1.5 s apart. Only then does it make a new code, and it then rebuilds both transports, saves the new code, and the Lobby QR and code text update from session state. The TV page calls `peer.destroy()` on `pagehide` so the broker frees the id fast.
 - **StrictMode.** Transports are created inside an effect whose cleanup closes them. Opening the peer is delayed by one 50 ms timer that the cleanup cancels, so the dev-mode double mount never opens two peers with one id.
-- **Roster.** Gameplay messages (`aim`, `fire`, `midAirAction`, `catcherMove`, `cheer`, `quizAnswer`, `advance`) are ignored unless `from` is a joined client. A client is "connected" while a ping arrived in the last 4 s. A player role is held only while its holder is connected: a `join` for Austin or Maddy from a new `clientId` is refused (`joinResult ok:false`) while the holder is connected, and accepted once the holder is not. A joined client may send `join` again to switch role. Crowd phones: up to 12.
+- **Roster.** Gameplay messages (`aim`, `fire`, `midAirAction`, `catcherMove`, `cheer`, `quizAnswer`, `advance`) are ignored unless `from` is a joined client. A client is "connected" while a ping arrived in the last 4 s. A player role is held only while its holder is connected: a `join` for Austin or Madi from a new `clientId` is refused (`joinResult ok:false`) while the holder is connected, and accepted once the holder is not. A joined client may send `join` again to switch role. Crowd phones: up to 12.
 - **Lobby link warning.** If `peerStatus` is not `open` after 6 s, the Lobby shows "Phone link is offline. Use the laptop, or check the internet." under the QR code.
 
 Phone send rates: `aim` and `catcherMove` at most 30 per second, latest value wins. The TV eases the cannon toward the target angle so jitter does not show. `fire` carries the phone's exact current angle; the TV snaps the cannon to it and then fires, so a throttled or half-eased aim never sends the shot off target.
 
 To swap in Supabase/PartyKit later: write one more class for the interface and return it from `createTransport`.
 
-**D17 — Lobby and start.** Intro animation (skippable by any key/click, about 6 s) → Lobby: QR code from the `qrcode` package drawn to a canvas, URL `${location.origin}/join/<ROOM>` (the controller also accepts `/join?room=<ROOM>`), big room code, live badges (Austin, Maddy, Family ×n), "START MISSION" (shown when at least one player phone is connected) and "START ON LAPTOP ONLY (KEYBOARD / MOUSE)" (always shown). A player phone may also send `advance` to start. The room code is kept in the saved state so a TV reload keeps the same code (see the room code life cycle in D16). During play the TV HUD shows a small `JOIN: <ROOM>` tag, so a late or returning phone can connect mid-stage.
+**D17 — Lobby and start.** Intro animation (skippable by any key/click, about 6 s) → Lobby: QR code from the `qrcode` package drawn to a canvas, URL `${location.origin}/join/<ROOM>` (the controller also accepts `/join?room=<ROOM>`), big room code, live badges (Austin, Madi, Family ×n), "START MISSION" (shown when at least one player phone is connected) and "START ON LAPTOP ONLY (KEYBOARD / MOUSE)" (always shown). A player phone may also send `advance` to start. The room code is kept in the saved state so a TV reload keeps the same code (see the room code life cycle in D16). During play the TV HUD shows a small `JOIN: <ROOM>` tag, so a late or returning phone can connect mid-stage.
 
 **Moving on without the laptop.** The stage-clear card auto-advances after 6 s; the quiz fun-fact card after 4 s. Click, Space, or `advance` from a player phone skips the wait. Nobody has to walk to the laptop between stages.
 
@@ -214,7 +214,7 @@ No backend, accounts, or TURN server. No image or audio asset files for 2026. No
 11. A reload on any screen keeps unlocked tumblers (`operation-unlock-2026-state`); 2025 keys are untouched.
 12. Dev toolbar opens with `?debug=1` and `Shift+D`, and its jumps, mock phone link and reset all work.
 13. `npm run build`, `npm run lint` and `npx vitest run` pass. `/` has zero console errors in the browser (this includes no favicon 404).
-14. One phone alone: with only a Maddy controller tab joined, that tab gets the Shooter pad on stage 1 and can aim and fire; the catcher auto-glides. With both tabs joined and one then closed, within about 5 s the other tab gets the Shooter pad for the next shot.
+14. One phone alone: with only a Madi controller tab joined, that tab gets the Shooter pad on stage 1 and can aim and fire; the catcher auto-glides. With both tabs joined and one then closed, within about 5 s the other tab gets the Shooter pad for the next shot.
 15. A TV reload keeps the room code, and an open controller tab re-joins by itself and gets its role back without a tap.
 16. Stage clear and quiz fun-fact cards move on by themselves; a player phone can skip them.
 
@@ -245,7 +245,7 @@ npx vitest run         # all tests pass
 `net/protocol.test.ts` (pure envelope filter function): wrong `room`, wrong `v`, own-side `dir`, and a `to` for another client are all dropped; non-finite `angle`/`x` are dropped.
 
 Browser checks (Vite dev server, built-in browser, two tabs):
-- `/2025`: menu shows, start Maddy's game, the maze draws and the player moves, no console errors; with a pre-seeded `operation-unlock-state` value the saved progress shows.
+- `/2025`: menu shows, start Madi's game, the maze draws and the player moves, no console errors; with a pre-seeded `operation-unlock-state` value the saved progress shows.
 - `/`: intro, lobby, QR drawn; start on laptop; play a shot; console is clean.
 - `/join/<ROOM>` in a second and third tab (BroadcastChannel): each control in criterion 5; then criteria 14, 15 and 16.
 - The same with `?transport=peer` in both tabs to prove the PeerJS path end to end (needs internet).

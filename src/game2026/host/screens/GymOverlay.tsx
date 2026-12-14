@@ -25,16 +25,16 @@ interface Props {
 }
 
 export function GymOverlay({ phase, attempt, controller, room, hud, gym, rewardLabel, hype }: Props) {
-  const phone = controller === 'austin' ? 'Austin’s phone' : controller === 'maddy' ? 'Maddy’s phone' : null;
+  const phone = controller === 'austin' ? 'Austin’s phone' : controller === 'maddy' ? 'Madi’s phone' : null;
   if (phase === 'brief') return (
     <div className="court-intro gym-intro">
       <div className="court-poster">
         <img src={artUrl('hub/maddy-portrait')} alt="" />
-        <strong>Maddy</strong>
+        <strong>Madi</strong>
       </div>
       <div className="court-instructions">
         <div className="court-billing">★ Mission 04 · Christmas 2026 ★</div>
-        <h2>Wheek-<br /><span>lympics</span></h2>
+        <h2>Guinea-<br /><span>lympics</span></h2>
         <p>Get Gerald to the finish with a <b>9.0 or higher!</b></p>
         <div className="court-playbook">
           <div>{phone ? 'Tap UP and DOWN' : 'Use ↑ and ↓'} to switch between the floor, beam and high bar. Grab treats to raise your score.</div>
@@ -60,7 +60,7 @@ export function GymOverlay({ phase, attempt, controller, room, hud, gym, rewardL
   return (
     <div className="gym-hud">
       <div className="gym-player">
-        <strong>Maddy</strong>
+        <strong>Madi</strong>
         <span aria-label={hud.lives + ' hearts left'}>{'♥'.repeat(hud.lives)}</span>
         <small>Try {attempt}/{CONFIG.team.maxTriesPerRound} · {phone ?? 'Laptop'}</small>
       </div>

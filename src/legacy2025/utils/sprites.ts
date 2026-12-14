@@ -175,7 +175,7 @@ export function drawImageSprite(
 }
 
 /**
- * Draw a 5-pointed star (for Maddy's power-ups)
+ * Draw a 5-pointed star (for Madi's power-ups)
  */
 export function drawStar(
   ctx: CanvasRenderingContext2D,

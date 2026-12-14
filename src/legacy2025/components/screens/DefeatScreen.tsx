@@ -53,7 +53,7 @@ export function DefeatScreen() {
     };
   }, [showNextPlayer, otherPlayer, startGame, returnToMenu, playSound]);
 
-  const otherPlayerName = otherPlayer === 'maddy' ? 'MADDY' : 'AUSTIN';
+  const otherPlayerName = otherPlayer === 'maddy' ? 'MADI' : 'AUSTIN';
 
   return (
     <div

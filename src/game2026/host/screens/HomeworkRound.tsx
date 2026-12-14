@@ -19,7 +19,7 @@ interface Props {
   onWin(): void;
   /** Victory card finished: move to Round 6 (Bird Call). */
   onDone(): void;
-  /** Both tries failed: reset Austin & Maddy back to Round 1 as a team! */
+  /** Both tries failed: reset Austin & Madi back to Round 1 as a team! */
   onTeamWipeout(): void;
 }
 
@@ -43,7 +43,7 @@ function nextFreshDeck(): HomeworkQuestion[] {
 
 /**
  * Surprise Shared Boss Round — HOMEWORK HAVOC vs. PROFESSOR CRUNCH.
- * Austin & Maddy team up against the Homework Monster: 12×12 math (fresh every try!),
+ * Austin & Madi team up against the Homework Monster: 12×12 math (fresh every try!),
  * spelling Meredith & Damian's daughter ("Aubrey"), and hilarious family True/False.
  * Uses the same 2-try team wipeout rule as Rounds 1–4.
  */
@@ -268,7 +268,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
   useEffect(() => {
     inputRef.current = (msg, role) => {
       if (role === 'crowd') return;
-      const by = role === 'austin' ? 'Austin' : 'Maddy';
+      const by = role === 'austin' ? 'Austin' : 'Madi';
       if (msg.t === 'quizAnswer') answerChoice(msg.choice, msg.q, by);
       else if (msg.t === 'quizText') answerText(msg.text, msg.q, by);
       else if (msg.t === 'advance') next();
@@ -384,7 +384,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
         <div className="ou26-kicker">POP QUIZ · CHRISTMAS EDITION</div>
         <h1 className="ou26-title is-small">HOMEWORK HAVOC</h1>
         <div className="ou26-sub">
-          Austin &amp; Maddy vs. {H.bossName} ·{' '}
+          Austin &amp; Madi vs. {H.bossName} ·{' '}
           <span className={`ou26-try-inline${attempt >= MAX_TRIES ? ' is-final' : ''}`}>
             {attempt >= MAX_TRIES ? 'FINAL TRY (2 OF 2)' : `TRY ${attempt} OF ${MAX_TRIES}`}
           </span>
@@ -396,7 +396,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
           <span className="crunch-stamp" aria-hidden>F−</span>
           <div className="ou26-hw-versus">
             <img src={artUrl('hub/austin-portrait')} alt="Austin" className="ou26-hw-hero" />
-            <img src={artUrl('hub/maddy-portrait')} alt="Maddy" className="ou26-hw-hero" />
+            <img src={artUrl('hub/maddy-portrait')} alt="Madi" className="ou26-hw-hero" />
             <span className="ou26-hw-vs">VS</span>
             <img src={artUrl('homework/boss')} alt={H.bossName} className="ou26-hw-boss-preview" />
           </div>
@@ -408,7 +408,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
             <br />
             <b>{H.lives} hearts per try · 2 tries max before a team reset!</b>
           </p>
-          <div className="ou26-skip">Austin &amp; Maddy: press Space, click, or tap CONTINUE on your phone</div>
+          <div className="ou26-skip">Austin &amp; Madi: press Space, click, or tap CONTINUE on your phone</div>
         </button>
       )}
 
@@ -503,7 +503,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
                 {feedback ? (
                   <span className={locked ? 'ou26-fact' : 'ou26-hw-nope'}>{feedback}</span>
                 ) : question.mode === 'text' ? (
-                  <span>Type on the laptop keyboard (or on Austin/Maddy&apos;s phone) and press Enter!</span>
+                  <span>Type on the laptop keyboard (or on Austin/Madi&apos;s phone) and press Enter!</span>
                 ) : (
                   <span>Use either player phone, click or press {question.kind === 'truefalse' ? 'T / F (or 1 – 2)' : 'A – D or 1 – 4'}.</span>
                 )}
@@ -520,7 +520,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
           </div>
           <h2>PROFESSOR CRUNCH GOT YOU!</h2>
           <p>
-            One retry left! Lose again and Austin &amp; Maddy start back at Round 1 as a team.
+            One retry left! Lose again and Austin &amp; Madi start back at Round 1 as a team.
           </p>
           <div className="ou26-skip">Press Space, click, or tap CONTINUE on your phone for your FINAL TRY</div>
         </button>
@@ -533,7 +533,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
           <p>
             Professor Crunch sent the whole squad back to the start!
             <br />
-            Shake it off — Austin &amp; Maddy restart from Round 1 as a team!
+            Shake it off — Austin &amp; Madi restart from Round 1 as a team!
           </p>
           <div className="ou26-skip">Press Space, click, or tap CONTINUE to restart from Round 1</div>
         </button>

@@ -15,13 +15,13 @@ interface Props {
 }
 
 export function CafeOverlay({ phase, attempt, controller, room, lives, rewardLabel, hype }: Props) {
-  const phone = controller === 'austin' ? 'Austin’s phone' : controller === 'maddy' ? 'Maddy’s phone' : null;
+  const phone = controller === 'austin' ? 'Austin’s phone' : controller === 'maddy' ? 'Madi’s phone' : null;
   if (phase === 'brief') {
     return (
       <div className="court-intro cafe-intro">
         <div className="court-poster">
           <img src={artUrl('hub/maddy-portrait')} alt="" />
-          <strong>Maddy</strong>
+          <strong>Madi</strong>
         </div>
         <div className="court-instructions">
           <div className="court-billing">★ Mission 02 · Christmas 2026 ★</div>
@@ -45,7 +45,7 @@ export function CafeOverlay({ phase, attempt, controller, room, lives, rewardLab
   return (
     <div className="cafe-hud">
       <div className="cafe-name">
-        <strong>Maddy’s Boba</strong>
+        <strong>Madi’s Boba</strong>
         <span>Try {attempt}/{CONFIG.team.maxTriesPerRound} · {phone ?? 'Laptop'}</span>
       </div>
       <div className="cafe-stars" aria-label={lives + ' shop stars left'}>

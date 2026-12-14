@@ -395,7 +395,7 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
       {phase === 'done' && (
         <button className="ou26-clearcard is-inline is-call bird-handoff" onClick={finish}>
           <div className="ou26-kicker">{B.agent} NAMED ALL {questions.length} BIRDS!</div>
-          <h2>AUSTIN &amp; MADDY,<br />YOU’RE UP!</h2>
+          <h2>AUSTIN &amp; MADI,<br />YOU’RE UP!</h2>
           <p>On the next screen, open the vault together.<br />{vaultHint}</p>
           <span className="ou26-clear-tile">Go to the vault <b>▶</b></span>
           <small>Click or press Space to continue{phones > 0 && ' · Or tap Continue'}</small>

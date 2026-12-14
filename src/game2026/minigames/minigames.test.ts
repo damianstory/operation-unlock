@@ -136,7 +136,7 @@ describe('every mini-game can be won with skill', () => {
     expect(wins).toBeGreaterThanOrEqual(seeds.length / 2);
   });
 
-  it('WHEEK-LYMPICS: a player who reads the course gets a 9.0 and reaches the finish', () => {
+  it('GUINEA-LYMPICS: a player who reads the course gets a 9.0 and reaches the finish', () => {
     for (const seed of [1, 2, 3]) {
       const game = play(new Guinea(1, seed), (g, input) => {
         const isObs = (k: string) => k === 'cody' || k === 'hurdle' || k === 'poop';
@@ -166,7 +166,7 @@ describe('every mini-game can be won with skill', () => {
     }
   });
 
-  it('WHEEK-LYMPICS: the displayed score agrees with the finish decision, even one point short', () => {
+  it('GUINEA-LYMPICS: the displayed score agrees with the finish decision, even one point short', () => {
     for (const seed of [1, 7, 11, 20]) {
       for (const delta of [-1, 0, 1]) {
         const game = new Guinea(1, seed);
@@ -180,7 +180,7 @@ describe('every mini-game can be won with skill', () => {
     }
   });
 
-  it('WHEEK-LYMPICS: a late hit costs two tenths even with surplus treats and a restored heart', () => {
+  it('GUINEA-LYMPICS: a late hit costs two tenths even with surplus treats and a restored heart', () => {
     for (const kind of ['cody', 'poop', 'hurdle'] as const) {
       const game = new Guinea(1, 5);
       game.points = game.target * 2;
@@ -205,7 +205,7 @@ describe('every mini-game can be won with skill', () => {
     expect(clean.status).toBe('won');
   });
 
-  it('WHEEK-LYMPICS: each damaging collision raises the 9.0 target, with no duplicate penalty during immunity', () => {
+  it('GUINEA-LYMPICS: each damaging collision raises the 9.0 target, with no duplicate penalty during immunity', () => {
     for (const recover of [false, true]) {
       const game = new Guinea(1, 7);
       game.points = game.target;
@@ -231,7 +231,7 @@ describe('every mini-game can be won with skill', () => {
     }
   });
 
-  it('WHEEK-LYMPICS: a rapid two-lane move clears the intermediate obstacle but staying there costs a heart', () => {
+  it('GUINEA-LYMPICS: a rapid two-lane move clears the intermediate obstacle but staying there costs a heart', () => {
     for (const doubleTap of [true, false]) {
       const game = new Guinea(1, 5);
       game.things = [{ tier: 1, kind: 'hurdle', at: 25, beatAt: 25, done: false }];
@@ -243,7 +243,7 @@ describe('every mini-game can be won with skill', () => {
     }
   });
 
-  it('WHEEK-LYMPICS: family signs do not buy a score or grant unlimited hearts', () => {
+  it('GUINEA-LYMPICS: family signs do not buy a score or grant unlimited hearts', () => {
     const game = new Guinea(1, 7);
     game.addLife();
     expect(game.lives).toBe(CONFIG.guinea.lives + 1);
@@ -262,7 +262,7 @@ describe('every mini-game can be won with skill', () => {
     expect(game.canUseHype).toBe(false);
   });
 
-  it('WHEEK-LYMPICS: a safe run with too few carrots does not win', () => {
+  it('GUINEA-LYMPICS: a safe run with too few carrots does not win', () => {
     const game = new Guinea(1, 7);
     game.things = game.things.filter((t) => t.kind === 'carrot' || t.kind === 'star' || t.kind === 'gold').map((t) => ({ ...t, tier: 2 }));
     play(game, () => undefined);
@@ -573,7 +573,7 @@ describe('fails are real, retries get kinder', () => {
     expect(onlyFruits.served).toBe(1);
   });
 
-  it('WHEEK-LYMPICS: Cody actively runs toward the player and poops replace gym bags', () => {
+  it('GUINEA-LYMPICS: Cody actively runs toward the player and poops replace gym bags', () => {
     const g = new Guinea(1, 3);
     const cody = g.things.find((t) => t.kind === 'cody');
     const poop = g.things.find((t) => t.kind === 'poop');
@@ -595,7 +595,7 @@ describe('fails are real, retries get kinder', () => {
     expect(spelling).toBeDefined();
     expect(isTextAnswerCorrect(spelling!, 'Aubrey')).toBe(true);
     expect(isTextAnswerCorrect(spelling!, '  aubrey  ')).toBe(true);
-    expect(isTextAnswerCorrect(spelling!, 'Maddy')).toBe(false);
+    expect(isTextAnswerCorrect(spelling!, 'Madi')).toBe(false);
     // Every multiple-choice question has a valid in-range answer index.
     for (const q of deck.filter((item) => item.mode === 'choice')) {
       expect(q.answer).toBeGreaterThanOrEqual(0);
@@ -626,7 +626,7 @@ describe('who holds the controller', () => {
     expect(effectiveRoles('maddy', { austin: false, maddy: false }).shooter).toBeNull();
   });
 
-  it('the four rounds go Austin, Maddy, Austin, Maddy', () => {
+  it('the four rounds go Austin, Madi, Austin, Madi', () => {
     expect([1, 2, 3, 4].map((s) => GAMES[s as 1 | 2 | 3 | 4].star)).toEqual(['austin', 'maddy', 'austin', 'maddy']);
   });
 });

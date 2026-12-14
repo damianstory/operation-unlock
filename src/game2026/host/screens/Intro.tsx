@@ -4,7 +4,7 @@ import { soundtrack } from '../../audio/soundtrack';
 import { artUrl } from '../../render/assets';
 import './arcade.css';
 
-const LINES = ['INCOMING TRANSMISSION…', 'OPERATION UNLOCK', 'CHRISTMAS 2026', 'AUSTIN & MADDY', 'CRACK THE CHRISTMAS VAULT!'];
+const LINES = ['INCOMING TRANSMISSION…', 'OPERATION UNLOCK', 'CHRISTMAS 2026', 'AUSTIN & MADI', 'CRACK THE CHRISTMAS VAULT!'];
 
 /** The opening cue always starts on a gesture, even when the TV is muted. */
 export function Intro({ onDone }: { onDone(): void }) {

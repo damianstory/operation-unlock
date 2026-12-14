@@ -38,7 +38,7 @@ function saveStore(store: ClientStore): void {
   }
 }
 
-const ROLE_NAME: Record<Role, string> = { austin: '🏀 AUSTIN', maddy: '🧋 MADDY', crowd: '🎉 CHEER SQUAD' };
+const ROLE_NAME: Record<Role, string> = { austin: '🏀 AUSTIN', maddy: '🧋 MADI', crowd: '🎉 CHEER SQUAD' };
 
 /** The phone controller at /join. */
 export default function ControllerApp({ initialRoom }: { initialRoom: string | null }) {
@@ -222,7 +222,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       const listening = state.screen === 'birds';
       body = player && state.quiz ? <QuizPad key={state.quiz.index} state={state} send={send} /> : (
         <div className="ou26c-pad ou26c-quiet">
-          <h1>{listening ? 'Quiet in the room' : 'Austin & Maddy'}</h1>
+          <h1>{listening ? 'Quiet in the room' : 'Austin & Madi'}</h1>
           <p>{!player ? (listening ? 'Listen along with Meredith.' : 'Let the team answer together.') :
             listening ? 'Meredith’s turn. Follow the TV.' : 'Team up and watch the TV.'}</p>
           {player && state.phase === 'card' && <button className="ou26c-big is-skip" onClick={() => send({ t: 'advance' })}>CONTINUE ▶</button>}
@@ -233,8 +233,8 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
     } else if (state.screen === 'intro' || state.screen === 'lobby') {
       const austinIn = state.roster.some((r) => r.role === 'austin' && r.connected);
       const maddyIn = state.roster.some((r) => r.role === 'maddy' && r.connected);
-      const otherName = role === 'austin' ? 'Maddy' : 'Austin';
-      const waitMsg = !player ? 'Cheer for Austin and Maddy. Watch the TV for the start!' :
+      const otherName = role === 'austin' ? 'Madi' : 'Austin';
+      const waitMsg = !player ? 'Cheer for Austin and Madi. Watch the TV for the start!' :
         austinIn && maddyIn ? 'Both phones ready. Start on the TV!' :
         'Ready to share this phone. ' + otherName + ' can also join separately.';
       body = (
@@ -246,7 +246,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       body = role !== 'crowd' && state.vault ? <VaultPad role={role} keys={state.vault} send={send} /> :
         <div className="ou26c-pad ou26c-quiet">
           <h1>{state.phase === 'card' ? 'Merry Christmas!' : 'Eyes on the TV'}</h1>
-          <p>{state.phase === 'card' ? 'Time to open the present together.' : 'Austin & Maddy have the keys.'}</p>
+          <p>{state.phase === 'card' ? 'Time to open the present together.' : 'Austin & Madi have the keys.'}</p>
         </div>;
     } else {
       const starName = state.star ? ROLE_NAME[state.star] : 'THEM';

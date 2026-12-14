@@ -84,7 +84,7 @@ export async function verifyChallenges(browser, base, out) {
         await input.fill('Aubry');
         await m.setViewportSize({ width: 375, height: 350 });
         await input.press('Enter');
-        await m.getByText('Maddy · Try again').waitFor();
+        await m.getByText('Madi · Try again').waitFor();
         assert.equal(await input.inputValue(), 'Aubry');
         assert.equal(await input.evaluate(el => getComputedStyle(el).userSelect || getComputedStyle(el).webkitUserSelect), 'text');
         assert.ok(await m.locator('.ou26c-textform button').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
