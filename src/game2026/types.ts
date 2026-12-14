@@ -62,6 +62,7 @@ export interface RosterEntry {
 
 export interface QuizPublic {
   kind?: 'birds' | 'homework';
+  birdMode?: 'sound' | 'sight';
   mode?: 'choice' | 'text';
   index: number;
   total: number;

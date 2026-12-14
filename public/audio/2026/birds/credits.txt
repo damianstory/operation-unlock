@@ -1,0 +1,43 @@
+Operation Bird Call · 2026 field recordings
+
+Each excerpt is licensed under the same Creative Commons Attribution-ShareAlike
+license as its original. Edits include trimming, mono conversion, gain adjustment,
+short fades and MP3 encoding. Low-cut filters reduce rumble on the Barred Owl
+(60 Hz) and Red-tailed Hawk (400 Hz). Times are seconds into the original.
+The credited recordists and xeno-canto do not endorse this game.
+
+Barred Owl — Doug Hynes, XC715195 (from 40.15 to 44.55 s)
+https://xeno-canto.org/715195  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Eastern Whip-poor-will — steve, XC905500 (from 24.08 to 28.24 s)
+https://xeno-canto.org/905500  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Eastern Phoebe — Jonathon Jongsma, XC178126 (from 34.20 to 37.30 s)
+https://xeno-canto.org/178126  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Eastern Meadowlark — Jonathon Jongsma, XC320443 (from 0.45 to 3.55 s)
+https://xeno-canto.org/320443  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Song Sparrow — Doug Hynes, XC570789 (from 3.00 to 7.25 s)
+https://xeno-canto.org/570789  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+American Woodcock — Doug Hynes, XC613720 (from 1.00 to 5.00 s)
+https://xeno-canto.org/613720  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Black-and-white Warbler — Doug Hynes, XC613378 (from 19.55 to 22.80 s)
+https://xeno-canto.org/613378  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Eastern Towhee — Jonathon Jongsma, XC320442 (from 38.35 to 41.35 s)
+https://xeno-canto.org/320442  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Northern Waterthrush — Doug Hynes, XC569443 (from 54.80 to 58.00 s)
+https://xeno-canto.org/569443  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Black-throated Blue Warbler — Doug Hynes, XC933480 (from 59.00 to 62.00 s)
+https://xeno-canto.org/933480  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Red-tailed Hawk — Jonas Katona, XC625524 (from 0.10 to 3.10 s)
+https://xeno-canto.org/625524  ·  https://creativecommons.org/licenses/by-sa/4.0/
+
+Chestnut-sided Warbler — Jonathon Jongsma, XC101584 (from 0.00 to 3.00 s)
+https://xeno-canto.org/101584  ·  https://creativecommons.org/licenses/by-sa/3.0/

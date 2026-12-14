@@ -219,12 +219,12 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
         </div>
       );
     } else if (state.screen === 'birds' || state.screen === 'homework') {
-      const listening = state.screen === 'birds';
+      const birds = state.screen === 'birds';
       body = player && state.quiz ? <QuizPad key={state.quiz.index} state={state} send={send} /> : (
         <div className="ou26c-pad ou26c-quiet">
-          <h1>{listening ? 'Quiet in the room' : 'Austin & Madi'}</h1>
-          <p>{!player ? (listening ? 'Listen along with Meredith.' : 'Let the team answer together.') :
-            listening ? 'Meredith’s turn. Follow the TV.' : 'Team up and watch the TV.'}</p>
+          <h1>{birds ? 'Quiet in the room' : 'Austin & Madi'}</h1>
+          <p>{!player ? (birds ? 'Follow along with Meredith on the TV.' : 'Let the team answer together.') :
+            birds ? 'Meredith’s turn. Follow the TV.' : 'Team up and watch the TV.'}</p>
           {player && state.phase === 'card' && <button className="ou26c-big is-skip" onClick={() => send({ t: 'advance' })}>CONTINUE ▶</button>}
         </div>
       );

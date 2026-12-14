@@ -12,8 +12,22 @@ function homeworkAnswer(prompt, options) {
   return i;
 }
 
+// Observe the actual media played, including attempts to replay a silent clue.
+export async function trackBirdAudio(tv) {
+  await tv.evaluate(() => {
+    window.birdPlays = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.includes('/audio/2026/birds/')) window.birdPlays.push(this.src);
+      return play.call(this);
+    };
+  });
+}
+
 export async function birdAnswer(tv) {
-  const slug = await tv.locator('.ou26-bird-perch img').getAttribute('src');
+  const slug = await tv.locator('.ou26-bird-stage.is-sound').count()
+    ? await tv.evaluate(() => window.birdPlays.at(-1))
+    : await tv.locator('.ou26-bird-perch img').getAttribute('src');
   const normalize = s => s.toLowerCase().replace(/[^a-z]/g, '');
   const key = normalize(slug.split('/').pop().split('.')[0]);
   const options = await tv.locator('.ou26-option').allTextContents();
@@ -122,6 +136,7 @@ export async function verifyChallenges(browser, base, out) {
     await tv.waitForSelector('.ou26-bird-flock');
     await tv.waitForTimeout(850);
     await shot(tv, 'meredith-handoff');
+    await trackBirdAudio(tv);
     await tv.keyboard.press('Space');
     await tv.waitForSelector('.ou26-bird-stage.is-playing');
     const first = await birdAnswer(tv);
@@ -141,17 +156,43 @@ export async function verifyChallenges(browser, base, out) {
     assert.deepEqual(before.unlocked, [true,true,true,true]);
     assert.ok(before.homeworkDone && before.screen === 'birds');
     await tv.keyboard.press('Space');
-    for (let n = 1; n <= 5; n++) {
-      await tv.waitForSelector('.ou26-bird-stage.is-playing');
-      await m.locator('.ou26c-hint').filter({ hasText: 'BIRD ' + n }).waitFor();
-      await m.locator('.ou26c-answer').nth(await birdAnswer(tv)).click();
+    const played = () => tv.evaluate(() => window.birdPlays.length);
+    const beforeRetry = await played();
+    const targets = new Set();
+    for (let n = 1; n <= 6; n++) {
+      await m.locator('.ou26c-hint').filter({ hasText: 'BIRD ' + n + ' / 6' }).waitFor();
+      if (n <= 3) {
+        await tv.waitForSelector('.ou26-bird-stage.is-sound.is-playing');
+        assert.equal(await tv.locator('.ou26-bird-img').count(), 0);
+        assert.equal(await played(), beforeRetry + n);
+        await m.getByText('PLAY THE SOUND AGAIN', { exact: false }).waitFor();
+      } else {
+        await tv.waitForSelector('.ou26-bird-stage.is-sight .ou26-bird-img');
+        assert.equal(await m.locator('.ou26c-quiz .ou26c-small').count(), 0);
+        await tv.keyboard.press('r');
+        if (n === 4) {
+          await tv.keyboard.press('m');
+          await tv.keyboard.press('m');
+          await shot(m, 'bird-sight-phone');
+        }
+        await tv.waitForTimeout(750);
+        assert.equal(await played(), beforeRetry + 3);
+        await shot(tv, 'bird-sight-' + n);
+      }
+      const choice = await birdAnswer(tv);
+      const name = (await tv.locator('.ou26-option').nth(choice).textContent()).slice(1);
+      targets.add(name);
+      await m.locator('.ou26c-answer').nth(choice).click();
       await tv.waitForSelector('.ou26-bird-stage.is-revealed');
+      assert.equal(await tv.locator('.ou26-bird-img').getAttribute('alt'), name);
       await m.waitForSelector('.ou26c-answer.is-right');
       await tv.waitForTimeout(730);
       assert.equal(await tv.locator('.ou26-bird-stage.is-playing').count(), 0);
       if (n === 1) await shot(m, 'bird-phone');
       await m.locator('.ou26c-correct button').click();
     }
+    assert.equal(targets.size, 6);
+    assert.equal(await played(), beforeRetry + 3);
     await tv.waitForSelector('.ou26-clear-tile');
     assert.equal((await saved()).screen, 'reveal');
     await tv.waitForTimeout(700);
@@ -162,7 +203,7 @@ export async function verifyChallenges(browser, base, out) {
     await crowd.waitForSelector('.ou26c-quiet');
     assert.equal(await tv.locator('.vault-combination').count(), 0);
     assert.deepEqual(errors, []);
-    console.log('  [ok] four handoffs, spectator rejection, shared strikes, spelling edit, audio replay, bird retry and five identifications');
+    console.log('  [ok] four handoffs, spectator rejection, shared strikes, spelling edit, audio replay, bird retry, three sound and three silent clues');
   } finally { await ctx.close(); }
 }
 

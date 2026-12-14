@@ -7,7 +7,7 @@
  * console errors and zero failed asset requests, saves individual screenshots, and stitches
  * an inspection contact sheet at `.cache/visual-check/contact-sheet.png`.
  */
-import { birdAnswer, verifyChallenges, verifyWipeout } from './verify-challenges.mjs';
+import { birdAnswer, trackBirdAudio, verifyChallenges, verifyWipeout } from './verify-challenges.mjs';
 import { verifyStartup } from './verify-startup.mjs';
 import { verifyVault, maskCode } from './verify-vault.mjs';
 import { verifyPeer } from './verify-peer.mjs';
@@ -275,11 +275,12 @@ async function main() {
       },
     });
 
-    // 7. Round 6 — Bird Call (take mission, capture silhouetted bird on snowy perch + answer one right!)
-    await jumpAndCapture('6 Birds', '07-birds-silhouette.png', {
+    // 7. Round 6 — Bird Call (listen, then reveal the bird)
+    await trackBirdAudio(page);
+    await jumpAndCapture('6 Birds', '07-birds-sound.png', {
       after: async () => {
         await page.keyboard.press('Space'); // call -> quiz
-        await page.waitForTimeout(900);
+        await page.waitForSelector('.ou26-bird-stage.is-playing');
       },
     });
     await page.keyboard.press('ABCD'[await birdAnswer(page)]);
@@ -320,7 +321,7 @@ async function main() {
       '-i', path.join(OUT, '04-protein.png'),
       '-i', path.join(OUT, '05-guinea.png'),
       '-i', path.join(OUT, '06-homework.png'),
-      '-i', path.join(OUT, '07-birds-silhouette.png'),
+      '-i', path.join(OUT, '07-birds-sound.png'),
       '-i', path.join(OUT, '08-vault-open.png'),
       '-filter_complex',
       '[0:v]scale=640:360[v0];[1:v]scale=640:360[v1];[2:v]scale=640:360[v2];[3:v]scale=640:360[v3];[4:v]scale=640:360[v4];[5:v]scale=640:360[v5];[6:v]scale=640:360[v6];[7:v]scale=640:360[v7];[v0][v1][v2][v3]hstack=inputs=4[top];[v4][v5][v6][v7]hstack=inputs=4[bot];[top][bot]vstack=inputs=2',

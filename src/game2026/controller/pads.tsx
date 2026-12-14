@@ -352,9 +352,11 @@ export function QuizPad({ state, send }: { state: PublicState; send: Send }) {
         </div>
       ) : isHomework ? (
         <div className="ou26c-miss" role="status">{quiz.feedback}</div>
+      ) : quiz.birdMode === 'sight' ? (
+        <div className="ou26c-dim">Look at the bird on the TV.</div>
       ) : (
         <button className="ou26c-small" onClick={() => send({ t: 'action', down: true })}>
-          🔊 PLAY THE CALL AGAIN
+          🔊 PLAY THE SOUND AGAIN
         </button>
       )}
     </div>

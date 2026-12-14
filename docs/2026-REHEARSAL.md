@@ -39,7 +39,7 @@ The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
 - [ ] Sit at the farthest seat. Read the clock, lane warnings and judge scores.
       Check the TV edges and make sure the room QR scans from the couch.
 - [ ] One gesture starts the intro with sound. M toggles mute. Check the voices,
-      music balance and all five bird calls on the TV speakers.
+      music balance and the [12 bird recordings](2026-BIRDS.md) on the TV speakers.
 - [ ] Connect Austin, Madi and one spectator over the actual home Wi-Fi.
       Verify the turn switches, sibling assist, family cheers and J for late joining.
 - [ ] Wait for both names to show Connected, then select **Start mission** on
@@ -56,8 +56,10 @@ The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
       controller tabs and try a round with just the laptop.
 - [ ] On an iPhone, focus the spelling field, select and correct a typo, and
       submit with the software keyboard open. Check portrait and landscape.
-- [ ] Hand a player phone to Meredith. Check replay, the three-strike retry
-      and return to the two players. Hold both keys for 1.5 seconds. Check
+- [ ] Hand a player phone to Meredith. Replay a sound in questions 1–3.
+      In questions 4–6, check that the bird is visible in colour from the couch,
+      the phone has no replay button and R stays silent. Check the three-strike
+      retry and return to the two players. Hold both keys for 1.5 seconds. Check
       the shared key or hold Space if a phone goes away.
 - [ ] With only the laptop, choose **Go to the vault** after the birds.
       Hold Space or press and hold the brass dial. Watch for two turns,

@@ -11,7 +11,7 @@ export async function verifyRetries(browser, base, out) {
     try {
       await tv.addInitScript(n => {
         localStorage.setItem('operation-unlock-2026-state', JSON.stringify({
-          v: 1, screen: 'game' + n, unlocked: [1,2,3,4].map(i => i < n), muted: true,
+          v: 1, screen: 'game' + n, unlocked: [1,2,3,4].map(i => i < n), muted: true, openingSeen: true,
         }));
       }, slot);
       await tv.clock.install();

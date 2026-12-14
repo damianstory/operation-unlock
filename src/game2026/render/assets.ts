@@ -3,6 +3,9 @@
  * Safe in Node/Vitest (no DOM access unless `Image` exists), graceful fallback while loading.
  */
 
+import { birdSlug } from '../birds';
+import { CONFIG } from '../config';
+
 const cache = new Map<string, HTMLImageElement>();
 const promises = new Map<string, Promise<void>>();
 
@@ -103,11 +106,7 @@ export const GAME_ART = {
   homework: ['homework/bg', 'homework/boss', 'homework/boss-hit'],
   birds: [
     'birds/bg',
-    'birds/veery',
-    'birds/winter-wren',
-    'birds/olive-sided-flycatcher',
-    'birds/ovenbird',
-    'birds/american-bittern',
+    ...[...CONFIG.birds.sound, ...CONFIG.birds.sight].map(name => 'birds/' + birdSlug(name)),
   ],
 } as const;
 

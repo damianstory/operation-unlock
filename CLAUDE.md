@@ -18,7 +18,7 @@ Operation Unlock is a yearly browser-based Christmas gift game for Austin and Ma
 
 - **Framework:** React 18 + TypeScript (strict), Vite
 - **Styling:** Tailwind (2025) + scoped plain CSS (`src/game2026/game2026.css`, root classes `.ou26-root` / `.ou26c-root`; 2025 lives under `.legacy2025-root`)
-- **2026 game:** HTML5 Canvas 2D mini-games, bespoke Nano Banana 3 cel-shaded sprites & parallax layers + Omni 1.2 Flash 24 fps vault video with an animated brass dial (`public/art2026/`, built via `npm run art:gen`), music, voice and Web Audio effects (plus the 5 bird calls in `public/audio/2026/birds`), `peerjs` + `BroadcastChannel` for phones, `qrcode` for the lobby QR
+- **2026 game:** HTML5 Canvas 2D mini-games, bespoke Nano Banana 3 cel-shaded sprites & parallax layers + Omni 1.2 Flash 24 fps vault video with an animated brass dial (`public/art2026/`), music, voice and Web Audio effects (plus [12 field recordings and 24 bird illustrations](docs/2026-BIRDS.md)), `peerjs` + `BroadcastChannel` for phones, `qrcode` for the lobby QR
 - **2025 game:** Howler.js audio, sprites in `public/`
 - **State:** localStorage only, no backend. 2026 key: `operation-unlock-2026-state`. 2025 keys: `operation-unlock-state`, `operation-unlock-init-seen`, `operation-unlock-muted`.
 - **Hosting:** static site at youcanjustdothings.ca
@@ -50,10 +50,10 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 | 3 | `game3` | PROTEIN INVADERS (`minigames/Protein.ts`) | Austin | slider = move, hold button = fire | 3 waves + pizza boss / 3 hearts, or junk food reaches the line |
 | 4 | `game4` | GUINEA-LYMPICS (`minigames/Guinea.ts`) | Madi | two buttons: up / down between 3 levels | finish with at least 9.0 and a heart left, −0.2 per heart lost |
 | 5 | `homework` | HOMEWORK HAVOC (`host/screens/HomeworkRound.tsx`) | Austin and Madi | choose or type on either player phone or the laptop | 8 questions, 3 hearts, 10 s each and 25 s to spell |
-| 6 | `birds` | OPERATION BIRD CALL (`host/screens/BirdRound.tsx`) | "Agent" in `CONFIG.birds.agent` | pick 1 of 4 | name 5 bird calls / 3 strikes restart only the birds |
+| 6 | `birds` | OPERATION BIRD CALL (`host/screens/BirdRound.tsx`) | "Agent" in `CONFIG.birds.agent` | pick 1 of 4 | 3 by sound, 3 by sight / 3 strikes restart only the birds |
 | Finale | `reveal` | `host/screens/VaultReveal.tsx` | Both | hold both keys, one shared key, Space or the TV dial | hold 1.5 s and leave the code on screen |
 
-- **`config.ts` is the one file to tune:** lock code (`CONFIG.code`), each game's difficulty, what happens after a fail (`CONFIG.forgiveness`), the bird round (agent name, clips, decoys).
+- **`config.ts` is the one file to tune:** lock code (`CONFIG.code`), each game's difficulty, what happens after a fail (`CONFIG.forgiveness`), the bird round (agent name, sound and sight pools).
 - **`minigames/`** — pure TypeScript, no React. `MiniGame.ts` is the base class (lives, input, sounds, particles, retry pacing). `registry.ts` holds the order, the how-to card text and the phone pad for each game. `roles.ts` says which phone holds the controller. Tested by `minigames.test.ts` (every game can be lost by doing nothing and won by a simple scripted player).
 - **The TV is the only authority.** The whole game runs in the TV tab. Phones send intent (`move`, `action`, `cheer`, `assist`, `quizAnswer`, `quizText`, `advance`, `vaultKey`); the TV sends a small `stateSync` snapshot (`PublicState` in `types.ts`) that phones draw their pad from.
 - **`host/`** — `HostApp.tsx` (screen flow, progress, cheers, hype), `useHostSession.ts` (room code, roster, presence), `screens/` (Intro, Lobby, MiniGameScreen, HomeworkRound, BirdRound, VaultReveal), `DevToolbar.tsx`. `MiniGameScreen` runs any mini-game: how-to card, 3-2-1, play, win card or try-again card.

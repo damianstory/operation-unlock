@@ -8,13 +8,6 @@
  *   4. The bird-call final round   -> CONFIG.birds
  */
 
-export interface BirdClip {
-  /** The right answer. */
-  name: string;
-  /** Audio file in public/ (about 3 seconds). */
-  audio: string;
-}
-
 export const CONFIG = {
   // ---------------------------------------------------------------------------
   // 1. THE LOCK CODE
@@ -143,35 +136,42 @@ export const CONFIG = {
   },
 
   // ---------------------------------------------------------------------------
-  // 4. ROUND 5 — THE BIRD-CALL FINALE
-  // A family member is "called in" to name five birds from their calls.
+  // 4. ROUND 6 — THE BIRD-CALL FINALE
+  // Three by ear, then three by sight. See public/audio/2026/birds/credits.txt.
   // ---------------------------------------------------------------------------
   birds: {
     /** Who gets called in. Change the name here. */
     agent: 'MEREDITH',
     /** Wrong answers before the birds fly off and the round restarts. */
     strikes: 3,
-    clips: [
-      { name: 'Veery', audio: '/audio/2026/birds/veery.mp3' },
-      { name: 'Winter Wren', audio: '/audio/2026/birds/winter-wren.mp3' },
-      { name: 'Olive-sided Flycatcher', audio: '/audio/2026/birds/olive-sided-flycatcher.mp3' },
-      { name: 'Ovenbird', audio: '/audio/2026/birds/ovenbird.mp3' },
-      { name: 'American Bittern', audio: '/audio/2026/birds/american-bittern.mp3' },
-    ] as BirdClip[],
-    /** Wrong answers to mix in (credible Canadian species). */
-    decoys: [
-      'Hermit Thrush',
-      "Swainson's Thrush",
-      'Eastern Wood-Pewee',
-      'Least Flycatcher',
-      'Great Crested Flycatcher',
-      'Scarlet Tanager',
-      'Bobolink',
-      'House Wren',
-      'Sora',
-      'Belted Kingfisher',
-      'Northern Saw-whet Owl',
-      'Rose-breasted Grosbeak',
+    perMode: 3,
+    sound: [
+      'Barred Owl',
+      'Eastern Whip-poor-will',
+      'Eastern Phoebe',
+      'Eastern Meadowlark',
+      'Song Sparrow',
+      'American Woodcock',
+      'Black-and-white Warbler',
+      'Eastern Towhee',
+      'Northern Waterthrush',
+      'Black-throated Blue Warbler',
+      'Red-tailed Hawk',
+      'Chestnut-sided Warbler',
+    ],
+    sight: [
+      'Cedar Waxwing',
+      'Red-breasted Nuthatch',
+      'Baltimore Oriole',
+      'Pileated Woodpecker',
+      'Indigo Bunting',
+      'Common Yellowthroat',
+      'American Redstart',
+      'Northern Flicker',
+      'Tree Swallow',
+      'Killdeer',
+      'Wood Duck',
+      'Blackburnian Warbler',
     ],
   },
 } as const;

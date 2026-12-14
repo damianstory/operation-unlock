@@ -1533,28 +1533,44 @@ html.ou26c-lock body {
   transition: transform 0.35s, border-color 0.35s, box-shadow 0.35s;
 }
 
+.ou26-bird-stage.is-sight .ou26-bird-perch,
+.ou26-bird-stage.is-revealed .ou26-bird-perch {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 248, 210, 0.92), rgba(255, 210, 74, 0.35) 68%, rgba(16, 40, 32, 0.65));
+}
+
 .ou26-bird-stage.is-revealed .ou26-bird-perch {
   border-color: #7cf26b;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 248, 210, 0.92), rgba(255, 210, 74, 0.35) 68%, rgba(16, 40, 32, 0.65));
   box-shadow: 0 0 80px rgba(255, 224, 120, 0.75);
   transform: scale(1.06);
 }
 
 .ou26-bird-img {
-  width: 236px;
-  height: 236px;
+  width: 280px;
+  height: 280px;
   object-fit: contain;
-  filter: brightness(0) drop-shadow(0 0 18px rgba(255, 216, 120, 0.65));
-  transition: filter 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2), transform 0.45s;
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.4));
+  animation: ou26-bob 1.8s ease-in-out infinite alternate;
 }
 
-.ou26-bird-stage.is-playing .ou26-bird-img {
-  transform: scale(1.06) rotate(-2deg);
+.ou26-waveform {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.ou26-bird-stage.is-revealed .ou26-bird-img {
-  filter: brightness(1) drop-shadow(0 14px 20px rgba(0, 0, 0, 0.4));
-  transform: scale(1.35);
+.ou26-waveform i {
+  width: 12px;
+  border-radius: 8px;
+  background: var(--gold);
+}
+
+.is-playing .ou26-waveform i {
+  animation: ou26-wave 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes ou26-wave {
+  from { transform: scaleY(0.28); }
+  to { transform: scaleY(1.15); }
 }
 
 .ou26-bird-waves {
