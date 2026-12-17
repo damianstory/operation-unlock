@@ -57,7 +57,10 @@ export default function HostApp() {
   const [view, setView] = useState<Screen>(progress.screen);
   const [viewKey, setViewKey] = useState(0);
   const [opening, setOpening] = useState<'idle' | 'playing' | 'arrival'>('idle');
+  const [filmCaptions, setFilmCaptions] = useState(false);
   const film = useRef<OpeningHandle>(null);
+  const screeningActiveRef = useRef(false);
+  const rehearsalFilmRef = useRef(false);
   const watching = opening === 'playing';
   const [debug, setDebug] = useState(() => new URLSearchParams(window.location.search).get('debug') === '1');
   const [soundLocked, setSoundLocked] = useState(true);
@@ -105,7 +108,7 @@ export default function HostApp() {
   const go = useCallback((screen: Screen) => {
     sfx.stopLoops();
     soundtrack.stopVoice();
-    sessionRef.current.setPublic({ screen, phase: 'idle', controller: null, star: null, pad: null, quiz: null });
+    sessionRef.current.setPublic({ screen, phase: 'idle', filmRecovering: false, controller: null, star: null, pad: null, quiz: null });
     hypeRef.current = 0;
     setHype(0);
     setProgress((p) => ({ ...p, screen }));
@@ -176,7 +179,7 @@ export default function HostApp() {
     soundtrack.setMuted(progress.muted);
   }, [progress.muted]);
   useEffect(() => {
-    soundtrack.setTrack(watching ? null : SCREEN_TRACK[view]);
+    if (!watching) soundtrack.setTrack(SCREEN_TRACK[view]);
   }, [view, watching]);
   useEffect(() => {
     const unlock = () => {
@@ -196,19 +199,69 @@ export default function HostApp() {
     };
   }, []);
 
-  // Global keys: M = mute, Shift + D = dev toolbar, Shift + N = emergency "win this round".
+  const filmDone = useCallback(() => {
+    if (!screeningActiveRef.current) return;
+    screeningActiveRef.current = false;
+    rehearsalFilmRef.current = false;
+    film.current?.stop();
+    setFilmCaptions(false);
+    sessionRef.current.setPublic({ filmRecovering: false });
+    setOpening('arrival');
+    setProgress((p) => ({ ...p, openingSeen: true }));
+    go('game1');
+  }, [go]);
+
+  const filmReturnToLobby = useCallback(() => {
+    if (!screeningActiveRef.current) return;
+    screeningActiveRef.current = false;
+    rehearsalFilmRef.current = false;
+    film.current?.stop();
+    setFilmCaptions(false);
+    setOpening('idle');
+    sessionRef.current.setPublic({ screen: 'lobby', phase: 'idle', filmRecovering: false });
+  }, []);
+
+  const onFilmRecovering = useCallback((recovering: boolean) => {
+    sessionRef.current.setPublic({ filmRecovering: recovering });
+  }, []);
+
+  const onWarmRound1 = useCallback(() => {
+    soundtrack.warm('hoops', 'round1');
+  }, []);
+
+  // Fallback cleanup if arrival CSS animationend is skipped (e.g. cancelled animation or reduced motion).
+  useEffect(() => {
+    if (opening !== 'arrival') return;
+    const t = window.setTimeout(() => setOpening((cur) => (cur === 'arrival' ? 'idle' : cur)), 700);
+    return () => window.clearTimeout(t);
+  }, [opening]);
+
+  // Global keys: M = mute, C = film captions, Shift + D = dev toolbar, Shift + N = emergency "win this round" (or rehearsal film skip).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (e.code === 'KeyM') setProgress((p) => ({ ...p, muted: !p.muted }));
-      else if (watching) return;
-      else if (e.shiftKey && e.code === 'KeyD') setDebug((d) => !d);
-      else if (e.shiftKey && e.code === 'KeyN') gameApi.current?.debugWin();
+      if (e.code === 'KeyM') {
+        if (!e.repeat) setProgress((p) => ({ ...p, muted: !p.muted }));
+        return;
+      }
+      if (watching) {
+        if (e.code === 'KeyC' && !e.repeat && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          setFilmCaptions((c) => !c);
+          return;
+        }
+        if (rehearsalFilmRef.current && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.code === 'KeyN') {
+          e.preventDefault();
+          filmDone();
+        }
+        return;
+      }
+      if (e.shiftKey && !e.repeat && e.code === 'KeyD') setDebug((d) => !d);
+      else if (e.shiftKey && !e.repeat && e.code === 'KeyN') gameApi.current?.debugWin();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [watching]);
+  }, [watching, filmDone]);
 
   const unlockedCount = progress.unlocked.filter(Boolean).length;
   useEffect(() => {
@@ -227,12 +280,16 @@ export default function HostApp() {
   const reset = () => {
     sfx.stopLoops();
     soundtrack.stopVoice();
+    screeningActiveRef.current = false;
+    rehearsalFilmRef.current = false;
+    film.current?.stop();
+    setFilmCaptions(false);
     clearProgress();
     hypeRef.current = 0;
     setHype(0);
     setOpening('idle');
     setProgress({ ...freshProgress(), roomCode: progressRef.current.roomCode, muted: progressRef.current.muted, screen: 'lobby' });
-    sessionRef.current.setPublic({ screen: 'lobby', phase: 'idle', controller: null, star: null, pad: null, quiz: null });
+    sessionRef.current.setPublic({ screen: 'lobby', phase: 'idle', filmRecovering: false, controller: null, star: null, pad: null, quiz: null });
     setView('lobby');
     setViewKey((k) => k + 1);
   };
@@ -246,15 +303,12 @@ export default function HostApp() {
   // Keep the save in the lobby until the last frame, so a reload can't skip the mission.
   const start = () => {
     if (!showOpening) return go(resumeScreen);
-    soundtrack.setTrack(null);
-    session.setPublic({ phase: 'film' });
+    rehearsalFilmRef.current = debug;
+    screeningActiveRef.current = true;
+    soundtrack.fadeOut(200);
+    session.setPublic({ phase: 'film', filmRecovering: false });
     setOpening('playing');
     film.current?.play();
-  };
-  const filmDone = () => {
-    setOpening('arrival');
-    setProgress(p => ({ ...p, openingSeen: true }));
-    go('game1');
   };
 
   return (
@@ -273,7 +327,18 @@ export default function HostApp() {
               onReset={reset}
             />
           )}
-          {showOpening && <OpeningFilm ref={film} active={watching} muted={progress.muted} onDone={filmDone} />}
+          {showOpening && (
+            <OpeningFilm
+              ref={film}
+              active={watching}
+              muted={progress.muted}
+              captions={progress.muted || filmCaptions}
+              onWarmNext={onWarmRound1}
+              onRecoveringChange={onFilmRecovering}
+              onReturnToLobby={filmReturnToLobby}
+              onDone={filmDone}
+            />
+          )}
           {slot !== null && (
             <MiniGameScreen
               key={viewKey}

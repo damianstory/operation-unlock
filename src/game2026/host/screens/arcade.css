@@ -132,22 +132,64 @@
 
 /* The last frame of the film matches the court behind the how-to card. */
 .ou26-opening { background: #050a12; cursor: none; }
+.ou26-opening.is-recovering { cursor: auto; }
 .ou26-opening video { width: 100%; height: 100%; pointer-events: none; }
-.ou26-opening button {
-  cursor: pointer;
+.ou26-opening-status {
+  position: absolute;
+  top: 28px;
+  right: 36px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: rgba(5, 10, 18, 0.78);
+  border: 2px solid rgba(255, 220, 128, 0.45);
+  color: #fff6dc;
+  font: 700 24px 'Nunito', sans-serif;
+  pointer-events: none;
+}
+.ou26-opening-recovery {
   position: absolute;
   inset: 0;
-  margin: auto;
-  width: fit-content;
-  height: fit-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 40px;
+  background: rgba(5, 10, 18, 0.78);
+  text-align: center;
+}
+.ou26-opening-recovery p {
+  margin: 0;
+  color: #fff6dc;
+  font: 700 34px 'Nunito', sans-serif;
+}
+.ou26-opening-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+.ou26-opening-actions button {
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff6dc;
+  border: 3px solid rgba(255, 255, 255, 0.4);
+  font: 34px 'Lilita One', sans-serif;
+  border-radius: 24px;
+  padding: 18px 36px;
+}
+.ou26-opening-actions button.is-primary {
   background: var(--gold);
   color: var(--ink);
-  font: 40px 'Lilita One', sans-serif;
-  border-radius: 24px;
-  padding: 20px 42px;
+  border-color: transparent;
+}
+.ou26-opening-actions button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 4px;
 }
 .ou26-arrival {
   z-index: 500;
+  pointer-events: none;
   background: center / cover url('/art2026/hoops/bg.webp');
   animation: ou26-court-fade .48s ease-in-out forwards;
 }

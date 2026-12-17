@@ -34,6 +34,8 @@ export interface PublicState {
   screen: Screen;
   /** brief = how-to card, ready = countdown, playing, card = win / lose card, idle = no game. */
   phase: 'idle' | 'film' | 'brief' | 'ready' | 'playing' | 'judging' | 'card';
+  /** True only when the opening film is buffering or in host recovery. */
+  filmRecovering?: boolean;
   tier?: number;
   support?: PlayerRole | null;
   assistWait?: number;

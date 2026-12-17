@@ -13,6 +13,7 @@ import { verifyVault, maskCode } from './verify-vault.mjs';
 import { verifyPeer } from './verify-peer.mjs';
 import { verifyLegacy, verifyRetries } from './verify-retries.mjs';
 import { verifyRoom } from './verify-room.mjs';
+import { verifyOpening } from './verify-opening.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -303,6 +304,7 @@ async function main() {
 
     await context.close();
     await verifyRoom(browser, BASE, OUT);
+    await verifyOpening(browser, BASE, OUT);
     await verifyChallenges(browser, BASE, OUT);
     await verifyWipeout(browser, BASE, OUT);
     await verifyVault(browser, BASE, OUT);

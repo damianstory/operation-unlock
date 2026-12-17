@@ -42,6 +42,10 @@ export async function verifyRoom(browser, base, out) {
     await tv.keyboard.press('Shift+N');
     await tv.mouse.click(410, 250);
     assert.equal(await tv.locator('.ou26-stage, .ou26-skip, .ou26-dev, .arcade-start:visible').count(), 0);
+    await tv.waitForFunction(() => {
+      const v = document.querySelector('.ou26-opening video');
+      return Boolean(v && v.currentTime > 0 && Number.isFinite(v.duration));
+    });
     await tv.locator('.ou26-opening video').evaluate(video => {
       if (video.paused || video.controls) throw Error('The movie must be playing without controls');
       video.currentTime = video.duration - 1.25;

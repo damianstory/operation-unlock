@@ -215,7 +215,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       body = (
         <div className="ou26c-pad ou26c-quiet ou26c-film">
           <h1>Eyes on the TV</h1>
-          <p>Stay connected. Your controls will appear after the movie.</p>
+          <p>{state.filmRecovering ? 'Stay connected. The movie is loading.' : 'Stay connected. Your controls will appear after the movie.'}</p>
         </div>
       );
     } else if (state.screen === 'birds' || state.screen === 'homework') {
@@ -266,7 +266,7 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
         )}
       </header>
       {body}
-      {state?.soundLocked && role && role !== 'crowd' && <div className="ou26c-toast">🔈 No sound yet: click once on the TV laptop.</div>}
+      {state?.soundLocked && state.phase !== 'film' && role && role !== 'crowd' && <div className="ou26c-toast">🔈 No sound yet: click once on the TV laptop.</div>}
     </div>
   );
 }

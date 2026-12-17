@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   // src/legacy2025 is the 2025 game, kept as it shipped (its old lint errors are not fixed).
-  { ignores: ['dist', 'src/legacy2025'] },
+  { ignores: ['dist', 'src/legacy2025', '.cache'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],
