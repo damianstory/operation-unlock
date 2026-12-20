@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type RefObject } from 'react';
+import { ClueBoard, GoldTile, Paw } from '../../ClueBoard';
+import { ANSWER, isTileWord } from '../../state/clues';
+import { makeClientId } from '../../net/roomCode';
 import { sfx } from '../../audio/sfx';
 import { PLAYER_NAMES } from '../../../playerNames';
 import { soundtrack } from '../../audio/soundtrack';
 import { CONFIG } from '../../config';
 import { artUrl } from '../../render/assets';
-import type { VaultKeys } from '../../types';
+import type { PlayerRole, VaultKeys, VaultMiss } from '../../types';
 import { ConfettiCanvas, type ConfettiHandle } from '../ConfettiCanvas';
 import type { HostSession, InputHandler } from '../useHostSession';
 import { VaultHold } from '../vaultKeys';
@@ -15,11 +18,15 @@ interface Props {
   session: HostSession;
   inputRef: MutableRefObject<InputHandler | null>;
   apiRef: MutableRefObject<GameApi | null>;
+  resume?: 'keys' | 'puzzle' | 'solved';
+  board: string;
+  onCheckpoint(stage: 'puzzle' | 'solved'): void;
+  onShuffle(): void;
   onRestart(): void;
 }
 
 const BOLTS = [0.38, 0.88, 1.38, 1.9];
-type Stage = 'keys' | 'opening' | 'gifts' | 'code';
+type Stage = 'keys' | 'opening' | 'gifts' | 'puzzle' | 'solved';
 
 // Warm the movie during Birds. Only mount the vault controls after the handoff.
 export function VaultReveal({ active, ...props }: Props & { active: boolean }) {
@@ -34,9 +41,18 @@ export function VaultReveal({ active, ...props }: Props & { active: boolean }) {
   );
 }
 
-function VaultSequence({ session: { present, setPublic }, film, reduced, inputRef, apiRef, onRestart }:
+function VaultSequence({ session: { present, setPublic }, film, reduced, inputRef, apiRef, onRestart,
+  resume, board, onCheckpoint, onShuffle }:
   Props & { film: RefObject<HTMLVideoElement>; reduced: boolean }) {
-  const [stage, setStage] = useState<Stage>('keys');
+  const [stage, setStage] = useState<Stage>(resume ?? 'keys');
+  const [id] = useState(makeClientId);
+  const [misses, setMisses] = useState<Record<PlayerRole | 'host', VaultMiss>>({
+    austin: { count: 0, seq: '' },
+    maddy: { count: 0, seq: '' },
+    host: { count: 0, seq: '' },
+  });
+  const solved = useRef(resume === 'solved');
+  const [celebrating] = useState(resume !== 'solved');
   const [keys, setKeys] = useState<VaultKeys>({ mode: 'host', percent: 0, austin: false, maddy: false });
   const [confirming, setConfirming] = useState(false);
   const confetti = useRef<ConfettiHandle>(null);
@@ -86,12 +102,16 @@ function VaultSequence({ session: { present, setPublic }, film, reduced, inputRe
   }, [waiting, apiRef, inputRef, present]);
 
   useEffect(() => {
-    setPublic({ phase: stage === 'keys' ? 'ready' : stage === 'code' ? 'card' : 'playing', vault: stage === 'keys' ? keys : null });
-  }, [keys, stage, setPublic]);
+    setPublic({
+      phase: stage === 'keys' ? 'ready' : stage === 'solved' ? 'card' : 'playing',
+      vault: stage === 'keys' ? keys : null,
+      puzzle: stage === 'puzzle' ? { id, board, misses: { austin: misses.austin, maddy: misses.maddy } } : null,
+    });
+  }, [keys, stage, setPublic, board, id, misses]);
 
   useEffect(() => {
     return () => {
-      setPublic({ vault: null });
+      setPublic({ vault: null, puzzle: null });
       soundtrack.setTrack(null);
     };
   }, [setPublic]);
@@ -159,14 +179,41 @@ function VaultSequence({ session: { present, setPublic }, film, reduced, inputRe
 
   useEffect(() => {
     if (stage !== 'gifts') return;
-    sfx.fanfare();
+    sfx.vault();
     const timer = setTimeout(() => {
-      setStage('code');
-      soundtrack.say('vault');
-      if (!reduced) confetti.current?.cannons();
+      setStage('puzzle');
+      onCheckpoint('puzzle');
     }, 1950);
     return () => clearTimeout(timer);
-  }, [stage, reduced]);
+  }, [stage, onCheckpoint]);
+
+  const check = useCallback((word: string, who: PlayerRole | 'host', seq?: string) => {
+    if (stage !== 'puzzle' || solved.current || !isTileWord(word)) return;
+    if (word !== ANSWER) {
+      setMisses(prev => ({ ...prev, [who]: { count: prev[who].count + 1, seq: seq ?? '' } }));
+      if (who === 'host') sfx.bumper();
+      return;
+    }
+    // Two phones can submit in the same React batch. Latch before any effects.
+    solved.current = true;
+    onCheckpoint('solved');
+    setStage('solved');
+    if (!reduced) confetti.current?.cannons();
+    sfx.fanfare();
+    soundtrack.say('cody', 'vault');
+  }, [stage, reduced, onCheckpoint]);
+
+  useEffect(() => {
+    if (stage !== 'puzzle') return;
+    soundtrack.warm(undefined, 'cody');
+    soundtrack.warm(undefined, 'vault');
+    inputRef.current = (msg, role, clientId) => {
+      if (role === 'crowd' || solved.current || !present(role, clientId)) return;
+      if (msg.t === 'vaultGuess' && msg.id === id) check(msg.word, role, msg.seq);
+      if (msg.t === 'vaultShuffle' && msg.id === id) onShuffle();
+    };
+    return () => { inputRef.current = null; };
+  }, [stage, id, check, onShuffle, inputRef, present]);
 
   useEffect(() => {
     if (!confirming) return;
@@ -214,19 +261,30 @@ function VaultSequence({ session: { present, setPublic }, film, reduced, inputRe
         </button>
         <div className="vault-hint">{hint}<small>{keys.mode === 'host' ? 'Or press and hold the brass dial' : 'Or hold Space on the laptop'}</small></div>
       </div>}
-      {stage === 'code' && <>
+      {stage === 'puzzle' && (
         <div className="vault-letter">
-          <p>★ Christmas 2026 ★</p>
-          <h1>Merry Christmas,<br /><em>Austin &amp; Madi!</em></h1>
-          <div className="vault-combination" aria-label="Your lock combination">
-            {CONFIG.code.map((char, i) => <b key={i}>{char}</b>)}
+          <p className="clue-eyebrow"><Paw /> The final clue <Paw /></p>
+          <h1>Where should Cody look next?</h1>
+          <ClueBoard board={board} miss={misses.host} onShuffle={onShuffle} onCheck={(word, seq) => check(word, 'host', seq)} />
+        </div>
+      )}
+      {stage === 'solved' && <>
+        <div className="vault-letter" role="status">
+          <img className="clue-cody" src={artUrl('guinea/obs-cody-2')} alt="" />
+          <p className="clue-eyebrow">★ Mission accomplished ★</p>
+          <h1>You cracked the case!</h1>
+          <div className={'clue-solution' + (celebrating ? ' celebrating' : '')} role="img" aria-label={ANSWER}>
+            {[...ANSWER].map((c, i) => (
+              <span key={c} style={{ '--travel': board.indexOf(c) - i } as CSSProperties}><GoldTile letter={c} /></span>
+            ))}
           </div>
-          <strong>Use this code to open your present together.</strong>
+          <strong>Austin &amp; Madi, go check the mailbox together!</strong>
+          <p className="clue-christmas">Merry Christmas!</p>
         </div>
         <div className="vault-restart">
           {confirming ? <>
-            <span>Reset all four locks?</span>
-            <button onClick={() => setConfirming(false)}>Keep code</button>
+            <span>Start a new mission?</span>
+            <button onClick={() => setConfirming(false)}>Keep answer</button>
             <button onClick={onRestart}>Reset game</button>
           </> : <button onClick={() => setConfirming(true)}>↻ Play again</button>}
         </div>

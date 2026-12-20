@@ -15,6 +15,8 @@ export type ClientMsg =
   | { t: 'leave' }
   | { t: 'assist' }
   | { t: 'vaultKey'; down: boolean }
+  | { t: 'vaultGuess'; id: string; word: string; seq?: string }
+  | { t: 'vaultShuffle'; id: string }
   | { t: 'join'; role: Role; name?: string }
   /** Slide track position, 0 (left) to 1 (right). */
   | { t: 'move'; x: number }

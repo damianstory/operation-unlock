@@ -59,6 +59,20 @@ export async function verifyChallenges(browser, base, out) {
       return p;
     }
     const a = await join('austin'), m = await join('maddy'), crowd = await join('crowd');
+    const { clues } = await saved();
+    const reward = async n => {
+      const letters = await tv.locator('.clue-reward b').allTextContents();
+      assert.equal(letters.join(''), n === 6 ? clues.drops.slice(5) : clues.drops[n - 1]);
+      assert.equal(await tv.locator('.clue-answer').count(), 0);
+      assert.deepEqual((await saved()).clues, clues);
+    };
+    await crowd.evaluate(room => {
+      const channel = new BroadcastChannel('ou2026-' + room);
+      window.earlyClues = [];
+      channel.onmessage = ({ data: { body } }) => {
+        if (body.t === 'stateSync' && (body.s.puzzle || body.s.clues || body.s.answer)) window.earlyClues.push(body.s.screen);
+      };
+    }, room);
     const attemptFromCrowd = async (q, choice) => {
       await crowd.waitForSelector('.ou26c-quiet');
       assert.equal(await crowd.locator('.ou26c-pad button').count(), 0);
@@ -83,6 +97,7 @@ export async function verifyChallenges(browser, base, out) {
       await tv.keyboard.press('Shift+N');
       await tv.waitForSelector('.court-victory');
       assert.equal((await saved()).unlocked.filter(Boolean).length, n);
+      await reward(n);
       await tv.waitForTimeout(800);
       await tv.keyboard.press('Space');
     }
@@ -131,6 +146,7 @@ export async function verifyChallenges(browser, base, out) {
     }
     await tv.waitForSelector('.ou26-clear-tile');
     assert.equal((await saved()).homeworkDone, true);
+    await reward(5);
     await tv.waitForTimeout(750);
     await tv.keyboard.press('Space');
     await tv.waitForSelector('.ou26-bird-flock');
@@ -155,6 +171,8 @@ export async function verifyChallenges(browser, base, out) {
     const before = await saved();
     assert.deepEqual(before.unlocked, [true,true,true,true]);
     assert.ok(before.homeworkDone && before.screen === 'birds');
+    assert.deepEqual(before.clues, clues);
+    assert.equal(before.vault, undefined);
     await tv.keyboard.press('Space');
     const played = () => tv.evaluate(() => window.birdPlays.length);
     const beforeRetry = await played();
@@ -195,13 +213,16 @@ export async function verifyChallenges(browser, base, out) {
     assert.equal(await played(), beforeRetry + 3);
     await tv.waitForSelector('.ou26-clear-tile');
     assert.equal((await saved()).screen, 'reveal');
+    await reward(6);
+    assert.equal((await saved()).vault, 'keys');
     await tv.waitForTimeout(700);
     await tv.locator('.ou26-birds .ou26-clearcard').click();
     await tv.waitForSelector('.vault-keys');
     await a.waitForSelector('.ou26c-key');
     await m.waitForSelector('.ou26c-key');
     await crowd.waitForSelector('.ou26c-quiet');
-    assert.equal(await tv.locator('.vault-combination').count(), 0);
+    assert.equal(await tv.locator('.clue-board').count(), 0);
+    assert.deepEqual(await crowd.evaluate(() => window.earlyClues), []);
     assert.deepEqual(errors, []);
     console.log('  [ok] four handoffs, spectator rejection, shared strikes, spelling edit, audio replay, bird retry, three sound and three silent clues');
   } finally { await ctx.close(); }
@@ -218,6 +239,8 @@ export async function verifyWipeout(browser, base, out) {
     })));
     await tv.goto(base + '/?transport=bc');
     await tv.waitForSelector('.ou26-hw-brief');
+    const schedule = () => tv.evaluate(() => JSON.parse(localStorage.getItem('operation-unlock-2026-state')).clues);
+    const original = await schedule();
     await tv.waitForTimeout(800);
     await tv.keyboard.press('Space');
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -239,6 +262,7 @@ export async function verifyWipeout(browser, base, out) {
       const state = JSON.parse(localStorage.getItem('operation-unlock-2026-state'));
       return state.screen === 'game1' && !state.unlocked.some(Boolean);
     });
-    console.log('  [ok] timeout, final try and team reset');
+    assert.deepEqual(await schedule(), original);
+    console.log('  [ok] timeout, final try and team reset with the same letter order');
   } finally { await ctx.close(); }
 }

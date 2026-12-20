@@ -9,7 +9,7 @@
  */
 import { birdAnswer, trackBirdAudio, verifyChallenges, verifyWipeout } from './verify-challenges.mjs';
 import { verifyStartup } from './verify-startup.mjs';
-import { verifyVault, maskCode } from './verify-vault.mjs';
+import { verifyVault, maskClues } from './verify-vault.mjs';
 import { verifyPeer } from './verify-peer.mjs';
 import { verifyLegacy, verifyRetries } from './verify-retries.mjs';
 import { verifyRoom } from './verify-room.mjs';
@@ -199,13 +199,13 @@ async function main() {
       }
       if (opts.after) await opts.after();
       await waitImages();
-      await page.screenshot({ path: path.join(OUT, filename), style: maskCode });
+      await page.screenshot({ path: path.join(OUT, filename), style: maskClues });
       console.log('  [cap]', filename);
       if (opts.skipBrief) {
         await page.keyboard.press('Shift+N');
         await page.waitForSelector('.court-victory', { timeout: 4000 });
         await page.waitForTimeout(660);
-        await page.screenshot({ path: path.join(OUT, filename.replace('.png', '-win.png')) });
+        await page.screenshot({ path: path.join(OUT, filename.replace('.png', '-win.png')), style: maskClues });
       }
     };
 
@@ -232,7 +232,7 @@ async function main() {
     await page.keyboard.press('Shift+N');
     await page.waitForSelector('.court-victory');
     await page.waitForTimeout(550);
-    await page.screenshot({ path: path.join(OUT, '02b-hoops-lock.png') });
+    await page.screenshot({ path: path.join(OUT, '02b-hoops-lock.png'), style: maskClues });
 
     // 3. Round 2 — Boba Rush (drops falling, customer ticket visible)
     await jumpAndCapture('2 Boba', '03-boba.png', {
@@ -297,7 +297,7 @@ async function main() {
         await page.keyboard.down('Space');
         await page.waitForSelector('.vault-opening', { timeout: 3500 });
         await page.keyboard.up('Space');
-        await page.waitForSelector('.vault-code', { timeout: 10000 });
+        await page.waitForSelector('.vault-puzzle', { timeout: 10000 });
         await page.waitForTimeout(1900);
       },
     });

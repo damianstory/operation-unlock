@@ -6,12 +6,14 @@ import { isTextAnswerCorrect, makeHomeworkDeck, type HomeworkQuestion } from '..
 import { artUrl } from '../../render/assets';
 import { ConfettiCanvas, type ConfettiHandle } from '../ConfettiCanvas';
 import { LockStrip } from './CourtOverlay';
+import { ClueReward } from './ClueReward';
 import type { HostSession, InputHandler } from '../useHostSession';
 import type { GameApi } from './MiniGameScreen';
 
 interface Props {
   session: HostSession;
   unlocked: boolean[];
+  clue: string;
   inputRef: MutableRefObject<InputHandler | null>;
   apiRef: MutableRefObject<GameApi | null>;
   debugOpen: boolean;
@@ -47,7 +49,7 @@ function nextFreshDeck(): HomeworkQuestion[] {
  * spelling Meredith & Damian's daughter ("Aubrey"), and hilarious family True/False.
  * Uses the same 2-try team wipeout rule as Rounds 1–4.
  */
-export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
+export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
   const [phase, setPhase] = useState<Phase>('brief');
   const [attempt, setAttempt] = useState(1);
   const [questions, setQuestions] = useState<HomeworkQuestion[]>(() => nextFreshDeck());
@@ -543,7 +545,7 @@ export function HomeworkRound({ session, unlocked, inputRef, apiRef, debugOpen, 
         <button className="ou26-clearcard is-inline is-call" onClick={next}>
           <div className="ou26-kicker">AMBUSH CLEARED · TEAM VICTORY</div>
           <h2>{H.bossName} DEFEATED!</h2>
-          <div className="ou26-clear-tile">🏆</div>
+          <div className="ou26-clear-tile"><ClueReward letters={clue} /></div>
           <p>No more homework on Christmas! Wait… did you hear that?</p>
           <div className="ou26-skip">Space, click, or phone to continue</div>
         </button>

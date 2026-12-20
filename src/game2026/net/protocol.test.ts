@@ -37,6 +37,21 @@ describe('envelope filter', () => {
 });
 
 describe('phone message checks', () => {
+  it('requires a current puzzle identifier and a complete seven-letter guess', () => {
+    const guess = { t: 'vaultGuess', id: 'round', word: 'IXOMABL' } as const;
+    expect(cleanClientMsg(guess)).toEqual(guess);
+    expect(cleanClientMsg({ ...guess, seq: 'p-abc-1' })).toEqual({ ...guess, seq: 'p-abc-1' });
+    expect(cleanClientMsg({ ...guess, seq: 's'.repeat(64) })).toEqual({ ...guess, seq: 's'.repeat(64) });
+    expect(cleanClientMsg({ ...guess, seq: '' })).toBeNull();
+    expect(cleanClientMsg({ ...guess, seq: 's'.repeat(65) })).toBeNull();
+    expect(cleanClientMsg({ ...guess, seq: 1 as unknown as string })).toBeNull();
+    expect(cleanClientMsg({ ...guess, word: 'ABC' })).toBeNull();
+    expect(cleanClientMsg({ ...guess, word: 'ABCDEF!' })).toBeNull();
+    expect(cleanClientMsg({ ...guess, id: '' })).toBeNull();
+    expect(cleanClientMsg({ t: 'vaultShuffle', id: 'round' })).not.toBeNull();
+    expect(cleanClientMsg({ t: 'vaultShuffle', id: 'a'.repeat(65) })).toBeNull();
+  });
+
   it('drops numbers that are not finite and wrong types', () => {
     expect(cleanClientMsg({ t: 'move', x: NaN })).toBeNull();
     expect(cleanClientMsg({ t: 'move', x: Infinity })).toBeNull();

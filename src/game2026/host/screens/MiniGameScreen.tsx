@@ -25,6 +25,7 @@ export interface GameApi {
 
 interface Props {
   info: GameInfo;
+  clue: string;
   session: HostSession;
   unlocked: boolean[];
   hype: number;
@@ -61,7 +62,7 @@ interface View {
 const MAX_TRIES = CONFIG.team.maxTriesPerRound;
 
 /** One mini-game on the TV: how-to card, countdown, play, then a win, 1 retry, or team wipeout. */
-export function MiniGameScreen({ info, session, unlocked, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
+export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View | null>(null);
 
@@ -403,7 +404,7 @@ export function MiniGameScreen({ info, session, unlocked, hype, spendHype, input
       <canvas ref={canvasRef} className="ou26-canvas" width={BOARD.width} height={BOARD.height} />
 
       {view && (view.celebration
-        ? <LockVictory slot={info.slot} unlocked={unlocked}
+        ? <LockVictory slot={info.slot} clue={clue} unlocked={unlocked}
             sharing={session.present('austin') !== session.present('maddy')} />
         : <>
             {view.court && <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />}

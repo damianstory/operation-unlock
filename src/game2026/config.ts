@@ -1,23 +1,12 @@
 /**
- * OPERATION UNLOCK 2026 — the one file to tune.
- *
- * Everything a person may want to change is here:
- *   1. The lock code              -> CONFIG.code
+ * OPERATION UNLOCK 2026 — game settings.
+ *   1. The final word puzzle      -> state/clues.ts
  *   2. Each mini-game's difficulty -> CONFIG.hoops / boba / protein / guinea
  *   3. What happens after a fail   -> CONFIG.forgiveness
  *   4. The bird-call final round   -> CONFIG.birds
  */
 
 export const CONFIG = {
-  // ---------------------------------------------------------------------------
-  // 1. THE LOCK CODE
-  // >>> SWAP IN THE REAL 4-CHARACTER LOCK COMBINATION HERE BEFORE CHRISTMAS. <<<
-  // One character per mini-game: [Basketball, Boba, Protein, Guinea pig].
-  // The bird round is the last lock before the vault opens.
-  // Note: this value ships inside the public JavaScript bundle.
-  // ---------------------------------------------------------------------------
-  code: ['2', '0', '2', '6'] as [string, string, string, string],
-
   /** true = no screen shake. */
   reducedMotion: false,
 

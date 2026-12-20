@@ -1,17 +1,13 @@
 # Christmas 2026 rehearsal
 
 **Keep this guide away from the players.** It describes both surprise rounds.
-The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
-`codex/buzzer-beater-2026` branch. No production deployment is part of this rehearsal.
+The [roadmap](2026-ROADMAP.md) tracks the build. This rehearsal runs locally.
 
 ## Before the family arrives
 
-1. With the gift still open, compare the four characters in `CONFIG.code` in
-   [config.ts](../src/game2026/config.ts) with the physical lock in order.
-   The source flags this value for replacement. Prove it twice with the lock
-   off the gift. Keep the combination out of screenshots, logs and messages.
-   The static app includes the value in its JavaScript. Treat it as a Christmas
-   surprise, never as a security credential.
+1. Privately solve the final word and prepare a surprise at the location
+   Cody sends the players to. The [clue rules](../src/game2026/state/clues.ts)
+   contain the answer. Keep rehearsal screenshots away from the players.
 2. For a laptop-only check, open the local preview. For a physical rehearsal,
    use a trusted home network. From the game worktree, build and start the
    temporary preview below. Use the **Network** address it prints on the
@@ -34,8 +30,9 @@ The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
 
 ## Physical checks still open
 
-- [ ] Confirm the real lock and the final on-screen characters match. If the
-      configured value changes, rebuild and repeat the check on that revision.
+- [ ] Confirm the surprise is ready before starting the game.
+- [ ] Check that each of the first five wins shows one readable letter.
+      Look for two different letters on Meredith’s final handoff.
 - [ ] Sit at the farthest seat. Read the clock, lane warnings and judge scores.
       Check the TV edges and make sure the room QR scans from the couch.
 - [ ] One gesture starts the intro with sound. M toggles mute. Check the voices,
@@ -65,8 +62,14 @@ The [roadmap](2026-ROADMAP.md) tracks the build. The game runs from the
       Hold Space or press and hold the brass dial. Watch for two turns,
       the bolts releasing and the door swinging clear. Reduced motion
       uses a still transition instead.
-- [ ] Read the final combination from the couch. Leave it up while opening
-      the gift. Play Again asks for confirmation. Escape cancels the reset.
+- [ ] Read all seven scrambled tiles from the couch. Tap them on one phone
+      while building a different answer on the other. Try a wrong order.
+      Only the submitting phone should show the retry message. Shuffle
+      should change the order on all screens and keep both drafts.
+- [ ] On the TV laptop, type the word and press Enter. M enters a letter here.
+      Listen for Cody’s bark and the mission callout. Refresh the TV and check
+      the answer stays up without another bark. Play Again asks for confirmation.
+      Escape cancels the reset.
 
 ## Private shortcuts
 
@@ -88,12 +91,13 @@ npm run verify:visual
 ```
 
 The visual check serves the build on loopback port 4179. It writes local
-captures to `.cache/visual-check/`. The contact sheet masks the combination
+captures to `.cache/visual-check/`. The contact sheet masks the final answer
 but still shows the surprises. The skill game captures use a real first
 basket and control gestures, then the win shortcut. Unit tests play the game
 simulations. The loss checks accelerate the browser clock. Quiz checks solve
 the questions, attempt simultaneous and spectator answers, and retry the birds.
 The vault tests exercise laptop and phone prompts, independent holds, dropped input, movie playback, a failed download,
-reduced motion and confirmed reset. Use `VERIFY_PEER=1 npm run verify:visual`
+reduced motion, simultaneous submissions, separate drafts, spectator rejection,
+saved checkpoints and confirmed reset. Use `VERIFY_PEER=1 npm run verify:visual`
 to also connect separate local Chrome contexts through the live PeerJS broker.
 That extra check needs internet access. It cannot measure home casting latency.

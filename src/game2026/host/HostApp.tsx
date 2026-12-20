@@ -4,7 +4,8 @@ import { sfx } from '../audio/sfx';
 import { soundtrack, type MusicTrack } from '../audio/soundtrack';
 import { BOARD, CONFIG } from '../config';
 import { preload, warmScene } from '../render/assets';
-import { clearProgress, freshProgress, loadProgress, saveProgress, type Progress } from '../state/progress';
+import { clearProgress, earnedClues, freshProgress, loadProgress, restartRounds, saveProgress, type Progress } from '../state/progress';
+import { createClues, shuffleBoard } from '../state/clues';
 import { GAMES } from '../minigames/registry';
 import { SCREEN_ORDER, screenGame, type Screen } from '../types';
 import { CheerLayer, type CheerLayerHandle } from './CheerLayer';
@@ -124,6 +125,7 @@ export default function HostApp() {
       if (slot !== null) unlocked[slot - 1] = true;
       const next: Progress = { ...p, unlocked, screen: NEXT[round] };
       if (round === 'homework') next.homeworkDone = true;
+      if (round === 'birds') next.vault = 'keys';
       return next;
     });
     hypeRef.current = 0;
@@ -138,7 +140,7 @@ export default function HostApp() {
     soundtrack.stopVoice();
     hypeRef.current = 0;
     setHype(0);
-    setProgress((p) => ({ ...freshProgress(), roomCode: p.roomCode, muted: p.muted, screen: 'game1', openingSeen: true }));
+    setProgress(restartRounds);
     sessionRef.current.setPublic({ screen: 'game1', phase: 'idle', controller: null, star: null, pad: null, quiz: null });
     setView('game1');
     setViewKey((k) => k + 1);
@@ -179,8 +181,9 @@ export default function HostApp() {
     soundtrack.setMuted(progress.muted);
   }, [progress.muted]);
   useEffect(() => {
-    if (!watching) soundtrack.setTrack(SCREEN_TRACK[view]);
-  }, [view, watching]);
+    const vaultOpen = view === 'reveal' && (progress.vault === 'puzzle' || progress.vault === 'solved');
+    if (!watching) soundtrack.setTrack(vaultOpen ? 'vault' : SCREEN_TRACK[view]);
+  }, [view, watching, progress.vault]);
   useEffect(() => {
     const unlock = () => {
       sfx.unlock();
@@ -288,15 +291,22 @@ export default function HostApp() {
     hypeRef.current = 0;
     setHype(0);
     setOpening('idle');
-    setProgress({ ...freshProgress(), roomCode: progressRef.current.roomCode, muted: progressRef.current.muted, screen: 'lobby' });
+    setProgress({ ...freshProgress(createClues(progress.clues)), roomCode: progress.roomCode, muted: progress.muted, screen: 'lobby' });
     sessionRef.current.setPublic({ screen: 'lobby', phase: 'idle', filmRecovering: false, controller: null, star: null, pad: null, quiz: null });
     setView('lobby');
     setViewKey((k) => k + 1);
   };
 
+  const checkpoint = useCallback((vault: 'puzzle' | 'solved') => {
+    setProgress(p => ({ ...p, vault }));
+  }, []);
+  const shuffle = useCallback(() => {
+    setProgress(p => p.vault === 'puzzle' ? { ...p, clues: shuffleBoard(p.clues) } : p);
+  }, []);
   const nextIdx = progress.unlocked.findIndex((done) => !done);
-  const resumeScreen: Screen =
-    nextIdx === -1 ? (progress.homeworkDone ? 'birds' : 'homework') : (`game${nextIdx + 1}` as Screen);
+  const resumeScreen: Screen = progress.vault ? 'reveal' : nextIdx === -1
+    ? (progress.homeworkDone ? 'birds' : 'homework') : (`game${nextIdx + 1}` as Screen);
+  const { drops, board } = progress.clues;
   const slot = screenGame(view);
   const showOpening = view === 'lobby' && resumeScreen === 'game1' && !progress.openingSeen;
 
@@ -322,6 +332,7 @@ export default function HostApp() {
               session={session}
               unlocked={progress.unlocked}
               homeworkDone={progress.homeworkDone}
+              collected={earnedClues(progress)}
               openingSeen={progress.openingSeen}
               onStart={start}
               onReset={reset}
@@ -343,6 +354,7 @@ export default function HostApp() {
             <MiniGameScreen
               key={viewKey}
               info={GAMES[slot]}
+              clue={drops[slot - 1]}
               session={session}
               unlocked={progress.unlocked}
               hype={hype}
@@ -357,6 +369,7 @@ export default function HostApp() {
           )}
           {view === 'homework' && (
             <HomeworkRound
+              clue={drops[4]}
               key={viewKey}
               session={session}
               unlocked={progress.unlocked}
@@ -370,6 +383,7 @@ export default function HostApp() {
           )}
           {view === 'birds' && (
             <BirdRound
+              clue={drops.slice(5)}
               key={viewKey}
               session={session}
               unlocked={progress.unlocked}
@@ -381,7 +395,8 @@ export default function HostApp() {
               onDone={cardDone}
             />
           )}
-          {nearVault && <VaultReveal active={view === 'reveal'} session={session} inputRef={screenInput} apiRef={gameApi} onRestart={reset} />}
+          {nearVault && <VaultReveal active={view === 'reveal'} session={session} inputRef={screenInput} apiRef={gameApi}
+            board={board} resume={progress.vault} onCheckpoint={checkpoint} onShuffle={shuffle} onRestart={reset} />}
 
           {!watching && <CheerLayer ref={cheerLayer} />}
           {opening === 'arrival' && (

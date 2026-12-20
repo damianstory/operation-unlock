@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Operation Unlock is a yearly browser-based Christmas gift game for Austin and Madi. Beating it reveals a lock combination that opens a real present. One static site holds two editions:
+Operation Unlock is a yearly browser-based Christmas gift game for Austin and Madi. The 2026 game ends with a scrambled word pointing to the Christmas surprise. The 2025 game ends with a lock combination. One static site holds two editions:
 
 | URL | What | Code |
 |---|---|---|
@@ -51,11 +51,11 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 | 4 | `game4` | GUINEA-LYMPICS (`minigames/Guinea.ts`) | Madi | two buttons: up / down between 3 levels | finish with at least 9.0 and a heart left, −0.2 per heart lost |
 | 5 | `homework` | HOMEWORK HAVOC (`host/screens/HomeworkRound.tsx`) | Austin and Madi | choose or type on either player phone or the laptop | 8 questions, 3 hearts, 10 s each and 25 s to spell |
 | 6 | `birds` | OPERATION BIRD CALL (`host/screens/BirdRound.tsx`) | "Agent" in `CONFIG.birds.agent` | pick 1 of 4 | 3 by sound, 3 by sight / 3 strikes restart only the birds |
-| Finale | `reveal` | `host/screens/VaultReveal.tsx` | Both | hold both keys, one shared key, Space or the TV dial | hold 1.5 s and leave the code on screen |
+| Finale | `reveal` | `host/screens/VaultReveal.tsx` | Both | hold both keys, one shared key, Space or the TV dial | hold 1.5 s, then type or tap the seven letters and check the answer |
 
-- **`config.ts` is the one file to tune:** lock code (`CONFIG.code`), each game's difficulty, what happens after a fail (`CONFIG.forgiveness`), the bird round (agent name, sound and sight pools).
+- **`config.ts`** sets difficulty, forgiveness and bird pools. **`state/clues.ts`** owns the seven letters, their drop order and the final scramble. Each of the first five wins awards one letter. Bird Call awards two. Team wipeouts keep the same schedule. Only a fresh mission starts a new one.
 - **`minigames/`** — pure TypeScript, no React. `MiniGame.ts` is the base class (lives, input, sounds, particles, retry pacing). `registry.ts` holds the order, the how-to card text and the phone pad for each game. `roles.ts` says which phone holds the controller. Tested by `minigames.test.ts` (every game can be lost by doing nothing and won by a simple scripted player).
-- **The TV is the only authority.** The whole game runs in the TV tab. Phones send intent (`move`, `action`, `cheer`, `assist`, `quizAnswer`, `quizText`, `advance`, `vaultKey`); the TV sends a small `stateSync` snapshot (`PublicState` in `types.ts`) that phones draw their pad from.
+- **The TV is the only authority.** The whole game runs in the TV tab. Phones send intent (`move`, `action`, `cheer`, `assist`, `quizAnswer`, `quizText`, `advance`, `vaultKey`, `vaultGuess`, `vaultShuffle`). The TV sends a small `stateSync` snapshot (`PublicState` in `types.ts`) that phones draw their pad from. The TV and player phones share one scramble and keep separate drafts.
 - **`host/`** — `HostApp.tsx` (screen flow, progress, cheers, hype), `useHostSession.ts` (room code, roster, presence), `screens/` (Intro, Lobby, MiniGameScreen, HomeworkRound, BirdRound, VaultReveal), `DevToolbar.tsx`. `MiniGameScreen` runs any mini-game: how-to card, 3-2-1, play, win card or try-again card.
 - **`controller/`** — `ControllerApp.tsx` (link, join, reconnect) and `pads.tsx` (role picker, game pad, cheers, sibling assist, quizzes, vault keys). The game pad is built from the game's `PadSpec`: a slide track and/or one or two buttons.
 - **`net/`** — `transport.ts` (the `ControllerTransport` interfaces and message types), `protocol.ts` (envelope filter + input checks), `broadcastTransport.ts`, `peerTransport.ts`, `createTransport.ts` (TV listens on both; a phone races both). Swap in another transport in `createTransport.ts`.
@@ -63,7 +63,7 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 - Sibling assists share the crowd's hype meter. Rewards have limits per game. No gameplay bonuses before play or during the secret rounds.
 - Screen order: `intro` → `lobby` → `game1` → `game2` → `game3` → `game4` → `homework` → `birds` → `reveal`. A win and the next screen are saved the moment a round is won (`operation-unlock-2026-state`).
 - **Dev toolbar:** `?debug=1` or `Shift + D` on the TV: jump to any round, open a mock phone tab, reset progress, `K` = win the current game. `Shift + N` wins the current game without the toolbar (emergency skip). `?transport=bc|peer` forces one transport.
-- Controls on the laptop: ← → or mouse to move, Space or click for the button, ↑ ↓ in the guinea pig game, A–D or 1–4 for options, R to replay birds, J for the join ticket during play, M for mute. Hold Space or the brass dial to open the vault.
+- Controls on the laptop: ← → or mouse to move, Space or click for the button, ↑ ↓ in the guinea pig game, A–D or 1–4 for options, R to replay birds, J for the join ticket during play, M for mute. Hold Space or the brass dial to open the vault. In the puzzle, M types a letter and Enter checks the answer.
 - History: the first 2026 pass was a Peggle-style peg game. It was replaced because it felt too random and too short.
 
 ## 2025 Architecture (`src/legacy2025/`)

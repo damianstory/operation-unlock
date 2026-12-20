@@ -9,13 +9,14 @@ import type { HostSession } from '../useHostSession';
 interface Props {
   session: HostSession;
   unlocked: boolean[];
+  collected: string;
   homeworkDone?: boolean;
   openingSeen?: boolean;
   onStart(): void;
   onReset(): void;
 }
 
-export function Lobby({ session, unlocked, homeworkDone, openingSeen, onStart, onReset }: Props) {
+export function Lobby({ session, unlocked, collected, homeworkDone, openingSeen, onStart, onReset }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [linkSlow, setLinkSlow] = useState(false);
   useEffect(() => {
@@ -57,7 +58,9 @@ export function Lobby({ session, unlocked, homeworkDone, openingSeen, onStart, o
       <header className="arcade-marquee">
         <div>★ Christmas 2026 ★</div>
         <h1>Operation <em>Unlock</em></h1>
-        <p>Crack all four locks. Two tries per round.</p>
+        <p>{collected.length > 0 && collected.length < 7
+          ? 'Clues recovered  ·  ' + [...collected].join('   ')
+          : 'Crack the locks. Collect the clues. Help Cody!'}</p>
       </header>
       <main className="arcade-lineup">
         {(['austin', 'maddy'] as const).map(id => (

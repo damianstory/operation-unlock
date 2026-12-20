@@ -89,7 +89,7 @@ export async function verifyOpening(browser, base, out) {
     }
   }
 
-  // 2. Captions (C/M preference, reset on exit, cue count, visual checks at 27.8s / 31.35s / 39.5s) + VTT 404 isolation
+  // 2. Captions (C/M preference, reset on exit, cue count, vault and handoff timing) + VTT 404 isolation
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     ctx.setDefaultTimeout(12_000);
@@ -100,8 +100,10 @@ export async function verifyOpening(browser, base, out) {
       await tv.waitForSelector('.ou26-opening video');
       await tv.waitForFunction(() => {
         const v = document.querySelector('.ou26-opening video');
-        return Boolean(v && v.textTracks[0] && v.textTracks[0].cues && v.textTracks[0].cues.length === 14);
+        return v?.textTracks[0]?.cues?.length === 20 && Number.isFinite(v.duration);
       });
+      const duration = await tv.locator('.ou26-opening video').evaluate(v => v.duration);
+      assert.ok(Math.abs(duration - 1108 / 24) < 1 / 24, 'Expected the full V7 opening');
       assert.equal(await tv.locator('.ou26-opening video').evaluate(v => v.textTracks[0].mode), 'hidden');
       await tv.keyboard.press('KeyC');
       assert.equal(await tv.locator('.ou26-opening video').evaluate(v => v.textTracks[0].mode), 'showing');
@@ -112,8 +114,14 @@ export async function verifyOpening(browser, base, out) {
 
       for (const [sec, name, expectText] of [
         [27.8, 'opening-cap-scanner.png', /place both of your paws/i],
-        [31.35, 'opening-cap-whimper.png', /Cody whimpers/i],
-        [39.5, 'opening-cap-bounce.png', /ball bounces/i],
+        [30.0, 'opening-cap-access.png', /Access granted/i],
+        [33.6, 'opening-cap-cat.png', /cat meows/i],
+        [34.45, 'opening-cap-hatch.png', /hatch clicks shut/i],
+        [35.1, 'opening-cap-growl.png', /Cody growls/i],
+        [36.0, 'opening-cap-money.png', /money’s gone/i],
+        [37.1, 'opening-cap-whimper.png', /Cody whimpers/i],
+        [39.5, 'opening-cap-mission.png', /Cody needs your help to find it/i],
+        [45.0, 'opening-cap-bounce.png', /ball bounces/i],
       ]) {
         const activeText = await tv.locator('.ou26-opening video').evaluate((v, t) => {
           v.currentTime = t;
@@ -440,7 +448,7 @@ export async function verifyOpening(browser, base, out) {
       });
       await tv.locator('.arcade-start').click();
       await tv.waitForSelector('.ou26-opening video');
-      // Verify Round 1 audio warms well before the 40.5s film ends (at ~20s once buffered runway is ready).
+      // Verify Round 1 audio warms during the film, once enough video is buffered.
       const warmedAt = await tv.waitForFunction(
         () => {
           const v = document.querySelector('.ou26-opening video');
@@ -467,5 +475,5 @@ export async function verifyOpening(browser, base, out) {
     }
   }
 
-  console.log('  [opening] rehearsal skip, captions, soundLocked toast, 404/stall/P0 recovery and natural 40.5s playback passed');
+  console.log('  [opening] rehearsal skip, captions, soundLocked toast, 404/stall/P0 recovery and natural playback passed');
 }

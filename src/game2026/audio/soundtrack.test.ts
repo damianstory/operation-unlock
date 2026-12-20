@@ -96,6 +96,31 @@ describe('Soundtrack', () => {
     Object.defineProperty(globalThis, 'performance', { configurable: true, value: origPerf });
   });
 
+  it('queues the bark and mission callout together and plays the callout only once', () => {
+    const s = new Soundtrack();
+    s.say('cody', 'vault');
+    expect(MockAudio.instances).toHaveLength(0);
+    s.unlock();
+    const [bark] = MockAudio.instances;
+    expect(bark.src).toMatch(/voice\/cody\.mp3$/);
+    expect(bark.playCalls).toBe(1);
+    bark.onended?.();
+    bark.onerror?.();
+    s.unlock();
+    expect(MockAudio.instances).toHaveLength(2);
+    expect(MockAudio.instances[1].src).toMatch(/voice\/vault\.mp3$/);
+    expect(MockAudio.instances[1].playCalls).toBe(1);
+  });
+
+  it('cancels the follow-up message when muted during the bark', () => {
+    const s = new Soundtrack();
+    s.unlock();
+    s.say('cody', 'vault');
+    s.setMuted(true);
+    MockAudio.instances[0].onended?.();
+    expect(MockAudio.instances).toHaveLength(1);
+  });
+
   it('fades out lobby music independently and prevents unlock() from reviving it', () => {
     const s = new Soundtrack();
     s.unlock();

@@ -1,0 +1,276 @@
+/* The same stamped brass tiles travel from the win cards to the vault. */
+.clue-gold {
+  width: var(--tile);
+  aspect-ratio: .86;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  font-size: var(--tile);
+  border-radius: .14em;
+  color: #341e24;
+  background: linear-gradient(125deg, #fff5bc, #eaa341 29%, #fff2a4 52%, #ffcf62 64%, #ac511d);
+  box-shadow: 0 .05em #b55d1b, 0 .076em #612f19, 0 .11em .12em #06071380;
+}
+.clue-gold::before {
+  content: '';
+  position: absolute;
+  inset: .045em;
+  z-index: -1;
+  border-radius: .105em;
+  border: max(1px,.016em) solid #a35624;
+  background: linear-gradient(130deg, #ffffff36 0 23%,transparent 23% 62%,#ffffff29 62% 69%,transparent 69%),
+    linear-gradient(#fff2a5,#ffd461 56%,#ffb844);
+  box-shadow: inset 0 0 0 .016em #ffefac, inset 0 0 .11em #bd54084d;
+}
+.clue-gold b {
+  font: 400 .8em/1 'Lilita One',sans-serif;
+  padding-top: .1em;
+  text-shadow: 0 .02em #fff1a2;
+}
+.clue-gold .clue-paw { position: absolute; width: .13em; top: .09em; color: #954d1f; transform: rotate(12deg); }
+.clue-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .8em;
+  letter-spacing: .18em;
+  font: 1000 16px/1 Nunito,sans-serif;
+  color: #ffda81;
+  text-transform: uppercase;
+}
+.clue-eyebrow .clue-paw { width: 1.12em; transform: rotate(-18deg); }
+.clue-eyebrow .clue-paw:last-child { transform: rotate(18deg); }
+.clue-eyebrow::before, .clue-eyebrow::after {
+  content: '';
+  width: 4.3em;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffcf78);
+}
+.clue-eyebrow::after { transform: rotate(180deg); }
+
+/* New letters only. The two surprise missions never have empty slots in the lobby. */
+.court-loot { display: flex; align-items: center; gap: 155px; margin: 14px 0 56px; }
+.court-loot .court-mechanism { margin: 0; }
+.clue-reward {
+  --tile: 145px;
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  flex-direction: column;
+  margin: 18px 0 26px;
+  vertical-align: middle;
+}
+.court-loot .clue-reward { --tile: 225px; margin: 0; }
+.ou26-birds .bird-handoff.is-inline { margin-top: 20px; padding-block: 24px; }
+.ou26-birds .bird-handoff .clue-reward { margin-block: 15px 7px; }
+.ou26-birds .bird-handoff .ou26-clear-tile { margin-block: 20px 13px; }
+.ou26-birds .bird-handoff h2 { font-size: 75px; }
+.clue-loot { display: flex; gap: 20px; filter: drop-shadow(0 0 30px #ffa62955); }
+.clue-reward .clue-gold { animation: clue-find .45s cubic-bezier(.18,.9,.32,1.45) both; }
+.clue-reward .clue-gold + .clue-gold { animation-delay: .1s; }
+@keyframes clue-find {
+  from { transform: translateY(25px) scale(.65) rotate(-16deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.clue-ribbon {
+  position: relative;
+  color: #fff2cf;
+  margin-top: -5px;
+  font: 1000 25px/1 Nunito,sans-serif;
+  letter-spacing: .1em;
+  padding: 14px 35px;
+  text-transform: uppercase;
+  background: linear-gradient(#c4313c,#86192f);
+  border-block: 3px solid #ffcc71;
+  clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);
+}
+.clue-board {
+  --tile: 149px;
+  --pitch: 142px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  color: #fff7e4;
+}
+.clue-bank { display: flex; gap: 22px; justify-content: center; }
+.clue-board button { padding: 0; touch-action: manipulation; }
+.clue-bank button { border-radius: 14%; transition: transform .14s; }
+.clue-bank button:disabled { opacity: .32; filter: saturate(.4); cursor: default; box-shadow: none; transform: translateY(5px); }
+.clue-bank button:enabled:active { transform: translateY(6px); }
+.clue-board button:focus-visible { outline: 4px solid white; outline-offset: 6px; }
+@media (hover: hover) {
+  .clue-bank button:enabled:hover { transform: translateY(-7px); }
+  .clue-actions button:enabled:hover { filter: brightness(1.2); }
+}
+.clue-instruction {
+  font: 900 38px/1.1 Nunito,sans-serif;
+  margin: 40px 0 22px;
+  text-align: center;
+  text-transform: none;
+}
+.clue-instruction span {
+  display: inline-block;
+  padding: .24em .72em;
+  border-radius: 999px;
+  border: 2px solid transparent;
+}
+.clue-board.is-wrong .clue-instruction span {
+  color: #fff3f3;
+  background: linear-gradient(#cc3648, #941c2f);
+  border-color: #ff9ca6;
+  box-shadow: 0 6px 18px #00000059, 0 0 24px #ff5c6c47;
+  animation: clue-retry .35s both;
+}
+@keyframes clue-retry {
+  0% { transform: scale(.94); }
+  40% { transform: translateY(-4px) scale(1.03); }
+  100% { transform: none; }
+}
+.clue-answer { display: flex; position: relative; justify-content: center; }
+.clue-answer.is-shake-a { animation: clue-shake-a .42s cubic-bezier(.36,.07,.19,.97) both; }
+.clue-answer.is-shake-b { animation: clue-shake-b .42s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes clue-shake-a {
+  0%,100% { transform: none; }
+  18% { transform: translateX(-14px); }
+  36% { transform: translateX(12px); }
+  54% { transform: translateX(-8px); }
+  72% { transform: translateX(6px); }
+  88% { transform: translateX(-3px); }
+}
+@keyframes clue-shake-b {
+  0%,100% { transform: none; }
+  18% { transform: translateX(-14px); }
+  36% { transform: translateX(12px); }
+  54% { transform: translateX(-8px); }
+  72% { transform: translateX(6px); }
+  88% { transform: translateX(-3px); }
+}
+.clue-answer > :is(span,button) {
+  width: calc(var(--pitch) - 14px);
+  margin-inline: 7px;
+  height: 137px;
+  background: #060d19bf;
+  border-radius: 17px;
+  box-shadow: inset 0 4px 13px #0007;
+  border: 3px solid #ecc67988;
+  border-bottom: 8px solid #c4a774;
+  transition: background-color .16s, border-color .16s, box-shadow .16s;
+}
+.clue-board.is-wrong .clue-answer > :is(span,button) {
+  background: #3d1220e0;
+  border-color: #ff7b89;
+  border-bottom-color: #c73748;
+  box-shadow: inset 0 4px 13px #0007, 0 0 22px #ff5a6c40;
+  color: #ffe8e8;
+}
+.clue-answer > .is-next { border-color: #ffdf88; background: #1c3d42; }
+.clue-answer input {
+  position: absolute;
+  inset: 0;
+  padding: 0 0 0 calc((var(--pitch) - 1ch) / 2);
+  background: transparent;
+  width: calc(100% + var(--pitch) / 2);
+  border: none;
+  outline: none;
+  font: bold 100px/1 monospace;
+  letter-spacing: calc(var(--pitch) - 1ch);
+  color: #fff5dd;
+  text-transform: uppercase;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.clue-board.is-wrong .clue-answer input { color: #ffe8e8; }
+.clue-answer:has(input:focus-visible) > .is-next { box-shadow: 0 0 20px #ffcf734d; }
+.clue-answer input::selection { background: #ffc6574a; }
+.clue-board.is-wrong .clue-answer input::selection { background: transparent; }
+.clue-actions { display: flex; justify-content: center; gap: 20px; margin-top: 55px; }
+.clue-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 36px;
+  gap: .36em;
+  border: 3px solid #e8cb8a99;
+  background: #102831;
+  border-radius: 22px;
+  font: 400 38px/1 'Lilita One',sans-serif;
+  box-shadow: 0 6px #040e19;
+}
+.clue-actions svg { width: .9em; }
+.clue-actions .clue-check {
+  margin-left: 18px;
+  color: #301221;
+  background: linear-gradient(#ffe9a2,#ffb233);
+  border-color: #ffeb9e;
+  box-shadow: 0 7px #9e4e20,0 12px #170d19;
+  text-transform: uppercase;
+}
+.clue-actions button:disabled { opacity: .55; cursor: default; }
+.clue-actions button:active:enabled { transform: translateY(4px); }
+
+/* Keep the two player drafts usable with thumbs, without a software keyboard. */
+.ou26c-root:has(.clue-phone) { touch-action: pan-y; }
+.ou26c-pad.clue-phone {
+  align-items: center;
+  justify-content: safe center;
+  padding: 12px 6px 20px;
+  gap: min(1.8dvh, 18px);
+  overflow-y: auto;
+  background: radial-gradient(ellipse at top, #174049, #061923 80%);
+}
+.clue-phone > * { flex: none; }
+.ou26c-root:has(.clue-phone) .ou26c-toast { position: static; margin: 0; padding: 6px; }
+.clue-phone .clue-eyebrow { font-size: clamp(11px,3vw,16px); }
+.ou26c-pad.clue-phone h1 { font-size: clamp(21px,7vw,35px); max-width: 11em; line-height: 1; }
+.clue-phone .clue-board { --tile: min(19vw,10dvh,90px); --pitch: min(13.4vw,62px); }
+.clue-phone .clue-bank { width: calc(var(--tile) * 4 + 36px); gap: 14px 12px; flex-wrap: wrap; }
+.clue-phone .clue-instruction {
+  font-size: clamp(15px,4.5vw,21px);
+  margin: 2.6dvh 0 1.4dvh;
+}
+.clue-phone .clue-answer > :is(button,span) {
+  width: calc(var(--pitch) - 4px);
+  height: calc(var(--pitch) * 1.15);
+  margin: 0 2px;
+  border-radius: 8px;
+  border-width: 1px 1px 4px;
+  font: 400 calc(var(--pitch) * .78)/1 'Lilita One',sans-serif;
+}
+.clue-phone .clue-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 13px 8px;
+  width: calc(7 * var(--pitch) - 4px);
+  margin-top: 2.8dvh;
+}
+.clue-phone .clue-actions button {
+  padding: 0;
+  min-height: 44px;
+  font-size: clamp(17px,4.8vw,22px);
+  border-width: 1.5px;
+  border-radius: 12px;
+  box-shadow: 0 4px #030b13;
+}
+.clue-phone .clue-actions .clue-check {
+  grid-column: 1 / -1;
+  margin: 0;
+  min-height: 50px;
+  font-size: 23px;
+  box-shadow: 0 5px #9e4e20;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .clue-phone .clue-eyebrow { display: none; }
+  .ou26c-pad.clue-phone h1 { font-size: 22px; max-width: none; }
+  .clue-phone .clue-board { --tile: min(10vw,15dvh); --pitch: var(--tile); }
+  .clue-phone .clue-bank { width: auto; flex-wrap: nowrap; }
+  .clue-phone .clue-instruction { font-size: 16px; }
+  .clue-phone .clue-actions { width: min(80vw,580px); grid-template-columns: 1.4fr 1fr 1fr 2fr; }
+  .clue-phone .clue-actions button { font-size: 18px; }
+  .clue-phone .clue-actions .clue-check { grid-column: auto; min-height: 44px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clue-board.is-wrong .clue-instruction span,
+  .clue-answer.is-shake-a,
+  .clue-answer.is-shake-b,
+  .clue-reward .clue-gold { animation: none; }
+}

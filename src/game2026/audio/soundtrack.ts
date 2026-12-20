@@ -16,6 +16,7 @@ export type VoiceLine =
   | 'tumbler'
   | 'try-again'
   | 'wipeout'
+  | 'cody'
   | 'vault';
 
 const MUSIC_VOL = 0.34;
@@ -44,7 +45,7 @@ export class Soundtrack {
   private playingTrack: MusicTrack | null = null;
   private music: HTMLAudioElement | null = null;
   private voice: HTMLAudioElement | null = null;
-  private pendingVoice: VoiceLine | null = null;
+  private pendingVoice: { line: VoiceLine; followUp?: VoiceLine } | null = null;
   private fading: VolumeRamp | null = null;
   private unduck: VolumeRamp | null = null;
   private warmedMusic = new Map<MusicTrack, HTMLAudioElement>();
@@ -60,7 +61,7 @@ export class Soundtrack {
     if (this.pendingVoice && !this.muted) {
       const line = this.pendingVoice;
       this.pendingVoice = null;
-      this.say(line);
+      this.say(line.line, line.followUp);
     }
   }
 
@@ -167,10 +168,10 @@ export class Soundtrack {
     }
   }
 
-  say(line: VoiceLine): void {
+  say(line: VoiceLine, followUp?: VoiceLine): void {
     if (typeof Audio === 'undefined' || this.muted) return;
     if (!this.unlocked) {
-      this.pendingVoice = line;
+      this.pendingVoice = { line, followUp };
       return;
     }
     this.cancelUnduck();
@@ -193,6 +194,10 @@ export class Soundtrack {
     const restore = () => {
       if (this.voice === audio) {
         this.voice = null;
+        if (followUp) {
+          this.say(followUp);
+          return;
+        }
         if (this.music && !this.muted && !this.music.paused) this.startUnduck(this.music);
         else if (this.music) this.music.volume = MUSIC_VOL;
       }

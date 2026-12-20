@@ -46,6 +46,14 @@ export function cleanClientMsg(body: Body): ClientMsg | null {
       return num(b.x) ? (body as ClientMsg) : null;
     case 'vaultKey':
       return typeof b.down === 'boolean' ? (body as ClientMsg) : null;
+    case 'vaultGuess':
+    case 'vaultShuffle':
+      if (typeof b.id !== 'string' || !b.id || b.id.length > 64) return null;
+      if (b.t === 'vaultGuess') {
+        if (typeof b.word !== 'string' || !/^[A-Z]{7}$/.test(b.word)) return null;
+        if (b.seq !== undefined && (typeof b.seq !== 'string' || !b.seq || b.seq.length > 64)) return null;
+      }
+      return body as ClientMsg;
     case 'action':
       return typeof b.down === 'boolean' && (b.b === undefined || b.b === 2) ? (body as ClientMsg) : null;
     case 'cheer':

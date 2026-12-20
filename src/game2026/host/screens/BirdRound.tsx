@@ -6,12 +6,14 @@ import { birdSlug, makeBirdDeck } from '../../birds';
 import { artUrl } from '../../render/assets';
 import { ConfettiCanvas, type ConfettiHandle } from '../ConfettiCanvas';
 import { LockStrip } from './CourtOverlay';
+import { ClueReward } from './ClueReward';
 import type { HostSession, InputHandler } from '../useHostSession';
 import type { GameApi } from './MiniGameScreen';
 
 interface Props {
   session: HostSession;
   unlocked: boolean[];
+  clue: string;
   muted: boolean;
   inputRef: MutableRefObject<InputHandler | null>;
   apiRef: MutableRefObject<GameApi | null>;
@@ -69,7 +71,7 @@ function SnowCanvas() {
 type Phase = 'call' | 'quiz' | 'flewOff' | 'done';
 
 /** Round 6: identify three birds by ear, then three by sight. */
-export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpen, onWin, onDone }: Props) {
+export function BirdRound({ session, unlocked, clue, muted, inputRef, apiRef, debugOpen, onWin, onDone }: Props) {
   const [phase, setPhase] = useState<Phase>('call');
   const [deck, setDeck] = useState(makeBirdDeck);
   const questions = deck[0];
@@ -387,9 +389,10 @@ export function BirdRound({ session, unlocked, muted, inputRef, apiRef, debugOpe
       )}
 
       {phase === 'done' && (
-        <button className="ou26-clearcard is-inline is-call bird-handoff" onClick={finish}>
+        <button className="ou26-clearcard is-inline is-call bird-handoff" onClick={next}>
           <div className="ou26-kicker">{B.agent} NAMED ALL {questions.length} BIRDS!</div>
-          <h2>AUSTIN &amp; MADI,<br />YOU’RE UP!</h2>
+          <ClueReward letters={clue} />
+          <h2>AUSTIN &amp; MADI, YOU’RE UP!</h2>
           <p>On the next screen, open the vault together.<br />{vaultHint}</p>
           <span className="ou26-clear-tile">Go to the vault <b>▶</b></span>
           <small>Click or press Space to continue{phones > 0 && ' · Or tap Continue'}</small>

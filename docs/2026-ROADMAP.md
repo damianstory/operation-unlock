@@ -123,7 +123,7 @@ walkthrough passed without console errors or failed assets.
 
 - [x] Turn the lobby into a living Christmas arcade. Let the gesture enabling sound start the
       introduction without skipping it. Keep QR, joining, resume and laptop fallback obvious.
-- [x] Carry the four themed locks between rounds. Keep the combination out of early visuals.
+- [x] Carry the four themed locks between rounds. Keep the final answer out of early visuals.
       Hand off with the next portrait and explicit instructions if sharing a device.
 - [x] Try distinct sibling assists and useful audience reactions per world. Check rapid cheering,
       unused rewards at the life cap and the impact of repeat time bonuses on difficulty.
@@ -164,16 +164,20 @@ specific test use the debug shortcut. Lint, build and 51 unit tests passed.
 
 - [ ] Check typing, selecting and correcting with the actual iPhone software keyboard.
 - [x] Give both players keys to hold together. Include single-device, disconnect and host alternatives.
-- [x] Sequence hush, bolts, unobstructed vault opening, light, gift close-up, legible combination
-      and personal greeting. Hold for the real gift. Keep one confirmed restart.
+- [x] Sequence hush, bolts, unobstructed vault opening, light, gift close-up, seven scrambled
+      letters and a personal greeting after the solve. Keep one confirmed restart.
 
 Gemini Neon Extra High reviewed the hold, loading and fallback plan. Two separate
 player phones hold for 1.5 seconds. One connected player gets a shared key. The
 brass dial and Space always work. Phones renew every 200 ms and a missing release
 expires after 650 ms. Letting go before the latch cancels progress. After it
-latches the vault continues even if both phones leave. The door, gift close-up
-and final message play in order. The code stays up until a confirmed restart.
-Only the TV displays it. As in the original static app, it is in the client bundle.
+latches the vault continues even if both phones leave.
+
+The first five wins each award a letter. Bird Call awards the last two.
+The TV keeps the same drops on retries and team resets. A fresh mission gets a new
+order. After the gift close-up, players can type on the laptop or tap the tiles
+on either phone. Shuffle keeps each draft intact. There are unlimited guesses
+and no hints. The puzzle and solved screens each have a saved checkpoint.
 
 ## 7. Rehearsal and release
 
@@ -183,8 +187,7 @@ Only the TV displays it. As in the original static app, it is in the client bund
       revealed bird and vault. Check saved progress, controls, audio and reduced motion.
 - [ ] Rehearse on the actual TV with two physical phones and a spectator on home Wi-Fi.
       Test reconnect, shared phone, laptop-only, refresh, sound and casting latency.
-- [ ] Confirm the configured combination against the physical lock privately. The setting is
-      unchanged from the original game and the source marks it for replacement.
+- [ ] Prepare the surprise at the destination named by the solved clue.
 - [x] Update the project notes, retire the old plan and prepare [the physical rehearsal](2026-REHEARSAL.md).
 - [ ] Verify the chosen Christmas release revision on the actual setup if it changes after rehearsal.
 
@@ -233,6 +236,6 @@ skips all frame requests. Both routes reached the greeting and confirmed reset.
       finished with the movie blocked. Separate Chrome checks covered
       denied playback and a stall mid-spin. Check casting on the actual TV.
 
-The contact sheet masks the combination. It still spoils the two surprise rounds.
+The contact sheet masks the final answer. It still spoils the two surprise rounds.
 Only share it with people helping to prepare the game. See the rehearsal guide
 for exact commands, coverage and what remains to check in the room.

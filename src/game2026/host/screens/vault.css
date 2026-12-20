@@ -71,7 +71,7 @@
   transform-origin: 50% 65%;
   transition: opacity .35s, transform 1.85s cubic-bezier(.35,.05,.15,1) .25s;
 }
-.vault-gifts .vault-light, .vault-code .vault-light { opacity: 1; transform: scale(2.25); }
+.vault-gifts .vault-light, .vault-puzzle .vault-light, .vault-solved .vault-light { opacity: 1; transform: scale(2.25); }
 .vault-gifts .vault-light::after {
   content: '';
   position: absolute;
@@ -129,30 +129,50 @@
 }
 .vault-hint small { display: block; font: 900 28px/1 Nunito,sans-serif; text-transform: none; color: #ffdf8f; margin-top: 10px; }
 .vault-letter {
-  z-index: 6;
+  z-index: 2;
   position: absolute; inset: 0;
-  background: radial-gradient(ellipse at center, #301123f7 16%,#2f0a1cd9 52%,#39102133);
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  padding-bottom: 80px;
+  background: radial-gradient(ellipse at center, #053534fa 18%,#082128eb 51%,#0c111eb3 74%,#26102066);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   animation: ou26-rise .65s both;
 }
-.vault-letter p { font: 1000 34px/1 Nunito,sans-serif; color: #ffdf8c; letter-spacing: .2em; }
-.vault-letter h1 { margin: 24px 0 52px; font: 400 112px/.92 'Lilita One',sans-serif; text-shadow: 0 7px #901e27,0 13px #261323; }
-.vault-letter em { color: #ffda72; font-style: normal; }
-.vault-combination { display: flex; gap: 25px; margin-bottom: 52px; }
-.vault-combination b {
-  display: grid; place-items: center;
-  width: 228px; height: 263px;
-  background: linear-gradient(#fff5bf,#ffcf59);
-  border: 8px double #fff3c3;
-  color: #20122b;
-  border-radius: 32px;
-  font: 400 203px/1 'Lilita One',sans-serif;
-  box-shadow: 0 12px #a45320,0 20px 25px #12091a;
+.vault-letter::before {
+  content: '';
+  position: absolute;
+  inset: 42px;
+  border: 2px solid #ffdb8855;
+  border-radius: 46px;
+  box-shadow: 0 0 0 8px #572f1026, 0 0 0 10px #ffdb883b;
+  pointer-events: none;
 }
-.vault-letter strong { font: 900 43px/1.2 Nunito,sans-serif; text-transform: none; }
+.vault-letter .clue-eyebrow { font-size: 33px; }
+.vault-letter h1 {
+  margin: 24px 0 58px;
+  font: 400 98px/1 'Lilita One',sans-serif;
+  color: #fff6da;
+  text-shadow: 0 6px #90332a,0 12px #1b121a,0 17px 22px #0006;
+  transform: skew(-4deg);
+}
+.vault-solved .vault-letter { padding-bottom: 54px; }
+.vault-solved .clue-eyebrow { margin-top: -20px; }
+.clue-cody { height: 256px; margin-top: -44px; filter: drop-shadow(0 0 38px #ffc43a88); }
+.clue-solution { display: flex; gap: 22px; margin: 0 0 55px; --tile: 167px; }
+.clue-solution.celebrating .clue-gold { animation: clue-solve .83s cubic-bezier(.58,0,.22,1) both; }
+.clue-solution > span:nth-child(even) { --arc: -48px; }
+@keyframes clue-solve {
+  from { transform: translateX(calc(var(--travel) * (var(--tile) + 22px))); }
+  50% { transform: translate(calc(var(--travel) * (var(--tile) + 22px) / 2),var(--arc,48px)) scale(.81); }
+  to { transform: none; }
+}
+.vault-letter strong { font: 1000 49px/1.2 Nunito,sans-serif; text-transform: none; }
+.clue-christmas { font: 400 52px/1 'Lilita One',sans-serif; color: #ffdf8c; margin: 24px 0 0; }
+.ou26-reveal.is-still .vault-letter,
+.ou26-reveal.is-still .clue-gold,
+.ou26-reveal.is-still .clue-board.is-wrong .clue-instruction span,
+.ou26-reveal.is-still .clue-answer.is-shake-a,
+.ou26-reveal.is-still .clue-answer.is-shake-b { animation: none; }
 .vault-restart { z-index: 7; position: absolute; bottom: 35px; right: 48px; display: flex; gap: 20px; align-items: center; padding: 10px 20px; background: #160d1dde; border-radius: 40px; font-size: 24px; }
 .vault-restart button { color: #ffdc83; padding: 8px 16px; }
 .vault-restart button:hover { color: white; }

@@ -28,9 +28,15 @@ export interface VaultKeys {
   percent: number;
 }
 
+export interface VaultMiss {
+  count: number;
+  seq: string;
+}
+
 /** What a phone needs to draw its pad. Sent by the TV in every stateSync. */
 export interface PublicState {
   vault?: VaultKeys | null;
+  puzzle?: { id: string; board: string; misses: Record<PlayerRole, VaultMiss> } | null;
   screen: Screen;
   /** brief = how-to card, ready = countdown, playing, card = win / lose card, idle = no game. */
   phase: 'idle' | 'film' | 'brief' | 'ready' | 'playing' | 'judging' | 'card';

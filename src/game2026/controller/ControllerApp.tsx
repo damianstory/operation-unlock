@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import '../game2026.css';
+import { ClueBoard, Paw } from '../ClueBoard';
 import { cleanRoomCode } from '../../route';
 import { createClientLink, readForcedTransport, type ClientLink } from '../net/createTransport';
 import { makeClientId } from '../net/roomCode';
@@ -242,11 +243,24 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
           <p className="ou26c-dim">{waitMsg}</p>
         </CheerPad>
       );
+    } else if (state.screen === 'reveal' && state.puzzle && role !== 'crowd') {
+      const { id, board, misses } = state.puzzle;
+      body = (
+        <div className="ou26c-pad clue-phone">
+          <p className="clue-eyebrow"><Paw /> The final clue <Paw /></p>
+          <h1>Where should Cody look next?</h1>
+          <ClueBoard key={id} phone board={board} miss={misses[role]}
+            onCheck={(word, seq) => send({ t: 'vaultGuess', id, word, seq })}
+            onShuffle={() => send({ t: 'vaultShuffle', id })} />
+        </div>
+      );
     } else if (state.screen === 'reveal') {
       body = role !== 'crowd' && state.vault ? <VaultPad role={role} keys={state.vault} send={send} /> :
         <div className="ou26c-pad ou26c-quiet">
           <h1>{state.phase === 'card' ? 'Merry Christmas!' : 'Eyes on the TV'}</h1>
-          <p>{state.phase === 'card' ? 'Time to open the present together.' : 'Austin & Madi have the keys.'}</p>
+          <p>{state.phase === 'card' ? 'You cracked the case! Check the mailbox together.' :
+            state.puzzle ? 'Austin & Madi are solving the final clue.' :
+            state.phase === 'playing' ? 'The vault is opening!' : 'Austin & Madi have the keys.'}</p>
         </div>;
     } else {
       const starName = state.star ? ROLE_NAME[state.star] : 'THEM';

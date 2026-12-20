@@ -1,4 +1,5 @@
 import { JoinTag } from './JoinCode';
+import { ClueReward } from './ClueReward';
 import { CONFIG } from '../../config';
 import type { MiniHud } from '../../minigames/MiniGame';
 import { artUrl } from '../../render/assets';
@@ -69,15 +70,18 @@ export function LockStrip({ unlocked, slots = [1, 2, 3, 4] }: { unlocked: boolea
   );
 }
 
-export function LockVictory({ slot, unlocked, sharing }: { slot: GameSlot; unlocked: boolean[]; sharing: boolean }) {
+export function LockVictory({ slot, unlocked, sharing, clue }: { slot: GameSlot; unlocked: boolean[]; sharing: boolean; clue: string }) {
   const { art, owner, ordinal, next, title } = locks[slot];
   return (
     <div className="court-victory">
-      <div className="court-mechanism">
-        <div className="court-bolt" />
-        <div className="court-dial"><img src={artUrl(art)} alt="" /></div>
+      <div className="court-loot">
+        <div className="court-mechanism">
+          <div className="court-bolt" />
+          <div className="court-dial"><img src={artUrl(art)} alt="" /></div>
+        </div>
+        <ClueReward letters={clue} />
       </div>
-      <div className="court-billing">{owner} · Mission complete</div>
+      <div className="court-billing">{owner} · Round complete</div>
       <h2>{ordinal} lock cracked!</h2>
       <LockStrip unlocked={unlocked} />
       {!next && <div className="court-billing">All four locks open…</div>}
