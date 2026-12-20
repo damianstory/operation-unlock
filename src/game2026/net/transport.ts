@@ -2,11 +2,8 @@
  * TV <-> phone messaging. Everything goes through ControllerTransport, so the
  * wire can be swapped later (Supabase Realtime, PartyKit, ...) without touching the game.
  *
- * Pass 1 ships two transports with no backend and no keys:
- *   - broadcastTransport.ts : BroadcastChannel, same browser, works offline
- *   - peerTransport.ts      : WebRTC through the public PeerJS broker, real phones
- * links.ts combines them. To add a transport: implement HostTransport / ClientTransport
- * and return it from links.ts.
+ * createTransport.ts combines offline BroadcastChannel, direct WebRTC and
+ * the same-origin WebSocket relay. The TV remains the only source of truth.
  */
 import type { CheerKind, PublicState, Role } from '../types';
 
@@ -32,7 +29,7 @@ export type ClientMsg =
 /** TV -> phone. */
 export type HostMsg =
   | { t: 'stateSync'; s: PublicState }
-  | { t: 'joinResult'; ok: boolean; role?: Role; reason?: string }
+  | { t: 'joinResult'; ok: boolean; role?: Role; reason?: string; rosterId?: string }
   | { t: 'pong'; ts: number };
 
 /** Link handshake, used by every transport. */
@@ -56,7 +53,7 @@ export type LinkStatus = 'connecting' | 'open' | 'closed';
 export type Unsub = () => void;
 
 export interface ControllerTransport {
-  readonly kind: 'broadcast' | 'peer' | 'composite';
+  readonly kind: 'broadcast' | 'peer' | 'relay' | 'composite';
   status(): LinkStatus;
   /** Why the link is closed, when known (for example 'id-taken'). */
   reason(): string | undefined;

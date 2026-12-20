@@ -20,9 +20,10 @@ The [roadmap](2026-ROADMAP.md) tracks the build. This rehearsal runs locally.
    ```
 
 3. Mirror the laptop to the TV, go full screen, set audio output to the TV and
-   keep the laptop awake. The phone connection uses an internet signalling
-   service. Bring the laptop keyboard within reach. If mirroring adds too much
-   delay, try a wired display connection.
+   keep the laptop awake. The local preview supports direct WebRTC with
+   internet signalling. Rehearse on the deployed game to exercise the
+   automatic relay as well. Bring the laptop keyboard within reach. If
+   mirroring adds too much delay, try a wired display connection.
 4. Run the dress rehearsal in a separate browser profile. Saves follow the
    browser and address. Before the real game, confirm the starting profile
    shows the opening curtain and no unlocked locks. Close the rehearsal TV
@@ -38,6 +39,10 @@ The [roadmap](2026-ROADMAP.md) tracks the build. This rehearsal runs locally.
 - [ ] One gesture starts the intro with sound. M toggles mute. Check the voices,
       music balance and the [12 bird recordings](2026-BIRDS.md) on the TV speakers.
 - [ ] Connect Austin, Madi and one spectator over the actual home Wi-Fi.
+      Scan and pick a name right away. The phone should highlight the choice
+      until the TV confirms it. Try a second phone on cellular data and have
+      the spectator type the code at `/join`. If a phone is still waiting
+      after seven seconds, check the room number, then tap **Try again**.
       Verify the turn switches, sibling assist, family cheers and J for late joining.
 - [ ] Wait for both names to show Connected, then select **Start mission** on
       the TV. The same opening plays for shared phone and laptop starts. Check
@@ -101,3 +106,20 @@ reduced motion, simultaneous submissions, separate drafts, spectator rejection,
 saved checkpoints and confirmed reset. Use `VERIFY_PEER=1 npm run verify:visual`
 to also connect separate local Chrome contexts through the live PeerJS broker.
 That extra check needs internet access. It cannot measure home casting latency.
+
+## Phone relay check
+
+The deployment uses a Node WebSocket function at `/api/relay` and a dedicated
+unpooled Postgres connection per active function instance. Configure
+`DATABASE_URL_UNPOOLED` only on the server. The relay shares live messages
+through Postgres notifications and reserves room identities with advisory
+locks. No migrations or game tables are needed. Both ends can reconnect
+after a function restart. The TV still owns the game and all saves.
+
+To test with WebRTC disabled, build the app and run `npm run verify:join`
+with Playwright Chromium and WebKit installed. Set `PGHOST` to a local
+Postgres socket directory, `PGUSER` and `PGDATABASE` to a local test user
+and database, and leave `DATABASE_URL_UNPOOLED` unset. The test uses two
+independent relay instances, checks competing role requests, and drops
+connections on purpose. Use `?transport=relay` on a hosted TV or phone
+to force that path during a rehearsal.

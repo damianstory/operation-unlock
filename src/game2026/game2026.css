@@ -786,7 +786,63 @@ html.ou26c-lock body {
 
 /* Role picker */
 .ou26c-roles {
+  overflow-y: auto;
+  justify-content: safe center;
+  margin: 0 auto;
+  width: min(100%, 480px);
+  gap: clamp(8px, 1.5dvh, 16px);
+}
+
+.ou26c-roles, .ou26c-roles button {
+  touch-action: pan-y;
+}
+
+.ou26c-roles > * { flex: none; }
+.ou26c-roles .ou26c-role[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px #ffd24a66;
+}
+
+.ou26c-join-status {
+  text-align: center;
+  font-size: 15px;
+  color: #ffe7b2;
+}
+
+.ou26c-root.ou26c-rejoining {
+  z-index: 10;
+  align-items: center;
   justify-content: center;
+  gap: 16px;
+  background: #180818cf;
+  font-size: 19px;
+}
+
+.ou26c-join-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ou26c-join-actions button {
+  padding: 8px 14px;
+  min-height: 44px;
+  border-radius: 22px;
+  font-size: 14px;
+  background: #ffffff20;
+}
+
+.ou26c-join-actions button:not(:only-child):first-child {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@media (max-height: 710px), (max-width: 360px) {
+  .ou26c-roles .ou26c-role { padding: 10px 12px; gap: 10px; }
+  .ou26c-roles .ou26c-role-art { width: 54px; height: 54px; }
+  .ou26c-roles .ou26c-role b { font-size: 24px; }
+  .ou26c-roles .ou26c-role small { font-size: 13px; }
+  .ou26c-roles .ou26c-join-actions button { padding-inline: 10px; }
 }
 
 .ou26c-role {
@@ -829,6 +885,32 @@ html.ou26c-lock body {
 
 .ou26c-role:disabled {
   filter: grayscale(1) brightness(0.55);
+}
+
+@media (min-width: 480px) and (max-height: 510px) {
+  .ou26c-roles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: safe center;
+    width: min(100%, 780px);
+    gap: 6px;
+    padding: 6px 12px;
+  }
+  .ou26c-roles > :not(.ou26c-role) { grid-column: 1 / -1; }
+  .ou26c-roles h1 { font-size: 24px; line-height: 1.1; }
+  .ou26c-roles .ou26c-role {
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    line-height: 1.1;
+    border-radius: 20px;
+  }
+  .ou26c-roles .ou26c-role-art { width: 14dvh; height: 14dvh; }
+  .ou26c-roles .ou26c-role b { font-size: clamp(16px, 3vw, 22px); }
+  .ou26c-roles .ou26c-role small { font-size: 12px; }
+  .ou26c-join-status, .ou26c-roles .ou26c-error { font-size: 14px; line-height: 1.2; }
 }
 
 .ou26c-error {
@@ -1129,33 +1211,6 @@ html.ou26c-lock body {
   font-size: 16px;
   letter-spacing: 0.1em;
   align-self: center;
-}
-
-/* Waiting */
-.ou26c-wait {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-.ou26c-wait p {
-  margin: 0;
-  font-size: 22px;
-}
-
-.ou26c-spinner {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 8px solid rgba(255, 255, 255, 0.2);
-  border-top-color: var(--accent);
-  animation: ou26c-spin 0.9s linear infinite;
-}
-
-@keyframes ou26c-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .ou26c-toast {

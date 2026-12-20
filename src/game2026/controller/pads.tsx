@@ -93,21 +93,23 @@ const ROLE_INFO: { role: Role; name: string; art: string; line: string }[] = [
   { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer for Austin and Madi' },
 ];
 
-export function RolePicker({ state, clientId, error, onPick }: { state: PublicState | null; clientId: string; error: string | null; onPick(role: Role): void }) {
+export function RolePicker({ state, clientId, choice, onPick, children }: {
+  state: PublicState | null; clientId: string | null; choice: Role | null; onPick(role: Role): void; children: React.ReactNode;
+}) {
   const taken = (role: Role) => role !== 'crowd' && !!state?.roster.some((r) => r.role === role && r.connected && r.clientId !== clientId);
   return (
     <div className="ou26c-pad ou26c-roles">
       <h1>WHO ARE YOU?</h1>
       {ROLE_INFO.map((r) => (
-        <button key={r.role} className={`ou26c-role is-${r.role}`} disabled={taken(r.role)} onClick={() => onPick(r.role)}>
+        <button key={r.role} className={`ou26c-role is-${r.role}`} aria-pressed={choice === r.role} disabled={taken(r.role)} onClick={() => onPick(r.role)}>
           <img src={artUrl(r.art)} alt="" className="ou26c-role-art" />
           <span>
             <b>{r.name}</b>
-            <small>{taken(r.role) ? 'already taken' : r.line}</small>
+            <small>{taken(r.role) ? 'Already taken' : choice === r.role ? 'Joining… Tap to cancel' : r.line}</small>
           </span>
         </button>
       ))}
-      {error && <div className="ou26c-error">{error}</div>}
+      {children}
     </div>
   );
 }

@@ -17,5 +17,6 @@ export function channelName(room: string): string {
 }
 
 export function makeClientId(): string {
-  return `p-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return 'p-' + Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
 }

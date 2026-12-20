@@ -9,6 +9,9 @@ import { hostPeerId } from './roomCode';
 import { Emitter, type ClientMsg, type ClientTransport, type HostMsg, type HostTransport, type LinkStatus } from './transport';
 
 const SOFT_ERRORS = ['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'];
+// PeerJS's bundled public TURN servers have been retired. The same-origin
+// WebSocket transport covers networks where a direct ICE path isn't available.
+const options = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } };
 
 export function createPeerHost(room: string): HostTransport {
   let status: LinkStatus = 'connecting';
@@ -28,7 +31,7 @@ export function createPeerHost(room: string): HostTransport {
     statuses.emit(s, why);
   };
 
-  const peer = new Peer(hostPeerId(room));
+  const peer = new Peer(hostPeerId(room), options);
 
   const scheduleReconnect = () => {
     if (closed || reconnectTimer) return;
@@ -134,7 +137,7 @@ export function createPeerClient(room: string, clientId: string): ClientTranspor
     statuses.emit(s, why);
   };
 
-  const peer = new Peer();
+  const peer = new Peer(options);
 
   peer.on('open', () => {
     if (closed) return;
@@ -142,6 +145,7 @@ export function createPeerClient(room: string, clientId: string): ClientTranspor
     conn = c;
     // Nothing is sent before the data channel is open.
     c.on('open', () => {
+      if (closed) return;
       const hello = () => c.open && c.send(makeEnvelope(room, 'client', clientId, { t: 'hello' }));
       hello();
       helloTimer = setInterval(hello, 1000);

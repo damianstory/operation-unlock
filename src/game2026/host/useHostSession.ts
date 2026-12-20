@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createHostLink, readForcedTransport, type HostLink } from '../net/createTransport';
-import { makeRoomCode } from '../net/roomCode';
+import { makeClientId, makeRoomCode } from '../net/roomCode';
 import type { ClientMsg, LinkStatus } from '../net/transport';
 import type { PlayerRole, PublicState, Role, RosterEntry } from '../types';
 
@@ -30,6 +30,7 @@ export interface HostSession {
 }
 
 interface Member {
+  rosterId: string;
   role: Role;
   lastSeen: number;
 }
@@ -73,6 +74,7 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
     const forced = readForcedTransport(window.location.search);
     let link: HostLink | null = null;
     let idRetries = 0;
+    let relayConflicts = 0;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let lastSent = 0;
     members.current.clear();
@@ -84,8 +86,8 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
       const map = members.current;
       if (role === 'crowd') {
         const crowd = [...map.values()].filter((m) => m.role === 'crowd' && isConnected(m)).length;
-        if (!map.has(from) && crowd >= MAX_CROWD) {
-          l.send({ t: 'joinResult', ok: false, reason: 'full' }, from);
+        if (map.get(from)?.role !== 'crowd' && crowd >= MAX_CROWD) {
+          l.send({ t: 'joinResult', ok: false, role, reason: 'full' }, from);
           return;
         }
       } else {
@@ -93,14 +95,15 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
           if (id === from || m.role !== role) continue;
           // A player role is held only while its phone is connected.
           if (isConnected(m)) {
-            l.send({ t: 'joinResult', ok: false, reason: 'taken' }, from);
+            l.send({ t: 'joinResult', ok: false, role, reason: 'taken' }, from);
             return;
           }
           map.delete(id);
         }
       }
-      map.set(from, { role, lastSeen: Date.now() });
-      l.send({ t: 'joinResult', ok: true, role }, from);
+      const rosterId = map.get(from)?.rosterId ?? makeClientId();
+      map.set(from, { role, lastSeen: Date.now(), rosterId });
+      l.send({ t: 'joinResult', ok: true, role, rosterId }, from);
       dirty.current = true;
       setRoster(rosterNow());
     };
@@ -111,12 +114,16 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
 
       const syncStatus = () => {
         setBcStatus(l.bcStatus());
-        setPeerStatus(l.peerStatus());
+        setPeerStatus(l.relayStatus() === 'open' ? 'open' : l.peerStatus());
       };
       syncStatus();
 
       l.onStatus((_, why) => {
         syncStatus();
+        if (l.relayStatus() === 'open') relayConflicts = 0;
+        if (why === 'room-busy' && ++relayConflicts > ID_RETRIES && ![...members.current.values()].some(isConnected)) {
+          setRoom(makeRoomCode());
+        }
         if (l.peerStatus() === 'open') idRetries = 0;
         if (l.peerStatus() === 'closed' && why === 'id-taken' && !retryTimer) {
           // The broker still holds this room's id, often for a moment after a TV reload.
@@ -125,7 +132,7 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
             retryTimer = null;
             if (link !== l) return;
             if (idRetries++ < ID_RETRIES) l.retryPeer();
-            else setRoom(makeRoomCode()); // rebuilds both transports through this effect
+            else if (l.relayStatus() !== 'open' && ![...members.current.values()].some(isConnected)) setRoom(makeRoomCode());
           }, ID_RETRY_MS);
         }
       });
@@ -141,7 +148,6 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
         if (msg.t === 'ping') {
           const m = members.current.get(from);
           if (m) m.lastSeen = Date.now();
-          l.send({ t: 'pong', ts: msg.ts }, from);
           return;
         }
         if (msg.t === 'leave') {
@@ -172,7 +178,9 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
       if (link && (dirty.current || now - lastSent > 200)) {
         dirty.current = false;
         lastSent = now;
-        pub.current.roster = rosterNow();
+        // Keep raw routing IDs private. Expired seats needn't travel in every snapshot.
+        pub.current.roster = [...members.current.values()].filter(isConnected)
+          .map(m => ({ clientId: m.rosterId, role: m.role, connected: true }));
         link.send({ t: 'stateSync', s: pub.current });
       }
     }, 50);
@@ -184,8 +192,10 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
     }, 500);
 
     // Free the room id at the broker fast when the TV page goes away.
-    const onPageHide = () => link?.close();
+    const onPageHide = () => { link?.close(); link = null; };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted && !link) start(); };
     window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
 
     return () => {
       clearTimeout(startTimer);
@@ -193,6 +203,7 @@ export function useHostSession(initialRoom: string | null, onRoomChange: (room: 
       clearInterval(tick);
       clearInterval(rosterTick);
       window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
       link?.close();
       link = null;
     };

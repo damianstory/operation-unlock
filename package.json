@@ -10,14 +10,17 @@
     "preview": "vite preview",
     "art:gen": "node scripts/generate-2026-assets.mjs",
     "audio:gen": "node scripts/generate-2026-audio.mjs",
-    "verify:visual": "node scripts/verify-visual.mjs"
+    "verify:visual": "node scripts/verify-visual.mjs",
+    "verify:join": "node scripts/verify-join.mjs"
   },
   "dependencies": {
     "howler": "^2.2.4",
     "peerjs": "^1.5.5",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

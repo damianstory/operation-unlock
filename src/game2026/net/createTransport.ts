@@ -1,26 +1,24 @@
 /**
  * Picks and combines the transports.
- *   TV:    listens on BroadcastChannel AND PeerJS at the same time.
- *   Phone: tries both; the first one that finishes the handshake wins.
- *
- * To move to Supabase Realtime or PartyKit later, build that transport in the two
- * places marked SWAP below. Nothing else in the game needs to change.
+ * The TV listens on all available transports. Phones prefer a direct path,
+ * then race the relay without waiting for WebRTC to time out.
  */
 import { createBroadcastClient, createBroadcastHost } from './broadcastTransport';
 import { createPeerClient, createPeerHost } from './peerTransport';
+import { createRelayClient, createRelayHost } from './relayTransport';
 import { Emitter, type ClientMsg, type ClientTransport, type HostMsg, type HostTransport, type LinkStatus } from './transport';
 
-/** `?transport=bc` or `?transport=peer` forces one transport (tests, Dev toolbar). */
-export type ForcedTransport = 'bc' | 'peer' | null;
+export type ForcedTransport = 'bc' | 'peer' | 'relay' | null;
 
 export function readForcedTransport(search: string): ForcedTransport {
   const v = new URLSearchParams(search).get('transport');
-  return v === 'bc' || v === 'peer' ? v : null;
+  return v === 'bc' || v === 'peer' || v === 'relay' ? v : null;
 }
 
 export interface HostLink extends HostTransport {
   bcStatus(): LinkStatus;
   peerStatus(): LinkStatus;
+  relayStatus(): LinkStatus;
   /** Build the PeerJS side again with the same room code (after 'id-taken'). */
   retryPeer(): void;
 }
@@ -39,25 +37,30 @@ export function createHostLink(room: string, forced: ForcedTransport = null): Ho
       messages.emit(body, from);
     });
     t.onPeerChange((id, up) => {
-      if (up) routes.set(id, t);
-      else if (routes.get(id) !== t) return;
-      else routes.delete(id);
+      // A losing handshake must never steal the route or evict a joined player.
+      if (up || routes.get(id) !== t) return;
+      routes.delete(id);
       peers.emit(id, up);
     });
     t.onStatus((_, why) => statuses.emit(link.status(), why));
     return t;
   };
 
-  // SWAP: add or replace host transports here.
-  const bc = forced === 'peer' ? null : wire(createBroadcastHost(room));
-  let peer = forced === 'bc' ? null : wire(createPeerHost(room));
+  const bc = !forced || forced === 'bc' ? wire(createBroadcastHost(room)) : null;
+  const relay = !forced || forced === 'relay' ? wire(createRelayHost(room)) : null;
+  function direct() {
+    if ((forced && forced !== 'peer') || !window.RTCPeerConnection) return null;
+    try { return wire(createPeerHost(room)); } catch { return null; }
+  }
+  let peer = direct();
 
   const link: HostLink = {
     kind: 'composite',
-    status: () => (bc?.status() === 'open' || peer?.status() === 'open' ? 'open' : 'connecting'),
+    status: () => ([bc, peer, relay].some(t => t?.status() === 'open') ? 'open' : 'connecting'),
     reason: () => peer?.reason(),
     bcStatus: () => bc?.status() ?? 'closed',
     peerStatus: () => peer?.status() ?? 'closed',
+    relayStatus: () => relay?.status() ?? 'closed',
     onStatus: (cb) => statuses.on(cb),
     send(body: HostMsg, to?: string) {
       if (to !== undefined) {
@@ -66,6 +69,7 @@ export function createHostLink(room: string, forced: ForcedTransport = null): Ho
       }
       bc?.send(body);
       peer?.send(body);
+      relay?.send(body);
     },
     onMessage: (cb) => messages.on(cb),
     onPeerChange: (cb) => peers.on(cb),
@@ -74,13 +78,14 @@ export function createHostLink(room: string, forced: ForcedTransport = null): Ho
       const old = peer;
       for (const [id, t] of routes) if (t === old) routes.delete(id);
       old?.close();
-      peer = wire(createPeerHost(room));
+      peer = direct();
       statuses.emit(link.status(), undefined);
     },
     close() {
       closed = true;
       bc?.close();
       peer?.close();
+      relay?.close();
       messages.clear();
       peers.clear();
       statuses.clear();
@@ -90,132 +95,109 @@ export function createHostLink(room: string, forced: ForcedTransport = null): Ho
 }
 
 export interface ClientLink extends ClientTransport {
-  /** Which transport won: 'broadcast', 'peer', or null while connecting. */
-  via(): 'broadcast' | 'peer' | null;
-  /** Reconnect now if the link is down (the phone woke up). */
+  via(): ClientTransport['kind'] | null;
   kick(): void;
+  retry(): void;
 }
 
 const SILENCE_MS = 5000;
+const RELAY_GRACE_MS = 1500;
+const ATTEMPT_MS = 10000;
 
 export function createClientLink(room: string, clientId: string, forced: ForcedTransport = null): ClientLink {
   const messages = new Emitter<[HostMsg]>();
   const statuses = new Emitter<[LinkStatus, string | undefined]>();
-  let status: LinkStatus = 'connecting';
-  let reason: string | undefined;
-  let closed = false;
+  const candidates = new Set<ClientTransport>();
   let winner: ClientTransport | null = null;
-  let bc: ClientTransport | null = null;
-  let peer: ClientTransport | null = null;
-  let retryTimer: ReturnType<typeof setTimeout> | null = null;
-  let retryDelay = 2000;
-  let lastHeard = Date.now();
+  let closed = false;
+  let reason: string | undefined;
+  let started = 0;
+  let lastSync = 0;
+  let relayAt = Infinity;
+  let restartAt = Infinity;
 
-  const setStatus = (s: LinkStatus, why?: string) => {
-    if (status === s && reason === why) return;
-    status = s;
-    reason = why;
-    statuses.emit(s, why);
-  };
+  function drop(t: ClientTransport) {
+    candidates.delete(t);
+    t.close();
+  }
 
-  const attach = (t: ClientTransport) => {
-    t.onMessage((body) => {
-      if (t !== winner) return;
-      lastHeard = Date.now();
-      messages.emit(body);
-    });
-    t.onStatus((s, why) => {
-      if (closed) return;
-      if (s === 'open' && !winner) {
-        // First transport to finish the handshake wins. Close the other one.
-        winner = t;
-        lastHeard = Date.now();
-        retryDelay = 2000;
-        if (t === bc) {
-          peer?.close();
-          peer = null;
-        } else {
-          bc?.close();
-          bc = null;
-        }
-        setStatus('open');
-      } else if (s === 'closed') {
-        if (t === winner) restart(why);
-        else if (t === peer) {
-          // PeerJS could not reach the TV yet. Try again soon; BroadcastChannel keeps trying by itself.
-          peer = null;
-          reason = why;
-          statuses.emit(status, why);
-          scheduleRetry();
+  function tryLink(create: () => ClientTransport) {
+    let t: ClientTransport;
+    try { t = create(); } catch { return; } // WebRTC or WebSocket unavailable
+    if (t.status() === 'closed') return t.close();
+    candidates.add(t);
+    t.onMessage(body => {
+      if (!candidates.has(t) || t.status() !== 'open') return;
+      // A broker, socket, or even a helloAck alone doesn't prove the TV is sending state.
+      if (body.t === 'stateSync') {
+        lastSync = Date.now();
+        if (!winner) {
+          winner = t;
+          relayAt = restartAt = Infinity;
+          for (const other of candidates) if (other !== t) drop(other);
+          reason = undefined;
+          statuses.emit('open', undefined);
         }
       }
+      if (winner === t) messages.emit(body);
     });
-    return t;
-  };
-
-  const startPeer = () => {
-    if (closed || winner || peer || forced === 'bc') return;
-    // SWAP: build the phone side of another transport here.
-    peer = attach(createPeerClient(room, clientId));
-  };
-
-  const scheduleRetry = () => {
-    if (closed || retryTimer) return;
-    retryTimer = setTimeout(() => {
-      retryTimer = null;
-      startPeer();
-    }, retryDelay);
-    retryDelay = Math.min(5000, retryDelay + 1000);
-  };
-
-  const start = () => {
-    if (closed) return;
-    if (forced !== 'peer' && !bc) {
-      const t = createBroadcastClient(room, clientId);
-      if (t.status() !== 'closed') bc = attach(t);
-    }
-    startPeer();
-  };
+    t.onStatus((status, why) => {
+      if (status !== 'closed' || !candidates.has(t)) return;
+      drop(t);
+      if (t === winner) return restart(why);
+      if (forced) restartAt = Math.min(restartAt, Date.now() + 2500);
+      else if (t.kind === 'relay') relayAt = Date.now() + 2500;
+      else if (t.kind === 'peer' && ![...candidates].some(c => c.kind === 'relay')) relayAt = Date.now();
+    });
+  }
 
   function restart(why?: string) {
     if (closed) return;
-    if (retryTimer) clearTimeout(retryTimer);
-    retryTimer = null;
+    const wasRelay = winner?.kind === 'relay';
     winner = null;
-    bc?.close();
-    peer?.close();
-    bc = null;
-    peer = null;
-    setStatus('connecting', why);
-    start();
+    for (const t of candidates) drop(t);
+    reason = why;
+    statuses.emit('connecting', why);
+    started = Date.now();
+    restartAt = started + ATTEMPT_MS;
+    relayAt = Infinity;
+    if (!forced || forced === 'bc') tryLink(() => createBroadcastClient(room, clientId));
+    if ((!forced || forced === 'peer') && window.RTCPeerConnection) tryLink(() => createPeerClient(room, clientId));
+    if (forced === 'relay' || (!forced && (wasRelay || !window.RTCPeerConnection))) startRelay();
+    else if (!forced) relayAt = started + RELAY_GRACE_MS;
   }
 
-  // The TV sends state 5 times a second. Long silence = the link is dead even if nobody told us.
-  const watchdog = setInterval(() => {
-    if (status === 'open' && Date.now() - lastHeard > SILENCE_MS) restart('silence');
-  }, 1000);
+  function startRelay() {
+    relayAt = Infinity;
+    tryLink(() => createRelayClient(room, clientId));
+  }
 
-  start();
+  const watchdog = setInterval(() => {
+    const now = Date.now();
+    if (winner) {
+      if (now - lastSync > SILENCE_MS) restart('silence');
+    } else if (now >= restartAt) restart('timeout');
+    else if (now >= relayAt) startRelay();
+  }, 250);
+  restart();
 
   return {
     kind: 'composite',
-    status: () => status,
+    status: () => closed ? 'closed' : winner ? 'open' : 'connecting',
     reason: () => reason,
-    via: () => (winner ? (winner.kind as 'broadcast' | 'peer') : null),
-    onStatus: (cb) => statuses.on(cb),
-    send(body: ClientMsg) {
-      winner?.send(body);
-    },
-    onMessage: (cb) => messages.on(cb),
+    via: () => winner?.kind ?? null,
+    onStatus: cb => statuses.on(cb),
+    send(body: ClientMsg) { winner?.send(body); },
+    onMessage: cb => messages.on(cb),
     kick() {
-      if (status !== 'open') restart('kick');
+      if (winner ? Date.now() - lastSync > SILENCE_MS : Date.now() - started > 500) restart('wake');
     },
+    retry: () => restart('manual'),
     close() {
       closed = true;
       clearInterval(watchdog);
-      if (retryTimer) clearTimeout(retryTimer);
-      bc?.close();
-      peer?.close();
+      winner = null;
+      for (const t of candidates) drop(t);
       messages.clear();
       statuses.clear();
     },

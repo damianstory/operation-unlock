@@ -12,7 +12,7 @@ Operation Unlock is a yearly browser-based Christmas gift game for Austin and Ma
 | `/join`, `/join/CODE`, `/join?room=CODE` | **2026** phone controller (no game board; big touch pads). | `src/game2026/controller/` |
 | `/2025` | **2025** — the Pac-Man-style mini-games and bird quiz. Kept as it shipped. | `src/legacy2025/` |
 
-`src/RootRouter.tsx` + `src/route.ts` are a tiny path router (no router library). Each app is a lazy chunk. `public/_redirects` (Netlify) and `vercel.json` (Vercel) send every path to `index.html`.
+`src/RootRouter.tsx` + `src/route.ts` are a tiny path router (no router library). Each app is a lazy chunk. Vercel serves the game routes through `index.html` and reserves `/api/relay` for phone connections.
 
 ## Technology Stack
 
@@ -20,8 +20,8 @@ Operation Unlock is a yearly browser-based Christmas gift game for Austin and Ma
 - **Styling:** Tailwind (2025) + scoped plain CSS (`src/game2026/game2026.css`, root classes `.ou26-root` / `.ou26c-root`; 2025 lives under `.legacy2025-root`)
 - **2026 game:** HTML5 Canvas 2D mini-games, bespoke Nano Banana 3 cel-shaded sprites & parallax layers + Omni 1.2 Flash 24 fps vault video with an animated brass dial (`public/art2026/`), music, voice and Web Audio effects (plus [12 field recordings and 24 bird illustrations](docs/2026-BIRDS.md)), `peerjs` + `BroadcastChannel` for phones, `qrcode` for the lobby QR
 - **2025 game:** Howler.js audio, sprites in `public/`
-- **State:** localStorage only, no backend. 2026 key: `operation-unlock-2026-state`. 2025 keys: `operation-unlock-state`, `operation-unlock-init-seen`, `operation-unlock-muted`.
-- **Hosting:** static site at youcanjustdothings.ca
+- Game saves stay in localStorage. The 2026 key is `operation-unlock-2026-state`. The 2025 keys are `operation-unlock-state`, `operation-unlock-init-seen`, `operation-unlock-muted`.
+- Vercel serves the static games and a WebSocket relay at youcanjustdothings.ca. See the [relay rehearsal](docs/2026-REHEARSAL.md#phone-relay-check).
 
 ## Commands
 
@@ -58,7 +58,7 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 - **The TV is the only authority.** The whole game runs in the TV tab. Phones send intent (`move`, `action`, `cheer`, `assist`, `quizAnswer`, `quizText`, `advance`, `vaultKey`, `vaultGuess`, `vaultShuffle`). The TV sends a small `stateSync` snapshot (`PublicState` in `types.ts`) that phones draw their pad from. The TV and player phones share one scramble and keep separate drafts.
 - **`host/`** — `HostApp.tsx` (screen flow, progress, cheers, hype), `useHostSession.ts` (room code, roster, presence), `screens/` (Intro, Lobby, MiniGameScreen, HomeworkRound, BirdRound, VaultReveal), `DevToolbar.tsx`. `MiniGameScreen` runs any mini-game: how-to card, 3-2-1, play, win card or try-again card.
 - **`controller/`** — `ControllerApp.tsx` (link, join, reconnect) and `pads.tsx` (role picker, game pad, cheers, sibling assist, quizzes, vault keys). The game pad is built from the game's `PadSpec`: a slide track and/or one or two buttons.
-- **`net/`** — `transport.ts` (the `ControllerTransport` interfaces and message types), `protocol.ts` (envelope filter + input checks), `broadcastTransport.ts`, `peerTransport.ts`, `createTransport.ts` (TV listens on both; a phone races both). Swap in another transport in `createTransport.ts`.
+- **`net/`** — `createTransport.ts` combines BroadcastChannel, direct PeerJS and a same-origin WebSocket relay. The phone keeps the first link that delivers TV state. Use `?transport=relay` to isolate the hosted fallback.
 - `render/` holds the illustrated stages, particles and progressive art loading. `VaultReveal.tsx` warms the movie during Birds and synchronizes the dial and audio to playback. `audio/sfx.ts` synthesizes effects. `audio/soundtrack.ts` manages the music and announcer.
 - Sibling assists share the crowd's hype meter. Rewards have limits per game. No gameplay bonuses before play or during the secret rounds.
 - Screen order: `intro` → `lobby` → `game1` → `game2` → `game3` → `game4` → `homework` → `birds` → `reveal`. A win and the next screen are saved the moment a round is won (`operation-unlock-2026-state`).

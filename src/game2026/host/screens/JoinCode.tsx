@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
+import { qrFragment } from '../../net/relayTransport';
 
 export function JoinCode({ room }: { room: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const url = window.location.origin + '/join/' + room;
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (canvas.current) void QRCode.toCanvas(canvas.current, url, {
-      width: 512, margin: 4, color: { dark: '#171329', light: '#fffaf0' },
+    let cancelled = false;
+    void qrFragment(room).catch(() => '').then(fragment => {
+      if (!cancelled && canvas.current) return QRCode.toCanvas(canvas.current, url + fragment, {
+        width: 512, margin: 4, color: { dark: '#171329', light: '#fffaf0' },
+      });
     }).catch(() => setFailed(true));
-  }, [url]);
+    return () => { cancelled = true; };
+  }, [url, room]);
   return (
     <div className="arcade-code">
       {!failed && <canvas ref={canvas} className="ou26-qr" aria-label={'Scan to join ' + room} />}

@@ -43,7 +43,7 @@ const ROLE_NAME: Record<Role, string> = { austin: '🏀 AUSTIN', maddy: '🧋 MA
 
 /** The phone controller at /join. */
 export default function ControllerApp({ initialRoom }: { initialRoom: string | null }) {
-  const [store] = useState(loadStore);
+  const [store, setStore] = useState(loadStore);
   const [room, setRoom] = useState<string | null>(initialRoom ?? store.room);
 
   // A controller is a fixed pad: no page scroll, no pull-to-refresh, no pinch zoom.
@@ -52,8 +52,17 @@ export default function ControllerApp({ initialRoom }: { initialRoom: string | n
     return () => document.documentElement.classList.remove('ou26c-lock');
   }, []);
 
-  if (!room) return <RoomEntry onRoom={setRoom} />;
-  return <Controller key={room} room={room} clientId={store.clientId} savedRole={store.room === room ? store.role : null} onChangeRoom={() => setRoom(null)} />;
+  const changeRoom = (next: string | null) => {
+    const reset = { clientId: store.clientId, room: next, role: null };
+    setStore(reset);
+    saveStore(reset);
+    const query = new URLSearchParams(location.search);
+    query.delete('room');
+    history.replaceState(null, '', '/join' + (next ? '/' + next : '') + (query.size ? '?' + query : ''));
+    setRoom(next);
+  };
+  if (!room) return <RoomEntry onRoom={changeRoom} />;
+  return <Controller key={room} room={room} clientId={store.clientId} savedRole={store.room === room ? store.role : null} onChangeRoom={() => changeRoom(null)} />;
 }
 
 function RoomEntry({ onRoom }: { onRoom(room: string): void }) {
@@ -88,14 +97,27 @@ interface ControllerProps {
 
 function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps) {
   const [status, setStatus] = useState<LinkStatus>('connecting');
-  const [reason, setReason] = useState<string | undefined>();
+  const [choice, setChoice] = useState<Role | null>(savedRole);
+  const [slow, setSlow] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<PublicState | null>(null);
   const [role, setRole] = useState<Role | null>(null);
+  const [rejoining, setRejoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const linkRef = useRef<ClientLink | null>(null);
   /** The role this phone wants. It asks for it again after any reconnect or TV reload. */
   const wanted = useRef<Role | null>(savedRole);
+  const rosterId = useRef<string | null>(null);
   const lastJoin = useRef(0);
+  const waiting = rejoining || status !== 'open' || (!!choice && !role);
+
+  // Measure the whole wait, including retries and a missing join acknowledgement.
+  useEffect(() => {
+    setSlow(false);
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), 7000);
+    return () => clearTimeout(timer);
+  }, [waiting, attempt]);
 
   useEffect(() => {
     const link = createClientLink(room, clientId, readForcedTransport(window.location.search));
@@ -107,32 +129,43 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       link.send({ t: 'join', role: wanted.current });
     };
 
-    link.onStatus((s, why) => {
+    link.onStatus((s) => {
       setStatus(s);
-      setReason(why);
       if (s === 'open') {
         lastJoin.current = 0;
-        askJoin();
+        if (wanted.current) askJoin();
+        else link.send({ t: 'leave' });
+      } else {
+        if (rosterId.current) setRejoining(true);
+        else setState(null);
       }
     });
     link.onMessage((msg) => {
       if (msg.t === 'stateSync') {
-        setState(msg.s);
-        // The TV does not list this phone (TV reload, or we were away too long): join again.
-        const listed = msg.s.roster.some((r) => r.clientId === clientId);
-        if (!listed) {
-          setRole(null);
-          askJoin();
+        // Keep the last confirmed pad mounted until the TV restores this seat.
+        // Intermediate snapshots can show a different controller during a TV reload.
+        const listed = msg.s.roster.some((r) => r.clientId === rosterId.current && r.role === wanted.current && r.connected);
+        if (!listed) askJoin();
+        if (!listed && rosterId.current) {
+          setRejoining(true);
+          return;
         }
+        setState(msg.s);
+        setRejoining(false);
       } else if (msg.t === 'joinResult') {
-        if (!wanted.current || (msg.ok && msg.role !== wanted.current)) return;
+        if (!wanted.current || (msg.role && msg.role !== wanted.current)) return;
         if (msg.ok && msg.role) {
+          rosterId.current = msg.rosterId ?? clientId;
           setRole(msg.role);
           setError(null);
           saveStore({ clientId, room, role: msg.role });
         } else {
+          rosterId.current = null;
           wanted.current = null;
+          setRejoining(false);
+          setChoice(null);
           setRole(null);
+          saveStore({ clientId, room, role: null });
           setError(msg.reason === 'taken' ? 'Another phone already picked that player. Pick again.' : 'The cheer squad is full.');
         }
       }
@@ -143,10 +176,14 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       if (document.visibilityState === 'visible') link.kick();
     };
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onVisible);
+    window.addEventListener('pageshow', onVisible);
 
     return () => {
       clearInterval(ping);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onVisible);
+      window.removeEventListener('pageshow', onVisible);
       link.close();
       linkRef.current = null;
     };
@@ -171,44 +208,43 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
     };
   }, []);
 
-  const send = (msg: ClientMsg) => linkRef.current?.send(msg);
+  const send = (msg: ClientMsg) => {
+    if (!rejoining) linkRef.current?.send(msg);
+  };
   const pick = (r: Role) => {
+    if (wanted.current) send({ t: 'leave' });
     wanted.current = r;
+    setChoice(r);
     setError(null);
     lastJoin.current = Date.now();
     send({ t: 'join', role: r });
   };
   const changeRole = () => {
     wanted.current = null;
-    send({ t: 'leave' });
+    rosterId.current = null;
+    setChoice(null);
+    setRejoining(false);
+    linkRef.current?.send({ t: 'leave' });
     saveStore({ clientId, room, role: null });
     setRole(null);
   };
 
+  const recovery = (
+    <div className="ou26c-join-actions">
+      {slow && <button onClick={() => { setAttempt(n => n + 1); linkRef.current?.retry(); }}>Try again</button>}
+      <button onClick={() => { changeRole(); onChangeRoom(); }}>Change room code</button>
+    </div>
+  );
+
   let body: React.ReactNode;
-  if (status !== 'open' || !state) {
-    body = (
-      <div className="ou26c-pad ou26c-wait">
-        <div className="ou26c-spinner" />
-        <h1>{state ? 'RECONNECTING…' : 'CONNECTING TO THE TV…'}</h1>
-        <p>
-          ROOM <b>{room}</b>
-        </p>
-        {reason === 'peer-unavailable' && <p className="ou26c-dim">No TV found with this code yet. Is the TV on {window.location.host}?</p>}
-        <button className="ou26c-small" onClick={onChangeRoom}>
-          Change room code
-        </button>
+  if (!role || !state) {
+    body = <RolePicker state={state} clientId={rosterId.current} choice={choice} onPick={r => r === choice ? changeRole() : pick(r)}>
+      <div role="status" className={error ? 'ou26c-error' : 'ou26c-join-status'}>
+        {slow ? 'Still trying. Check that the TV shows room ' + room + ' and both devices are online.'
+          : error || (!state ? 'Connecting to the TV…' : choice ? 'Waiting for the TV to confirm…' : 'TV found. Pick your name to join.')}
       </div>
-    );
-  } else if (!role && wanted.current) {
-    body = (
-      <div className="ou26c-pad ou26c-wait">
-        <div className="ou26c-spinner" />
-        <h1>JOINING…</h1>
-      </div>
-    );
-  } else if (!role) {
-    body = <RolePicker state={state} clientId={clientId} error={error} onPick={pick} />;
+      {recovery}
+    </RolePicker>;
   } else {
     const player = role !== 'crowd';
     const inGame = state.screen.startsWith('game');
@@ -269,7 +305,8 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
   }
 
   return (
-    <div className={`ou26c-root${role ? ` is-${role}` : ''}`}>
+    <>
+    <div className={`ou26c-root${role ? ` is-${role}` : ''}`} ref={el => { if (el) el.inert = rejoining; }}>
       <header className="ou26c-bar">
         <span className={`ou26c-dot is-${status}`} />
         <span className="ou26c-bar-room">ROOM {room}</span>
@@ -282,5 +319,10 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
       {body}
       {state?.soundLocked && state.phase !== 'film' && role && role !== 'crowd' && <div className="ou26c-toast">🔈 No sound yet: click once on the TV laptop.</div>}
     </div>
+    {rejoining && <div className="ou26c-root ou26c-rejoining">
+      <div role="status">Reconnecting to room {room}…</div>
+      {slow && recovery}
+    </div>}
+    </>
   );
 }
