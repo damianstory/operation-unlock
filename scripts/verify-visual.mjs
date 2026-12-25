@@ -251,20 +251,44 @@ async function main() {
       },
     });
 
-    // 5. Round 4 — Guinea-lympics (Guinea pig dodging Cody & poops across parallax gym)
+    // 5. Round 4 — receive Cody's first serve on Austin's shared phone.
+    await page.waitForFunction(() => document.querySelector('.court-next img')?.naturalWidth > 0);
     await jumpAndCapture('4 Guinea pig', '05-guinea.png', {
       skipBrief: true,
       after: async () => {
-        const up = phone.locator('.is-guinea .is-slam');
-        const down = phone.locator('.is-guinea .is-flip');
-        const lane = phone.locator('.ou26c-lanes .active');
-        await up.click();
-        await lane.filter({ hasText: 'BEAM' }).waitFor({ timeout: 2000 });
-        await up.click();
-        await lane.filter({ hasText: 'HIGH BAR' }).waitFor({ timeout: 2000 });
-        await down.click();
-        await lane.filter({ hasText: 'BEAM' }).waitFor({ timeout: 2000 });
-        await page.waitForTimeout(1200);
+        const pad = phone.locator('.is-guinea.ou26c-game');
+        const button = pad.getByRole('button', { name: /BUMP!/ });
+        const track = pad.locator('.ou26c-track');
+        await pad.getByAltText('Gerald').waitFor();
+        if (await pad.getByRole('button').count() !== 1) throw new Error('Expected a single bump button');
+        const touch = await context.newCDPSession(phone);
+        const point = async (locator, fraction, id) => {
+          const box = await locator.boundingBox();
+          return { id, x: box.x + fraction * box.width, y: box.y + box.height / 2 };
+        };
+        const send = (type, ...touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+        try {
+          const left = await point(track, .1, 1);
+          const centre = await point(track, .5, 1);
+          const bump = await point(button, .5, 2);
+          await send('touchStart', left);
+          await page.locator('.volley-cue', { hasText: 'Move right' }).waitFor({ timeout: 1800 });
+          await send('touchMove', centre);
+          await page.locator('.volley-cue.ready').waitFor({ timeout: 4000 });
+          await send('touchStart', centre, bump);
+          await send('touchEnd', bump);
+          await page.locator('.volley-score b', { hasText: /^1 \/ 12$/ }).waitFor({ timeout: 3000 });
+          await send('touchEnd');
+        } finally {
+          await touch.detach();
+        }
+        await phone.setViewportSize({ width: 710, height: 320 });
+        await phone.screenshot({ path: path.join(OUT, '05-guinea-wide.png') });
+        for (const el of [button, track]) {
+          if (!await el.evaluate(e => e.getBoundingClientRect().bottom <= innerHeight))
+            throw new Error('Volleyball controls overflow the phone');
+        }
+        await phone.setViewportSize({ width: 390, height: 844 });
       },
     });
 

@@ -1059,7 +1059,7 @@ html.ou26c-lock body {
   white-space: nowrap;
 }
 .arcade-boost { left: auto; top: auto; right: 26px; bottom: 260px; transform: none; font-size: 25px; padding: 14px; }
-.is-guinea .arcade-boost { bottom: 35px; right: 358px; }
+.is-guinea .arcade-boost { bottom: 32px; right: 358px; }
 .is-boba .arcade-boost { bottom: 38px; }
 @media (max-height: 500px) {
   .ou26c-pad.ou26c-cheer { gap: 7px; padding: 6px 10px 12px; }
@@ -1334,20 +1334,19 @@ html.ou26c-lock body {
   min-height: 150px;
 }
 
-.ou26c-game.is-guinea { gap: 18px; background: linear-gradient(155deg,#601637,#241635); }
+.ou26c-game.is-guinea { background: linear-gradient(155deg,#601637,#241635); }
 .ou26c-game.is-guinea .ou26c-hint { font-size: clamp(13px,4vw,20px); letter-spacing: .03em; }
-.ou26c-lanes { display: flex; justify-content: center; gap: 8px; }
-.ou26c-lanes span { border-radius: 10px; padding: 5px 10px; font-size: 14px; font-weight: 900; }
-.ou26c-lanes .active { color: #2a1233; background: #ffda83; }
-.ou26c-game.is-guinea .ou26c-big { animation: none; color: #2c1130; min-height: 76px; }
-.ou26c-game.is-guinea .is-slam { background: linear-gradient(#fff7af,#ffbe49); }
-.ou26c-game.is-guinea .is-flip { background: linear-gradient(#ffd9fb,#ff75b2); }
-@media (max-height: 490px) {
-  .ou26c-game.is-guinea { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 8px 18px; padding-block: 8px 24px; }
-  .ou26c-game.is-guinea > :is(.ou26c-hint, .ou26c-lanes, .is-fire) { grid-column: 1 / -1; }
-  .ou26c-game.is-guinea .ou26c-big { font-size: 38px; }
-  .ou26c-game.is-guinea .is-fire { grid-row: 2 / -1; }
+.ou26c-game.is-guinea .ou26c-big { animation: none; color: #2c1130; }
+.ou26c-game.is-guinea .is-slam { background: linear-gradient(#fff7af,#ffbe49); box-shadow: 0 10px #ab4c2b; }
+.ou26c-game.is-guinea .ou26c-track { background: #431636; }
+.ou26c-game.is-guinea .ou26c-big:last-child { grid-column: 1 / -1; }
+.ou26c-game.is-guinea .ou26c-track .ou26c-thumb {
+  background: #ffde77;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
 }
+.ou26c-game.is-guinea .ou26c-big small { letter-spacing: .05em; }
 
 .ou26c-game.is-boba {
   --accent: #ffdf96;
@@ -1378,7 +1377,7 @@ html.ou26c-lock body {
   inset: -11px -3px;
   background: radial-gradient(ellipse 3px 12px at center, #ffdf96 90%, transparent) center / calc((100% - 6px) / 4) 100% repeat-x;
 }
-.ou26c-game:is(.is-hoops,.is-protein) {
+.ou26c-game:is(.is-hoops,.is-protein,.is-guinea) {
   --accent: #ffc453;
   padding-bottom: clamp(36px, 10dvh, 110px);
   gap: clamp(16px, 4dvh, 40px);
@@ -1402,7 +1401,7 @@ html.ou26c-lock body {
   transform: none;
 }
 @media (max-height: 480px) {
-  .ou26c-game:is(.is-hoops,.is-protein) {
+  .ou26c-game:is(.is-hoops,.is-protein,.is-guinea) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto 1fr;
@@ -1410,8 +1409,9 @@ html.ou26c-lock body {
     padding: 6px 18px 18px;
     gap: 6px 22px;
   }
-  .ou26c-game:is(.is-hoops,.is-protein) .ou26c-hint { grid-column: 1 / -1; }
-  .ou26c-game:is(.is-hoops,.is-protein) .ou26c-big { min-height: 118px; height: 90%; font-size: 36px; }
+  .ou26c-game:is(.is-hoops,.is-protein,.is-guinea) .ou26c-hint { grid-column: 1 / -1; }
+  .ou26c-game.is-guinea .ou26c-aim { grid-row: 2; grid-column: 1; }
+  .ou26c-game:is(.is-hoops,.is-protein,.is-guinea) .ou26c-big { min-height: 118px; height: 90%; font-size: 36px; }
 }
 
 .ou26c-track.is-tall {

@@ -2,7 +2,7 @@
 
 Base 5d98738 · December 12, 2026 · Work through one playable round at a time.
 Use this checklist for current work. The original PLAN.md covers a retired peg game.
-The actual sequence is Hoops → Boba → Protein → Gym → Homework → Birds → Vault.
+The actual sequence is Hoops → Boba → Protein → Volleyball → Homework → Birds → Vault.
 Keep the last two challenges secret until their entrances. Preserve the 2025 route.
 
 ## 1. Buzzer Beater · first playable pass
@@ -98,26 +98,20 @@ and release, then stopping on the firing finger's release. Inspected the briefin
 formations, boss transformation, portrait and landscape pads and third lock.
 Lint, build and 48 tests passed. Real device checks remain in §7.
 
-## 5. Madi · Guinea-lympics
+## 5. Madi · Cody’s Rally (Guinea-lympics volleyball)
 
-- [x] Extend Gerald's run, takeoff, flip, landing and panic poses. Add dust to Cody's chase.
-- [x] Give the mat depth, separate the three lanes, keep incoming hazards clear of UI,
-      retain the personal gags and test visibility at maximum speed.
-- [x] Add distinct judges, a final dismount and score reveal. Keep the 9.0 goal unambiguous.
-- [x] Let family cheers lift personalized signs in the audience.
+Madi controls Gerald on the left. Cody serves from the right. The ring marks
+where Gerald needs to stand. Slide or use the arrow keys, then tap **BUMP!**
+or press Space when the cue appears. Get 12 balls back over the net.
+A miss costs a heart. Earlier returns still count. The second try starts a
+fresh rally at a slower pace.
 
-One Nano Banana 3 sprite sheet adds two judges and Gerald's panic and salute.
-Gemini Neon Extra High recommended foreground judges, a clear sprint lane and a
-score reveal on both outcomes. Scores now use earned tenths. A one-point miss
-incorrectly displayed 9.0 on 57 of 60 courses before the change and zero afterward.
-Cheers lift signs and can add two hearts per attempt, at least 15 seconds apart.
-
-In 60 first-try simulations at 200 ms between decisions the player won 59.
-At 250 ms it won 44. Chrome verified the shared phone's up/down controls, a forced
-one-point miss and retry, a full 82.6-second keyboard retry to 10.0, save before
-the fourth lock, and a spectator's GO MADI sign. Inspected the fast final stretch,
-judges, phone orientations and fourth lock. Lint, build, 51 tests and the visual
-walkthrough passed without console errors or failed assets.
+- [x] Keep the winter arena, family signs and audience. Cheers can add two
+      hearts per attempt, at least 15 seconds apart, up to four hearts.
+- [x] Use a volleyball for the fourth lock and give Madi a volleyball portrait
+      for her handoff and briefing. Keep her café portrait for Boba Rush.
+- [x] Show the landing target and timing cue on the TV. Keep the phone simple
+      enough to use with eyes on the court.
 
 ## 6. The whole room
 
@@ -219,11 +213,7 @@ skips all frame requests. Both routes reached the greeting and confirmed reset.
 
 ### Playtest follow-up · December 13
 
-- [x] Deduct 0.2 per heart lost after capping the judges’ mark at 10.0.
-      A restored heart keeps Gerald in play and leaves the deduction intact.
-      The target stays at 9.0. A late hurdle in Chrome turned 10.0 into
-      9.7 / 9.8 / 9.9 on the paddles and a 9.8 gold medal. The same 240
-      simulated courses produced unchanged win counts at four reaction speeds.
+- [x] The original round 4 scoring changes were superseded by volleyball on December 24.
 - [x] Show **Go to the vault** after Meredith’s last bird. The laptop, one
       player phone and two player phones each get their own instructions.
       Spectators never count as a player phone.

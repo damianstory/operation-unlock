@@ -53,10 +53,10 @@ function Introduction({ phone }: { phone: string | null }) {
 }
 
 const locks = {
-  1: { art: 'hoops/ball', owner: 'Austin', ordinal: 'First', next: 'Madi', title: 'Boba Rush' },
-  2: { art: 'boba/cup', owner: 'Madi', ordinal: 'Second', next: 'Austin', title: 'Protein Invaders' },
-  3: { art: 'protein/shaker', owner: 'Austin', ordinal: 'Third', next: 'Madi', title: 'Guinea-lympics' },
-  4: { art: 'guinea/gerald-flip', owner: 'Madi', ordinal: 'Fourth', next: null, title: '' },
+  1: { art: 'hoops/ball', owner: 'Austin', ordinal: 'First', next: 'Madi', portrait: 'hub/maddy-portrait', title: 'Boba Rush' },
+  2: { art: 'boba/cup', owner: 'Madi', ordinal: 'Second', next: 'Austin', portrait: 'hub/austin-portrait', title: 'Protein Invaders' },
+  3: { art: 'protein/shaker', owner: 'Austin', ordinal: 'Third', next: 'Madi', portrait: 'guinea/volley-madi', title: 'Cody’s Rally' },
+  4: { art: 'guinea/volley-ball', owner: 'Madi', ordinal: 'Fourth', next: null, portrait: null, title: '' },
 } as const;
 
 export function LockStrip({ unlocked, slots = [1, 2, 3, 4] }: { unlocked: boolean[]; slots?: GameSlot[] }) {
@@ -71,7 +71,7 @@ export function LockStrip({ unlocked, slots = [1, 2, 3, 4] }: { unlocked: boolea
 }
 
 export function LockVictory({ slot, unlocked, sharing, clue }: { slot: GameSlot; unlocked: boolean[]; sharing: boolean; clue: string }) {
-  const { art, owner, ordinal, next, title } = locks[slot];
+  const { art, owner, ordinal, next, portrait, title } = locks[slot];
   return (
     <div className="court-victory">
       <div className="court-loot">
@@ -85,7 +85,7 @@ export function LockVictory({ slot, unlocked, sharing, clue }: { slot: GameSlot;
       <h2>{ordinal} lock cracked!</h2>
       <LockStrip unlocked={unlocked} />
       {!next && <div className="court-billing">All four locks open…</div>}
-      {next && <div className="court-next"><img src={artUrl('hub/' + next.toLowerCase() + '-portrait')} alt="" /> {next}, you’re up! <span>{title} ▶</span></div>}
+      {next && <div className="court-next"><img src={artUrl(portrait)} alt="" /> {next}, you’re up! <span>{title} ▶</span></div>}
       <small>{sharing && next ? 'Pass the phone to ' + next + '.' : 'Tap Continue, click or press Space'}</small>
     </div>
   );

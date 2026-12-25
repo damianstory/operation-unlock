@@ -124,7 +124,6 @@
 .arcade-late .ou26-qr { width: 280px !important; height: 280px !important; }
 .arcade-late .ou26-url { font-size: 18px; }
 .arcade-late .ou26-room b { color: #211329; font-size: 48px; }
-.gym-hud .arcade-late { right: auto; left: 20px; top: 295px; }
 @media (prefers-reduced-motion: reduce) {
   .arcade-agent > img, .arcade-marquee > div::before, .arcade-marquee > div::after, .ou26-intro-backdrop { animation: none; }
   .ou26-intro-line, .ou26-intro-portrait { opacity: 1; animation: none; }

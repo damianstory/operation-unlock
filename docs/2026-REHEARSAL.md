@@ -34,7 +34,7 @@ The [roadmap](2026-ROADMAP.md) tracks the build. This rehearsal runs locally.
 - [ ] Confirm the surprise is ready before starting the game.
 - [ ] Check that each of the first five wins shows one readable letter.
       Look for two different letters on Meredith’s final handoff.
-- [ ] Sit at the farthest seat. Read the clock, lane warnings and judge scores.
+- [ ] Sit at the farthest seat. Read the clock, order tickets and volleyball cues.
       Check the TV edges and make sure the room QR scans from the couch.
 - [ ] One gesture starts the intro with sound. M toggles mute. Check the voices,
       music balance and the [12 bird recordings](2026-BIRDS.md) on the TV speakers.
@@ -49,10 +49,15 @@ The [roadmap](2026-ROADMAP.md) tracks the build. This rehearsal runs locally.
       that phones stay quiet, the film fills the stage, and the ball bounces
       into Austin’s instructions. M toggles mute and film captions. Return Home
       and resume without replaying the film. Reset for a fresh screening.
-- [ ] Try a shot, a quick cup switch, two-finger fire and steering, and rapid
-      lane changes. Check that casting latency feels fair.
-- [ ] Check Gerald's score on a late hit. A 10.0 should drop to 9.8 and
-      stay there even if the family restores the heart.
+- [ ] Try a shot, a quick cup switch, two-finger fire and steering, and a volleyball
+      return. Check that casting latency feels fair.
+- [ ] In **Cody’s Rally**, slide Gerald onto the ring. Keep one thumb on the
+      slider and tap **BUMP!** with the other when the TV cue turns green.
+      Rotate the phone and try again. Miss once and check that you lose one
+      heart and keep your earlier returns. Return 12 balls to open lock four.
+- [ ] Try the same round directly on a touch screen in landscape. Slide on
+      the left half of the court and tap the right half to bump. On a laptop,
+      use ← → and Space, or aim with the mouse and click.
 - [ ] Sleep one phone mid-round. Try the shared controller, then reconnect.
       Refresh the TV after a win and confirm the saved locks. Close both
       controller tabs and try a round with just the laptop.
@@ -81,7 +86,7 @@ The [roadmap](2026-ROADMAP.md) tracks the build. This rehearsal runs locally.
 Use Shift+D on the TV to jump to a screen during rehearsal. Shift+N completes
 a round outside a text field. Both can affect saved progress. Keep them away
 from the players. Normal laptop play uses arrows or mouse for movement, Space
-or click for action, up/down for Gerald, A–D or 1–4 for answers, and R to
+or click for action, A–D or 1–4 for answers, and R to
 replay a call. Hold Space or the centre dial to open the vault.
 
 ## Repeatable software checks
@@ -123,3 +128,9 @@ and database, and leave `DATABASE_URL_UNPOOLED` unset. The test uses two
 independent relay instances, checks competing role requests, and drops
 connections on purpose. Use `?transport=relay` on a hosted TV or phone
 to force that path during a rehearsal.
+
+With the same setup, run `npm run verify:join -- --volleyball` for full
+rounds with an emulated iPhone SE and Pixel 7. This tests both orientations,
+a reconnect during a bump, shared-phone play, the fourth lock and the
+transition to Homework. Screenshots go in `.cache/visual-volleyball/`.
+Use the actual phones and TV for the casting latency check.

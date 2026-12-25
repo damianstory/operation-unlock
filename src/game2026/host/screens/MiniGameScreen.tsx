@@ -12,7 +12,7 @@ import { CafeOverlay } from './CafeOverlay';
 import type { GameInfo } from '../../minigames/registry';
 import type { MiniGame, MiniHud, MiniInput } from '../../minigames/MiniGame';
 import { Guinea } from '../../minigames/Guinea';
-import { GymOverlay, type GymState } from './GymOverlay';
+import { VolleyballOverlay } from './VolleyballOverlay';
 import type { CheerKind, PlayerRole, Role } from '../../types';
 import type { HostSession, InputHandler } from '../useHostSession';
 
@@ -42,7 +42,7 @@ interface Props {
   onTeamWipeout(): void;
 }
 
-type Phase = 'brief' | 'ready' | 'playing' | 'judging' | 'won' | 'lost' | 'wipeout';
+type Phase = 'brief' | 'ready' | 'playing' | 'won' | 'lost' | 'wipeout';
 
 interface View {
   phase: Phase;
@@ -52,7 +52,7 @@ interface View {
   hud: MiniHud;
   court?: CourtState;
   orbit?: OrbitState;
-  gym?: GymState;
+  cue?: string;
   handoff: boolean;
   boost: boolean;
   celebration: boolean;
@@ -107,6 +107,11 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
     };
 
     const press = () => {
+      // A bump is a single tap. A lost release during a reconnect must not block the next one.
+      if (game instanceof Guinea) {
+        pendingPress = true;
+        return;
+      }
       if (!input.down) pendingPress = true;
       input.down = true;
     };
@@ -163,7 +168,7 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       if (msg.t === 'advance') {
         advance();
       } else if (msg.t === 'move') {
-        input.pointer = msg.x;
+        if (!(game instanceof Guinea) || phase === 'playing') input.pointer = msg.x;
       } else if (msg.t === 'action') {
         if (msg.b === 2) {
           if (msg.down && !advance()) pendingPress2 = true;
@@ -213,25 +218,45 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
       else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') release();
     };
+    let aimingFinger: number | null = null;
     const onPointerMove = (e: PointerEvent) => {
+      if (game instanceof Guinea && (phase !== 'playing' ||
+          (e.pointerType !== 'mouse' && e.pointerId !== aimingFinger))) return;
       const rect = canvas.getBoundingClientRect();
       const x = ((e.clientX - rect.left) / rect.width) * BOARD.width;
       input.pointer = game instanceof Boba ? Boba.pointerAt(x) :
+        game instanceof Guinea ? Guinea.pointerAt(x) :
         Math.max(0, Math.min(1, (x - BOARD.left) / (BOARD.right - BOARD.left)));
     };
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      if (!advance()) {
-        onPointerMove(e);
-        press();
-      }
+      if (e.button !== 0 || advance()) return;
+      if (game instanceof Guinea) {
+        // Touch screens have two independent halves. Mouse clicks use the current aim.
+        const rect = canvas.getBoundingClientRect();
+        if (e.pointerType !== 'mouse' && e.clientX < rect.left + rect.width / 2) {
+          // Keep steering even if a finger slides into the margin around the court.
+          canvas.setPointerCapture(e.pointerId);
+          aimingFinger = e.pointerId;
+          onPointerMove(e);
+          return;
+        }
+      } else onPointerMove(e);
+      press();
     };
-    const onPointerUp = () => release();
+    const stopAiming = (e: PointerEvent) => {
+      if (e.pointerId === aimingFinger) aimingFinger = null;
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      stopAiming(e);
+      release();
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('lostpointercapture', stopAiming);
 
     // ---- the loop
     const frame = (now: number) => {
@@ -279,12 +304,10 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
         if (game.canUseHype && spendHype()) game.addLife();
         game.tick(dt, input);
         if (game.status === 'won') live.current.onWin();
-        if (game instanceof Guinea && game.atFinish) setPhase('judging', now);
       } else {
         game.fx.update(dt);
       }
-      // Save the result on the crossing frame, then give both outcomes a dismount.
-      if (phase === 'playing' || (phase === 'judging' && now - phaseStart >= 2800)) {
+      if (phase === 'playing') {
         if (game.status === 'won') {
           sfx.fanfare();
           setPhase('won', now);
@@ -311,12 +334,8 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       const winAge = phase === 'won' ? (now - phaseStart) / 1000 : 0;
       const celebration = winAge >= (game instanceof Hoops ? .7 : .9);
       if (game instanceof Hoops) game.frameCourt(ctx, dt, live.current.hype, winAge, reduced);
-      if (game instanceof Guinea) {
-        game.reduced = reduced;
-        if (game.atFinish) game.finishAge = phase === 'judging' ? (now - phaseStart) / 1000 : 2.8;
-      }
       if (game instanceof Protein) game.reduced = reduced;
-      if (game instanceof Boba) {
+      if (game instanceof Guinea || game instanceof Boba) {
         game.reduced = reduced;
         game.winAge = winAge;
       }
@@ -339,17 +358,14 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       const orbit = game instanceof Protein ? {
         wave: game.wave, power: Math.ceil(game.power), hair: Math.ceil(game.hairSplat * 20) * 5,
       } : undefined;
-      const gym = game instanceof Guinea ? {
-        tier: game.tier, seconds: game.secondsLeft, progress: Math.min(100, Math.round(game.distance / game.length * 100)),
-        needed: game.pointsNeeded, bestMark: game.bestMark,
-      } : undefined;
       const rewardLabel = game instanceof Boba || game instanceof Protein || game instanceof Guinea ? game.rewardLabel :
         game instanceof Hoops && !game.moreTime ? 'Time boosts used · Light up the stands!' : undefined;
-      const next: View = { phase, count, attempt, controller, hud, court, orbit, gym, handoff, boost, celebration, rewardLabel };
+      const cue = game instanceof Guinea ? game.cue : undefined;
+      const next: View = { phase, count, attempt, controller, hud, court, orbit, cue, handoff, boost, celebration, rewardLabel };
       const key = [
         phase, count, attempt, controller, hud.lives, hud.maxLives, hud.goalValue,
         hud.timeLeft === null ? '' : Math.ceil(hud.timeLeft), hud.score, Math.round(hud.progress * 100),
-        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel, orbit?.power, orbit?.hair, gym?.tier, gym?.progress, gym?.seconds, handoff, boost,
+        court?.streak, court?.money, court?.stage, celebration, court?.highShot, rewardLabel, orbit?.power, orbit?.hair, cue, handoff, boost,
       ].join('|');
       if (key !== viewKey) {
         viewKey = key;
@@ -357,7 +373,6 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       }
       s.setPublic({
         phase: handoff ? 'ready' : phase === 'won' || phase === 'lost' || phase === 'wipeout' ? 'card' : phase,
-        tier: gym?.tier,
         support,
         assistWait: Math.max(0, Math.ceil(assistReady - game.time)),
         controller,
@@ -391,9 +406,11 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('lostpointercapture', stopAiming);
     };
   }, [info, inputRef, apiRef, spendHype]);
 
@@ -409,7 +426,7 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
         : <>
             {view.court && <CourtOverlay {...view} court={view.court} room={session.room} hype={hype} />}
             {info.id === 'boba' && <CafeOverlay {...view} lives={view.hud.lives} room={session.room} hype={hype} />}
-            {view.gym && <GymOverlay {...view} gym={view.gym} room={session.room} hype={hype} />}
+            {info.id === 'guinea' && <VolleyballOverlay {...view} room={session.room} hype={hype} />}
             {view.orbit && <OrbitOverlay {...view} orbit={view.orbit} room={session.room} hype={hype} />}
           </>)}
 

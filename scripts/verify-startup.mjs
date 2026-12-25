@@ -33,7 +33,7 @@ export async function verifyStartup(browser, base, out) {
       await tv.waitForSelector('.ou26-room b');
       await tv.waitForFunction(() => document.fonts.status === 'loaded' && [...document.images].every(img => img.naturalWidth > 0));
       if (slow) await tv.screenshot({ path: path.join(out, 'cold-lobby.png') });
-      assert.ok(requests.every(url => /\/(hub|hoops)\/|\/(cup|shaker|gerald-flip)\.webp|\/opening\/agent-cody\.(mp4|vtt)$/.test(url)));
+      assert.ok(requests.every(url => /\/(hub|hoops)\/|\/(cup|shaker|volley-ball)\.webp|\/opening\/agent-cody\.(mp4|vtt)$/.test(url)));
       console.log('  [startup]', slow ? '4 Mbps + 120ms' : 'local', 'start control', ready, 'ms, backdrop', backdrop, 'ms, art delivered by then', bytes, 'bytes');
     } finally { await context.close(); }
   }

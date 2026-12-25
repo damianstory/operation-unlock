@@ -63,7 +63,8 @@ function Track({ value, onChange, className, children }: { value: number; onChan
       ref={ref}
       className={`ou26c-track ${className}`}
       onPointerDown={(e) => {
-        if (dragging.current !== null) return;
+        // A cancelled gesture may have lost capture while the reconnect overlay was up.
+        if (dragging.current !== null && e.currentTarget.hasPointerCapture(dragging.current)) return;
         dragging.current = e.pointerId;
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -89,7 +90,7 @@ function Track({ value, onChange, className, children }: { value: number; onChan
 
 const ROLE_INFO: { role: Role; name: string; art: string; line: string }[] = [
   { role: 'austin', name: 'AUSTIN', art: 'hub/austin-portrait', line: 'Basketball · Protein' },
-  { role: 'maddy', name: 'MADI', art: 'hub/maddy-portrait', line: 'Boba tea · Guinea pigs' },
+  { role: 'maddy', name: 'MADI', art: 'hub/maddy-portrait', line: 'Boba · Guinea pigs · Volleyball' },
   { role: 'crowd', name: 'FAMILY CHEER SQUAD', art: 'hub/family-badge', line: 'Cheer for Austin and Madi' },
 ];
 
@@ -131,6 +132,12 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   const waitingForBall = state.screen === 'game1' && state.phase === 'playing' && state.canShoot === false;
   const down = (e: ReactPointerEvent<HTMLElement>) => {
     e.preventDefault();
+    if (state.screen === 'game4') {
+      // A bump (or ready tap) has no hold duration and needs no matching release.
+      buzz(20);
+      send({ t: 'action', down: true });
+      return;
+    }
     if (waitingForBall || held.current !== null) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -158,19 +165,16 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   const hoops = state.screen === 'game1';
   const boba = state.screen === 'game2';
   const protein = state.screen === 'game3';
-  const gym = state.screen === 'game4';
+  const guinea = state.screen === 'game4';
   const playing = state.phase === 'playing';
   let label = pad?.action ?? 'GO!';
-  let sub = pad?.hold ? 'tap or hold' : 'tap';
+  let sub = guinea ? 'when the TV says BUMP!' : pad?.hold ? 'tap or hold' : 'tap';
   if (state.phase === 'brief') {
     label = "I'M READY!";
     sub = role !== state.star && state.star ? 'Pass the phone to ' + PLAYER_NAMES[state.star].toUpperCase() : 'read the mission on the TV first';
   } else if (state.phase === 'ready') {
     label = 'GET SET…';
     sub = '';
-  } else if (state.phase === 'judging') {
-    label = 'SCORES…';
-    sub = 'Watch the judges!';
   } else if (state.phase === 'card') {
     label = 'CONTINUE ▶';
     sub = '';
@@ -180,15 +184,13 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
   }
 
   return (
-    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : boba ? ' is-boba' : protein ? ' is-protein' : gym ? ' is-guinea' : ''}`}>
+    <div className={`ou26c-pad ou26c-game is-${role}${hoops ? ' is-hoops' : boba ? ' is-boba' : protein ? ' is-protein' : guinea ? ' is-guinea' : ''}`}>
       <div className="ou26c-hint">
-        {hoops ? 'AUSTIN · BUZZER BEATER' : boba ? 'MADI · BOBA RUSH' : protein ? 'AUSTIN · PROTEIN INVADERS' : 'MADI · GUINEA-LYMPICS'}
+        {state.star && PLAYER_NAMES[state.star].toUpperCase()} · {state.gameTitle}
         {state.lives > 0 && <> · {(boba ? '⭐' : '❤️').repeat(Math.min(6, state.lives))}</>}
       </div>
-      {gym && playing && <div className="ou26c-lanes">{['FLOOR', 'BEAM', 'HIGH BAR'].map((label, i) =>
-        <span key={label} className={i === state.tier ? 'active' : ''}>{label}</span>)}</div>}
       {(pad?.action || !playing) && (
-        <button className={`ou26c-big ${playing ? 'is-move is-slam' : 'is-fire'}`} disabled={state.phase === 'ready' || state.phase === 'judging'} aria-disabled={waitingForBall} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
+        <button className={`ou26c-big ${playing ? 'is-move is-slam' : 'is-fire'}`} disabled={state.phase === 'ready'} aria-disabled={waitingForBall} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
           {label}
           {sub && <small>{sub}</small>}
         </button>
@@ -199,13 +201,14 @@ export function GamePad({ state, role, send }: { state: PublicState; role: Role;
           <small>tap</small>
         </button>
       )}
-      {pad?.move && (!boba || playing) && (
+      {pad?.move && ((!boba && !guinea) || playing) && (
         <div className="ou26c-aim">
           <div className="ou26c-label">{pad.move}</div>
           <Track value={x} onChange={set} className={pad.action ? 'is-aim is-tall' : 'is-catch'}>
             {boba ? <img src={artUrl('boba/cup')} alt="" className="ou26c-thumb-art" /> :
               hoops ? <img src={artUrl('hoops/ball')} alt="" className="ou26c-thumb-art" /> :
               protein ? <img src={artUrl('protein/shaker')} alt="" className="ou26c-thumb-art" /> :
+              guinea ? <img src={artUrl('guinea/volley-bump')} alt="Gerald" className="ou26c-thumb-art" /> :
               PLAYER_ART[role] ? <img src={artUrl(PLAYER_ART[role])} alt="" className="ou26c-thumb-art" /> : '🎯'}
           </Track>
         </div>

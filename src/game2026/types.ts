@@ -39,10 +39,9 @@ export interface PublicState {
   puzzle?: { id: string; board: string; misses: Record<PlayerRole, VaultMiss> } | null;
   screen: Screen;
   /** brief = how-to card, ready = countdown, playing, card = win / lose card, idle = no game. */
-  phase: 'idle' | 'film' | 'brief' | 'ready' | 'playing' | 'judging' | 'card';
+  phase: 'idle' | 'film' | 'brief' | 'ready' | 'playing' | 'card';
   /** True only when the opening film is buffering or in host recovery. */
   filmRecovering?: boolean;
-  tier?: number;
   support?: PlayerRole | null;
   assistWait?: number;
   /** The phone that controls the mini-game right now (null = laptop only). */

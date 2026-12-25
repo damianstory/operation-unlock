@@ -266,7 +266,9 @@ function Controller({ room, clientId, savedRole, onChangeRoom }: ControllerProps
         </div>
       );
     } else if (inGame && role === state.controller) {
-      body = <GamePad key={state.screen} state={state} role={role} send={send} />;
+      // The rally starts each try centered. Discard the previous track and any pending drag.
+      const padKey = state.screen === 'game4' ? state.screen + state.phase : state.screen;
+      body = <GamePad key={padKey} state={state} role={role} send={send} />;
     } else if (state.screen === 'intro' || state.screen === 'lobby') {
       const austinIn = state.roster.some((r) => r.role === 'austin' && r.connected);
       const maddyIn = state.roster.some((r) => r.role === 'maddy' && r.connected);

@@ -47,7 +47,7 @@ const SPRITE_RULES =
 /**
  * @typedef {Object} AssetSpec
  * @property {string} id          Relative path without extension (e.g. 'hoops/ball')
- * @property {number} tier        Dependency wave: 0 = style bible, 1 = anchors, 2 = variants/props
+ * @property {number} tier        Dependency wave: 0 = style bible, 1 = anchors, 2 = variants/props, 3 = portrait variants
  * @property {'opaque'|'transparent'} background
  * @property {'1:1'|'16:9'|'4:1'} aspect
  * @property {'1K'|'2K'} size
@@ -72,7 +72,7 @@ const ASSETS = [
     outH: 720,
     refs: [],
     prompt:
-      'A clean Nintendo Switch / WarioWare style 2D arcade game art direction sheet on a warm cream paper board. Bold crisp deep-indigo ink outlines (#181024), punchy 2-tone cel shading, bright joyful lighting, chunky expressive cartoon silhouettes, zero photorealism, zero text or words anywhere. Show four cohesive character/prop vignettes neatly spaced: (1) A cool athletic 16-year-old teenage boy with short brown hair in an orange-and-navy basketball jersey #26 spinning a basketball with a confident grin; (2) An energetic 13-year-old teenage girl with dark hair in a high ponytail wearing a bright strawberry-pink café apron holding a sparkling boba tea; (3) An adorable chubby tricolor calico guinea pig wearing a tiny pink-and-gold Olympic gymnastics headband and singlet mid-leap; (4) An ornate festive brass-and-evergreen Christmas spy vault door with gold gears and pine garlands. Unified holiday arcade palette of warm crimson, gold, pine green, tangerine, berry pink, cream, and deep midnight indigo.',
+      'A clean Nintendo Switch / WarioWare style 2D arcade game art direction sheet on a warm cream paper board. Bold crisp deep-indigo ink outlines (#181024), punchy 2-tone cel shading, bright joyful lighting, chunky expressive cartoon silhouettes, zero photorealism, zero text or words anywhere. Show four cohesive character/prop vignettes neatly spaced: (1) A cool athletic 16-year-old teenage boy with short brown hair in an orange-and-navy basketball jersey #26 spinning a basketball with a confident grin; (2) An energetic 13-year-old teenage girl with dark hair in a high ponytail wearing a bright strawberry-pink café apron holding a sparkling boba tea; (3) An adorable chubby tricolor calico guinea pig wearing a tiny pink-and-gold sports headband and volleyball jersey mid-leap; (4) An ornate festive brass-and-evergreen Christmas spy vault door with gold gears and pine garlands. Unified holiday arcade palette of warm crimson, gold, pine green, tangerine, berry pink, cream, and deep midnight indigo.',
   },
 
   // ===========================================================================
@@ -254,7 +254,7 @@ const ASSETS = [
     outH: 1080,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} Full-bleed 16:9 side-view bright joyful Olympic gymnastics arena interior designed to tile seamlessly left-to-right. Grand sunlit arched winter stadium windows across the upper wall showing crisp blue morning sky and soft snow-capped peaks outside, warm cream stadium arches, festive subtle pastel pennants high up near the ceiling, and open soft sky-blue/blush atmospheric midground space so foreground gymnastics apparatus, guinea pig, obstacles, and carrots pop sharply. Keep the left and right edges visually matching in height and color for horizontal scrolling. No characters, no gym equipment, no text.`,
+      `${STYLE_LOCK} Full-bleed 16:9 side-view bright joyful indoor volleyball arena interior. Grand sunlit arched winter stadium windows across the upper wall showing crisp blue morning sky and soft snow-capped peaks outside, warm cream stadium arches, festive subtle pastel pennants high up near the ceiling, and open soft sky-blue/blush atmospheric midground space so foreground volleyball net, guinea pig, dog, and ball pop sharply. Keep the left and right edges visually matching in height and color for horizontal scrolling. No characters, no gym equipment, no text.`,
   },
   {
     id: 'guinea/gerald-run1',
@@ -265,18 +265,18 @@ const ASSETS = [
     outW: 240,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Side-view sprite facing RIGHT of the adorable chubby tricolor calico guinea pig (warm ginger, cream white, and chocolate brown patches) from the reference sheet, wearing a bright strawberry-pink-and-gold Olympic gymnastics headband and tiny athletic singlet. Energetic running stride pose #1: tiny front and back paws stretched outward mid-sprint, floppy ears streaming back, joyful determined smile.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} Side-view sprite facing RIGHT of the adorable chubby tricolor calico guinea pig (warm ginger, cream white, and chocolate brown patches) from the reference sheet, wearing a bright strawberry-pink-and-gold sports headband and tiny volleyball jersey. Energetic running stride pose #1: tiny front and back paws stretched outward mid-sprint, floppy ears streaming back, joyful determined smile.`,
   },
   {
-    id: 'guinea/judge',
+    id: 'guinea/volley-ball',
     tier: 1,
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 220,
+    outW: 240,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Bust-up front-view friendly cartoon Olympic gymnastics judge character wearing round glasses, a crisp navy blazer with gold holiday lapel pin, and a beaming impressed smile, looking straight ahead.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} One perfectly round regulation volleyball, bold curved alternating sunshine yellow, cobalt blue and bright white panels. Thick dark edge, glossy highlights top left, readable as a small icon. Center it precisely, filling 90% of the square. No speed lines, brands or accessories.`,
   },
 
   {
@@ -707,7 +707,7 @@ const ASSETS = [
       `${STYLE_LOCK} ${SPRITE_RULES} Molten glowing golden-orange melted cheese fireball meteor projectile falling downward with bubbly arcade edges.`,
   },
 
-  // Round 4 — Guinea pig animation frames, parallax midground, obstacles & treats
+  // Round 4 — Guinea pig animation frames, volleyball court, players and cheer props
   {
     id: 'guinea/bg-mid',
     tier: 2,
@@ -718,18 +718,18 @@ const ASSETS = [
     outH: 1080,
     refs: ['style-bible', 'guinea/bg-far'],
     prompt:
-      `${STYLE_LOCK} A 16:9 horizontally seamless transparent RGBA midground parallax layer matching the Olympic gymnastics arena in the second reference image. Paint ONLY festive triangular colorful bunting flags strung cleanly across the top 18% and low cheering stadium spectator railings along the lower band (62% to 82% height), keeping the center and bottom completely transparent so gameplay apparatus and characters stay 100% unobstructed. Left and right edges match seamlessly. No text.`,
+      `${STYLE_LOCK} A 16:9 horizontally seamless transparent RGBA midground parallax layer matching the indoor volleyball arena in the second reference image. Paint ONLY festive triangular colorful bunting flags strung cleanly across the top 18% and low cheering stadium spectator railings along the lower band (62% to 82% height), keeping the center and bottom completely transparent so net and players stay 100% unobstructed. Left and right edges match seamlessly. No text.`,
   },
   {
-    id: 'guinea/podium',
-    tier: 2,
+    id: 'guinea/volley-madi',
+    tier: 3,
     background: 'transparent',
     aspect: '1:1',
     size: '1K',
-    outW: 640,
-    refs: ['style-bible', 'guinea/gerald-run1', 'guinea/judge'],
+    outW: 720,
+    refs: ['style-bible', 'hub/maddy-portrait', 'guinea/volley-ball'],
     prompt:
-      `${STYLE_LOCK} One transparent square sprite sheet with exactly four isolated characters in a precise 2 by 2 grid. Keep each character completely within its own quadrant centered at 25% or 75% of width and height, 12% clear padding in each cell. No text, no panel lines, no scorecards, no shadows. Top left is the same calico guinea pig from reference two in a comically panicked skid facing RIGHT, wild eyes, forepaws outstretched, one sweat drop. Top right is the same calico guinea pig facing slightly right, triumphant gymnastics landing salute with its tiny paws high and happy eyes, same headband and pink singlet. Bottom left is an original dark-skinned female adult gymnastics judge with high puff hair and a pink hairband, navy blazer and gold pin, eyes wide and clapping delightedly, front facing bust in the same style and framing as reference three. Bottom right is an original elderly female judge, silver hair bun, red cat-eye glasses and navy blazer, amused one eyebrow raised, gold lapel pin, front facing bust. Four distinct cutouts, each readable at small size.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} New waist-up sports hero portrait of the same young cartoon athlete and her calico guinea pig as reference two. Preserve her expressive face, bright eyes, brown ponytail, pink hair clips and cheerful smile. She now wears a strawberry-pink short-sleeved team volleyball jersey with gold piping and white chevrons. She proudly holds the blue, white and yellow volleyball from reference three under one arm, with the same tiny pink-headband guinea pig cheering on her opposite shoulder. No cup, no apron. Playful three-quarter angle, dynamic silhouette. Fully transparent background.`,
   },
   {
     id: 'guinea/gerald-run2',
@@ -740,10 +740,10 @@ const ASSETS = [
     outW: 240,
     refs: ['style-bible', 'guinea/gerald-run1'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} The EXACT same tricolor calico guinea pig from the second reference image (same fur markings, same pink-and-gold Olympic headband and singlet), same scale and facing RIGHT, now in running stride pose #2: bouncy upbeat hop with paws tucked closer underneath, ears perked higher, joyful smile.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} The EXACT same tricolor calico guinea pig from the second reference image (same fur markings, same pink-and-gold headband and jersey), same scale and facing RIGHT, now in running stride pose #2: bouncy upbeat hop with paws tucked closer underneath, ears perked higher, joyful smile.`,
   },
   {
-    id: 'guinea/gerald-flip',
+    id: 'guinea/volley-bump',
     tier: 2,
     background: 'transparent',
     aspect: '1:1',
@@ -751,7 +751,18 @@ const ASSETS = [
     outW: 240,
     refs: ['style-bible', 'guinea/gerald-run1'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} The EXACT same tricolor calico guinea pig from the second reference image (same fur markings, same pink-and-gold Olympic headband and singlet), tucked neatly into an ecstatic mid-air gymnastics somersault ball with sparkling pink ribbon energy trailing around it.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} The EXACT same tricolor calico guinea pig from the second reference image (same fur markings, same pink-and-gold headband and jersey). Full body profile facing RIGHT, on hind paws, leaning forward as a determined volleyball player ready to bump. Both tiny front paws held together and extended diagonally up to the RIGHT for a forearm pass. Excited open eyes looking up right. No ball, no props, no motion lines.`,
+  },
+  {
+    id: 'guinea/volley-cody',
+    tier: 2,
+    background: 'transparent',
+    aspect: '1:1',
+    size: '1K',
+    outW: 320,
+    refs: ['style-bible', 'guinea/obs-cody-1'],
+    prompt:
+      `${STYLE_LOCK} ${SPRITE_RULES} Full body of the EXACT same fluffy honey golden retriever from reference two, same warm fur, red collar with gold tag and delighted expression. Side view facing LEFT. In mid leap, both front paws stretched out and UP toward the upper left, snout pointing up, about to boop an unseen volleyball. Playful dog, back legs trailing down, fluffy tail curved to right, ears flying back. Keep entire silhouette inside the frame. No ball, no person, no extra objects, no swooshes.`,
   },
   {
     id: 'guinea/obs-cody-2',
@@ -763,28 +774,6 @@ const ASSETS = [
     refs: ['style-bible', 'guinea/obs-cody-1'],
     prompt:
       `${STYLE_LOCK} ${SPRITE_RULES} The EXACT same fluffy honey-gold golden retriever dog from the second reference image (same warm golden fur, happy panting tongue, red collar with gold tag), same scale and side-profile facing LEFT, now in mid-gallop stride pose #2: front and hind paws gathered tucked underneath mid-bound, ears bouncing happily, plumed tail wagging high.`,
-  },
-  {
-    id: 'guinea/obs-hurdle',
-    tier: 2,
-    background: 'transparent',
-    aspect: '1:1',
-    size: '1K',
-    outW: 190,
-    refs: ['style-bible'],
-    prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} Side-3/4 view of a chunky red-and-white diagonally striped gymnastics/track hurdle obstacle with sturdy white metal L-feet.`,
-  },
-  {
-    id: 'guinea/obs-poop',
-    tier: 2,
-    background: 'transparent',
-    aspect: '1:1',
-    size: '1K',
-    outW: 180,
-    refs: ['style-bible'],
-    prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} A hilarious comical little pile of 4 small oval dark-chocolate-brown guinea pig poop pellets (tiny bean-shaped rodent turds stacked in a neat little cluster) with crisp glossy cel-shaded highlights and two tiny playful green cartoon stink curls rising above. Instantly readable cheeky arcade obstacle, no text.`,
   },
   {
     id: 'homework/boss-hit',
@@ -817,7 +806,7 @@ const ASSETS = [
     outW: 152,
     refs: ['style-bible'],
     prompt:
-      `${STYLE_LOCK} ${SPRITE_RULES} A plump glossy Nintendo-style 5-point golden arcade gymnastics star with dazzling white highlight glint.`,
+      `${STYLE_LOCK} ${SPRITE_RULES} A plump glossy Nintendo-style 5-point golden arcade star with dazzling white highlight glint.`,
   },
   {
     id: 'guinea/treat-medal',
@@ -1037,7 +1026,7 @@ async function runPool(items, worker, concurrency) {
 }
 
 async function main() {
-  const tiers = [0, 1, 2].filter((t) => t <= MAX_TIER);
+  const tiers = [0, 1, 2, 3].filter((t) => t <= MAX_TIER);
   for (const tier of tiers) {
     const batch = ASSETS.filter((a) => a.tier === tier && (!ONLY || a.id.startsWith(ONLY)));
     if (batch.length === 0) continue;

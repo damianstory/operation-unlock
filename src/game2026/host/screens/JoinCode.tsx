@@ -24,7 +24,7 @@ export function JoinCode({ room }: { room: string }) {
   );
 }
 
-export function JoinTag({ room, theme }: { room: string; theme: 'court' | 'cafe' | 'orbit' | 'gym' }) {
+export function JoinTag({ room, theme }: { room: string; theme: 'court' | 'cafe' | 'orbit' | 'volley' }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

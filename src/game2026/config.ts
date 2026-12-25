@@ -69,16 +69,15 @@ export const CONFIG = {
     familyCooldown: 15,
   },
 
-  /** Round 4 — Madi — GUINEA-LYMPICS. Two buttons: up and down between floor, beam and high bar. */
+  /** Round 4 — Madi — GUINEA-LYMPICS volleyball. */
   guinea: {
     lives: 3,
-    /** Seconds from start to the finish line. */
-    seconds: 75,
-    /** Share of all carrot points on the course that the judges want for a 9.0 (0.52 = 52%). */
-    targetShare: 0.52,
-    deductionTenths: 2,
-    /** Scroll speed at the start and at the end (pixels per second). */
-    speed: [485, 725] as [number, number],
+    returns: 12,
+    /** Incoming flight and timing window in seconds, first to last return. */
+    flight: [2.35, 1.55],
+    bumpWindow: [0.75, 0.55],
+    /** Distance either side of the marker that Gerald can reach, in stage pixels. */
+    reach: 95,
   },
 
   /** Round 5 — Austin & Madi (Shared Boss) — HOMEWORK HAVOC vs. PROFESSOR CRUNCH. */

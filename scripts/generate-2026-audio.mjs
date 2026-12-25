@@ -45,7 +45,7 @@ const MUSIC = [
   {
     id: 'guinea',
     prompt:
-      'Cheerful bouncy Olympic gymnastics arcade march. Bright celebratory brass melody, playful xylophone runs, driving upbeat rhythm like Mario and Sonic Olympics or Kirby. Instrumental only, no vocals.',
+      'Cheerful bouncy volleyball arena arcade march. Celebratory brass, playful xylophone and a driving upbeat rhythm. Instrumental only, no vocals.',
   },
   {
     id: 'homework',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG, retrySpeed } from '../config';
 import { Boba } from './Boba';
 import { Guinea } from './Guinea';
+import { court } from '../render/volleyball';
 import { Hoops } from './Hoops';
 import { isTextAnswerCorrect, makeHomeworkDeck } from './homeworkQuestions';
 import type { MiniGame, MiniInput } from './MiniGame';
@@ -136,111 +137,62 @@ describe('every mini-game can be won with skill', () => {
     expect(wins).toBeGreaterThanOrEqual(seeds.length / 2);
   });
 
-  it('GUINEA-LYMPICS: a player who reads the course gets a 9.0 and reaches the finish', () => {
-    for (const seed of [1, 2, 3]) {
-      const game = play(new Guinea(1, seed), (g, input) => {
-        const isObs = (k: string) => k === 'cody' || k === 'hurdle' || k === 'poop';
-        const v = CONFIG.guinea.speed[0] + (CONFIG.guinea.speed[1] - CONFIG.guinea.speed[0]) * Math.min(1, g.distance / g.length);
-        const ahead = g.things.filter((t) => {
-          if (t.done) return false;
-          const dx = t.at - g.distance;
-          const closing = t.kind === 'cody' ? v + 230 : v;
-          const tti = dx / closing;
-          return dx > -70 && tti < 0.36;
-        });
-        const blocked = (tier: number) => ahead.some((t) => t.tier === tier && isObs(t.kind));
-        const treat = ahead.find((t) => t.kind === 'carrot' || t.kind === 'star' || t.kind === 'gold');
-        // Go for the nearest treat if its level is clear; if not, go to any clear level next to us.
-        let want = g.tier;
-        if (treat && !blocked(treat.tier)) want = treat.tier;
-        else if (blocked(g.tier)) want = [g.tier + 1, g.tier - 1].find((t) => t >= 0 && t <= 2 && !blocked(t)) ?? g.tier;
-        if (want > g.tier && !blocked(g.tier + 1)) input.pressed = true;
-        else if (want < g.tier && !blocked(g.tier - 1)) input.pressed2 = true;
-        else if (blocked(g.tier)) {
-          if (g.tier < 2 && !blocked(g.tier + 1)) input.pressed = true;
-          else if (g.tier > 0 && !blocked(g.tier - 1)) input.pressed2 = true;
-        }
+  it('GUINEA-LYMPICS: follow the ring and tap on the cue to return 12 balls', () => {
+    for (const attempt of [1, 2]) {
+      const game = play(new Guinea(attempt, 11), (g, input) => {
+        input.pointer = Guinea.pointerAt(g.targetX);
+        input.pressed = g.cue === 'BUMP!';
       });
       expect(game.status).toBe('won');
-      expect(game.judges).toBeGreaterThanOrEqual(9);
+      expect(game.hud().goalValue).toBe('12 / 12');
+      expect(game.lives).toBe(3);
+      expect(game.ball.x).toBeGreaterThan(court.netRight);
     }
   });
 
-  it('GUINEA-LYMPICS: the displayed score agrees with the finish decision, even one point short', () => {
-    for (const seed of [1, 7, 11, 20]) {
-      for (const delta of [-1, 0, 1]) {
-        const game = new Guinea(1, seed);
-        game.points = game.target + delta;
-        game.distance = game.length - 1;
-        game.tick(DT, idle());
-        expect(game.status).toBe(delta < 0 ? 'lost' : 'won');
-        expect(Number(game.hud().goalValue) >= 9).toBe(game.status === 'won');
-        if (delta === 0) expect(game.hud().goalValue).toBe('9.0');
+  it('GUINEA-LYMPICS: mouse covers exactly the left court, including its edges', () => {
+    expect(Guinea.pointerAt(0)).toBe(0);
+    expect(Guinea.pointerAt(court.left)).toBe(0);
+    expect(Guinea.pointerAt((court.left + court.right) / 2)).toBe(.5);
+    expect(Guinea.pointerAt(court.right)).toBe(1);
+    expect(Guinea.pointerAt(1600)).toBe(1);
+  });
+
+  it('GUINEA-LYMPICS: holding, mashing, early swings or standing still cannot win', () => {
+    for (const style of ['hold', 'mash', 'early', 'stationary']) {
+      const game = play(new Guinea(1, 6), (g, input) => {
+        if (style !== 'stationary') input.pointer = Guinea.pointerAt(g.targetX);
+        input.down = style === 'hold';
+        input.pressed = style === 'mash' ? Math.round(g.time / DT) % 6 === 0 :
+          style === 'stationary' ? g.inWindow :
+          style === 'early' ? g.phase === 'incoming' && !g.inWindow : g.time === 0;
+      });
+      expect(game.status).toBe('lost');
+      expect(game.score).toBeLessThanOrEqual(style === 'stationary' ? 3 : 0);
+    }
+  });
+
+  it('GUINEA-LYMPICS: return only inside reach, once, on clearing the net', () => {
+    for (const extra of [0, 1]) {
+      const g = new Guinea(1, 9);
+      g.x = g.targetX + CONFIG.guinea.reach + extra;
+      for (let i = 0; i < 5 * 60; i++) {
+        g.tick(DT, { ...idle(), pressed: g.inWindow });
+        if (g.phase === 'return' && g.ball.x < court.netRight) expect(g.score).toBe(0);
       }
+      expect(g.score).toBe(1 - extra);
+      expect(g.lives).toBe(3 - extra);
     }
   });
 
-  it('GUINEA-LYMPICS: a late hit costs two tenths even with surplus treats and a restored heart', () => {
-    for (const kind of ['cody', 'poop', 'hurdle'] as const) {
-      const game = new Guinea(1, 5);
-      game.points = game.target * 2;
-      game.distance = game.length - 300;
-      const at = game.distance + 20;
-      game.things = [{ tier: 0, kind, at, beatAt: at, done: false }];
-      expect(game.judges).toBe(10);
-      game.tick(DT, idle());
-      expect(game.hud().goalValue).toBe('9.8');
-      game.addLife();
-      expect(game.lives).toBe(CONFIG.guinea.lives);
-      game.distance = game.length - 1;
-      game.tick(DT, idle());
-      expect(game.judges).toBe(9.8);
-      expect(game.status).toBe('won');
-    }
-    const clean = new Guinea(2, 5);
-    clean.points = clean.target * 2;
-    clean.distance = clean.length - 1;
-    clean.tick(DT, idle());
-    expect(clean.judges).toBe(10);
-    expect(clean.status).toBe('won');
-  });
-
-  it('GUINEA-LYMPICS: each damaging collision raises the 9.0 target, with no duplicate penalty during immunity', () => {
-    for (const recover of [false, true]) {
-      const game = new Guinea(1, 7);
-      game.points = game.target;
-      const hit = () => {
-        const at = game.distance + 10;
-        game.things = [{ tier: 0, kind: 'hurdle', at, beatAt: at, done: false }];
-        game.tick(DT, idle());
-      };
-      hit();
-      hit();
-      expect(game.judges).toBe(8.8);
-      for (let i = 0; i < 80; i++) game.tick(DT, idle());
-      hit();
-      expect(game.judges).toBe(8.6);
-      const needed = game.pointsNeeded;
-      expect(needed).toBeGreaterThan(0);
-      game.points += needed - (recover ? 0 : 1);
-      game.distance = game.length - 1;
-      game.tick(DT, idle());
-      expect(game.pointsNeeded).toBe(recover ? 0 : 1);
-      expect(game.judges).toBe(recover ? 9 : 8.9);
-      expect(game.status).toBe(recover ? 'won' : 'lost');
-    }
-  });
-
-  it('GUINEA-LYMPICS: a rapid two-lane move clears the intermediate obstacle but staying there costs a heart', () => {
-    for (const doubleTap of [true, false]) {
-      const game = new Guinea(1, 5);
-      game.things = [{ tier: 1, kind: 'hurdle', at: 25, beatAt: 25, done: false }];
-      game.tick(DT, { ...idle(), pressed: true, pressed2: true });
-      expect(game.tier).toBe(1);
-      game.tick(DT, { ...idle(), pressed: doubleTap });
-      for (let i = 0; i < 10; i++) game.tick(DT, idle());
-      expect(game.lives).toBe(CONFIG.guinea.lives - (doubleTap ? 0 : 1));
-    }
+  it('GUINEA-LYMPICS: missed and late taps cost one heart each and keep earlier returns', () => {
+    const game = play(new Guinea(1, 3), (g, input) => {
+      input.pointer = Guinea.pointerAt(g.targetX);
+      input.pressed = g.score === 0 ? g.cue === 'BUMP!' : g.phase === 'miss';
+    });
+    expect(game.status).toBe('lost');
+    expect(game.score).toBe(1);
+    expect(game.lives).toBe(0);
   });
 
   it('GUINEA-LYMPICS: family signs do not buy a score or grant unlimited hearts', () => {
@@ -258,16 +210,14 @@ describe('every mini-game can be won with skill', () => {
     game.time += 20;
     game.addLife();
     expect(game.lives).toBe(2);
-    expect(game.points).toBe(0);
+    expect(game.score).toBe(0);
     expect(game.canUseHype).toBe(false);
   });
 
-  it('GUINEA-LYMPICS: a safe run with too few carrots does not win', () => {
-    const game = new Guinea(1, 7);
-    game.things = game.things.filter((t) => t.kind === 'carrot' || t.kind === 'star' || t.kind === 'gold').map((t) => ({ ...t, tier: 2 }));
-    play(game, () => undefined);
-    expect(game.lives).toBe(CONFIG.guinea.lives);
+  it('GUINEA-LYMPICS: even continuous help cannot carry an idle player', () => {
+    const game = play(new Guinea(1, 7), (g) => g.addLife(), 30);
     expect(game.status).toBe('lost');
+    expect(game.score).toBe(0);
   });
 });
 
@@ -296,8 +246,31 @@ describe('fails are real, retries get kinder', () => {
     expect(hoops.timeLeft).toBe(CONFIG.hoops.seconds + CONFIG.hoops.hypeSeconds);
   });
 
-  it('the same seed gives the same guinea pig course', () => {
-    expect(new Guinea(1, 5).things).toEqual(new Guinea(1, 5).things);
+  it('GUINEA-LYMPICS: seeded feeds, fair ball clearance and a slower retry', () => {
+    const rally = (seed: number, attempt: number) => {
+      const g = new Guinea(attempt, seed);
+      const targets = new Set<number>();
+      let clearance = Infinity;
+      for (let i = 0; i < 1300 && g.status === 'playing'; i++) {
+        g.tick(.05, { ...idle(), axis: g.aligned ? 0 : Math.sign(g.targetX - g.x), pressed: g.cue === 'BUMP!' });
+        targets.add(g.targetX);
+        const { x, y } = g.ball;
+        // Include the ball's rim and the two aerials above the net tape.
+        for (const [post, top] of [[court.netLeft, 490], [court.netRight, 525]]) {
+          clearance = Math.min(clearance, Math.hypot(Math.max(0, Math.abs(x - post) - 13), Math.max(0, top - y)) - 61);
+        }
+      }
+      expect(clearance).toBeGreaterThan(0);
+      expect(g.status).toBe('won');
+      expect(targets.size).toBeGreaterThan(1);
+      return { targets: [...targets], time: g.time };
+    };
+    for (let seed = 0; seed < 20; seed++) {
+      const first = rally(seed, 1);
+      const retry = rally(seed, 2);
+      expect(retry.targets).toEqual(first.targets);
+      expect(retry.time).toBeGreaterThan(first.time);
+    }
   });
 
   it('BUZZER BEATER: even continuous cheers cannot keep an idle player in the game', () => {
@@ -571,19 +544,6 @@ describe('fails are real, retries get kinder', () => {
     onlyFruits.drops = [{ lane: 2, y: 878, kind: 'pearl', icon: '⚫', warn: 0, spin: 0 }];
     onlyFruits.tick(DT, idle());
     expect(onlyFruits.served).toBe(1);
-  });
-
-  it('GUINEA-LYMPICS: Cody actively runs toward the player and poops replace gym bags', () => {
-    const g = new Guinea(1, 3);
-    const cody = g.things.find((t) => t.kind === 'cody');
-    const poop = g.things.find((t) => t.kind === 'poop');
-    expect(cody).toBeDefined();
-    expect(poop).toBeDefined();
-    // Advance until Cody is inside view and verify his course `at` actively decreases!
-    const startAt = cody!.at;
-    g.distance = startAt - 900;
-    g.tick(DT, idle());
-    expect(cody!.at).toBeLessThan(startAt);
   });
 
   it('HOMEWORK HAVOC: deck includes 12x12 math, Aubrey spelling, and Damian True/False', () => {

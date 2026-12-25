@@ -51,9 +51,9 @@ export const GAMES: Record<GameSlot, GameInfo> = {
     slot: 4,
     id: 'guinea',
     star: 'maddy',
-    title: 'GUINEA-LYMPICS',
-    objective: "Reach the finish with a score of at least 9.0. Keep at least one heart.",
-    pad: { move: null, action: '▲ UP', action2: '▼ DOWN', hold: false },
+    title: 'CODY’S RALLY',
+    objective: `Move Gerald onto the ring and bump ${CONFIG.guinea.returns} volleyballs back over the net before you run out of hearts.`,
+    pad: { move: 'SLIDE GERALD', action: 'BUMP!', action2: null, hold: false },
     create: (attempt, seed) => new Guinea(attempt, seed),
   },
 };

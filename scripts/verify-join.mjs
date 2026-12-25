@@ -10,7 +10,7 @@ import WebSocket from 'ws';
 assert.ok(process.env.PGHOST?.startsWith('/') && !process.env.DATABASE_URL_UNPOOLED,
   'Set PGHOST to a local Postgres socket directory and unset DATABASE_URL_UNPOOLED.');
 const require = createRequire(import.meta.url);
-const { chromium, webkit } = (() => {
+const { chromium, webkit, devices } = (() => {
   for (const name of ['playwright', '@playwright/test', '/Users/damianmatheson/.npm-global/lib/node_modules/@playwright/test']) {
     try { return require(name); } catch { /* try the next install */ }
   }
@@ -87,8 +87,8 @@ async function checkWire(a, b) {
   } finally { sockets.forEach(s => s.close()); }
 }
 
-async function page(browser, mobile = true) {
-  const ctx = await browser.newContext(mobile ? { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true } : {});
+async function page(browser, mobile = true, profile = {}) {
+  const ctx = await browser.newContext(mobile ? { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, ...profile } : {});
   const p = await ctx.newPage();
   p.setDefaultTimeout(9000);
   p.on('pageerror', err => errors.push(err.message));
@@ -188,6 +188,18 @@ try {
   assert.equal(await other.locator('.clue-answer button').innerText(), draft);
   assert.deepEqual(errors, []);
   console.log('  [join] QR survived reopening the TV, draft and role survived a mid-tap reconnect');
+
+  if (process.argv.includes('--volleyball')) {
+    const { verifyVolleyball, verifyTouchCourt } = await import('./verify-volleyball.mjs');
+    await Promise.all([
+      verifyTouchCourt(await page(desktop, true, devices['Pixel 7']), a),
+      verifyVolleyball({ tv: await page(desktop, false), phone: await page(safari, true, devices['iPhone SE']),
+        tvBase: a, phoneBase: b, device: 'webkit', room: 'MJVR', shared: false }),
+      verifyVolleyball({ tv: await page(desktop, false), phone: await page(desktop, true, devices['Pixel 7']),
+        tvBase: a, phoneBase: b, device: 'chromium', room: 'ACVB', shared: true }),
+    ]);
+    assert.deepEqual(errors, []);
+  }
 } finally {
   await Promise.all(browsers.map(browser => browser.close()));
   await Promise.all(servers.map(app => app.close()));
