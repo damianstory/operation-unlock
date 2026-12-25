@@ -51,6 +51,8 @@ The [roadmap](2026-ROADMAP.md) tracks the build. This rehearsal runs locally.
       and resume without replaying the film. Reset for a fresh screening.
 - [ ] Try a shot, a quick cup switch, two-finger fire and steering, and a volleyball
       return. Check that casting latency feels fair.
+- [ ] Lose twice in a later round. Continue from a phone, check the third try
+      starts on that round, then return Home and check the saved letters and locks.
 - [ ] In **Cody’s Rally**, slide Gerald onto the ring. Keep one thumb on the
       slider and tap **BUMP!** with the other when the TV cue turns green.
       Rotate the phone and try again. Miss once and check that you lose one

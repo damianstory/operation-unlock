@@ -14,8 +14,6 @@ export type VoiceLine =
   | 'homework'
   | 'round5'
   | 'tumbler'
-  | 'try-again'
-  | 'wipeout'
   | 'cody'
   | 'vault';
 

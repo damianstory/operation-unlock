@@ -101,16 +101,6 @@ const VOICE = [
     text: 'Tumbler cracked! Nice work!',
   },
   {
-    id: 'try-again',
-    style: 'Encouraging, warm, upbeat arcade host cheering the player on for another try',
-    text: 'Ooh, so close! One try left — shake it off and run it back!',
-  },
-  {
-    id: 'wipeout',
-    style: 'Playful dramatic arcade game-show host rallying a team for a full comeback',
-    text: 'Ooh, both tries used! Team wipeout — back to round one together!',
-  },
-  {
     id: 'vault',
     style: 'Triumphant, joyous, warm Christmas morning finale celebration',
     text: 'Operation complete! The vault is open! Merry Christmas, Austin and Madi!',

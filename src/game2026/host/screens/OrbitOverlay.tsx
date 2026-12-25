@@ -1,5 +1,4 @@
 import { JoinTag } from './JoinCode';
-import { CONFIG } from '../../config';
 import type { MiniHud } from '../../minigames/MiniGame';
 import { artUrl } from '../../render/assets';
 import type { PlayerRole } from '../../types';
@@ -50,12 +49,12 @@ export function OrbitOverlay({ phase, attempt, controller, room, hud, orbit, rew
       </div>
     );
   }
-  if (phase === 'lost' || phase === 'wipeout') return null;
+  if (phase === 'lost') return null;
   return (
     <div className="orbit-hud">
       <div className="orbit-pilot">
         <strong>Austin</strong>
-        <small>Try {attempt}/{CONFIG.team.maxTriesPerRound} · {phone ?? 'Laptop'}</small>
+        <small>Try {attempt} · {phone ?? 'Laptop'}</small>
         <div aria-label={hud.lives + ' hearts left'}>{Array.from({ length: hud.maxLives }, (_, i) =>
           <span key={i} className={i < hud.lives ? 'lit' : ''}>♥</span>)}</div>
       </div>

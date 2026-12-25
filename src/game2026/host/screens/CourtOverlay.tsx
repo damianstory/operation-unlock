@@ -100,7 +100,7 @@ export function CourtOverlay({ phase, attempt, controller, hud, court, room, hyp
     <div className={court.highShot ? 'court-hud high-shot' : 'court-hud'}>
       <div className="court-player">
         <img src={artUrl('hub/austin-portrait')} alt="" />
-        <div><b>Austin</b><span>{attempt === CONFIG.team.maxTriesPerRound ? 'Final try' : 'Try ' + attempt + ' / ' + CONFIG.team.maxTriesPerRound} · {phone ?? 'Laptop'}</span></div>
+        <div><b>Austin</b><span>Try {attempt} · {phone ?? 'Laptop'}</span></div>
       </div>
       <div className={'court-board' + (seconds <= 10 ? ' urgent' : '')}>
         <div className="court-points"><span>Points</span><b>{hud.goalValue}</b></div>

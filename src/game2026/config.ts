@@ -93,15 +93,8 @@ export const CONFIG = {
   },
 
   // ---------------------------------------------------------------------------
-  // 3. TEAM STAKES & RETRIES
-  // Each round before Birds allows 1 retry (2 tries total). Losing both tries
-  // resets Austin & Madi back to Round 1 as a team! Bird Call is excluded.
+  // 3. RETRIES — only the current round restarts, as often as needed.
   // ---------------------------------------------------------------------------
-  team: {
-    /** Total tries per round before a Team Wipeout resets back to Round 1. */
-    maxTriesPerRound: 2,
-  },
-
   forgiveness: {
     /** Each retry slows the game by this much (0.08 = 8%). */
     slowPerRetry: 0.08,

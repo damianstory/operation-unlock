@@ -30,10 +30,6 @@ export function freshProgress(clues = createClues()): Progress {
   return { v: 1, unlocked: [false, false, false, false], clues, screen: 'intro', muted: false, roomCode: null };
 }
 
-export function restartRounds(p: Progress): Progress {
-  return { ...freshProgress(p.clues), roomCode: p.roomCode, muted: p.muted, screen: 'game1', openingSeen: true };
-}
-
 export function earnedClues(p: Progress): string {
   const { drops } = p.clues;
   return p.unlocked.map((open, i) => open ? drops[i] : '').join('')

@@ -4,7 +4,7 @@ import { sfx } from '../audio/sfx';
 import { soundtrack, type MusicTrack } from '../audio/soundtrack';
 import { BOARD, CONFIG } from '../config';
 import { preload, warmScene } from '../render/assets';
-import { clearProgress, earnedClues, freshProgress, loadProgress, restartRounds, saveProgress, type Progress } from '../state/progress';
+import { clearProgress, earnedClues, freshProgress, loadProgress, saveProgress, type Progress } from '../state/progress';
 import { createClues, shuffleBoard } from '../state/clues';
 import { GAMES } from '../minigames/registry';
 import { SCREEN_ORDER, screenGame, type Screen } from '../types';
@@ -133,18 +133,6 @@ export default function HostApp() {
   }, []);
   const cardDone = useCallback(() => go(progressRef.current.screen), [go]);
   const introDone = useCallback(() => go('lobby'), [go]);
-
-  /** Both tries failed on Rounds 1–5: reset team progress back to Round 1 while keeping phones connected! */
-  const teamWipeout = useCallback(() => {
-    sfx.stopLoops();
-    soundtrack.stopVoice();
-    hypeRef.current = 0;
-    setHype(0);
-    setProgress(restartRounds);
-    sessionRef.current.setPublic({ screen: 'game1', phase: 'idle', controller: null, star: null, pad: null, quiz: null });
-    setView('game1');
-    setViewKey((k) => k + 1);
-  }, []);
 
   // Only active stages award hype. Keep the quiz and listening rounds quiet.
   useEffect(() => {
@@ -364,7 +352,6 @@ export default function HostApp() {
               debugOpen={debug}
               onWin={() => win(view as Round)}
               onDone={cardDone}
-              onTeamWipeout={teamWipeout}
             />
           )}
           {view === 'homework' && (
@@ -378,7 +365,6 @@ export default function HostApp() {
               debugOpen={debug}
               onWin={() => win('homework')}
               onDone={cardDone}
-              onTeamWipeout={teamWipeout}
             />
           )}
           {view === 'birds' && (

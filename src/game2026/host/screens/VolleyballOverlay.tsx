@@ -42,13 +42,13 @@ export function VolleyballOverlay({ phase, attempt, controller, room, hud, cue, 
       </div>
     </div>
   );
-  if (phase === 'lost' || phase === 'wipeout') return null;
+  if (phase === 'lost') return null;
   const ready = cue === 'BUMP!';
   return (
     <div className="volley-hud">
       <div className="volley-player">
         Madi <span aria-label={hud.lives + ' hearts left'}>{'♥'.repeat(hud.lives)}</span>
-        <small>Try {attempt}/{CONFIG.team.maxTriesPerRound} · {touch ? 'Touch' : phone ?? 'Laptop'}</small>
+        <small>Try {attempt} · {touch ? 'Touch' : phone ?? 'Laptop'}</small>
       </div>
       <div className="volley-score">
         <img src={artUrl('guinea/volley-ball')} alt="" />

@@ -39,7 +39,7 @@ npm run verify:visual # After build. Chrome walkthrough, controller scenarios, s
 
 ## 2026 Architecture (`src/game2026/`)
 
-Follow [the active roadmap](docs/2026-ROADMAP.md). Keep both surprise rounds off the lobby. The four skill games each open a lock. Each skill game and Homework Havoc allows two tries. A second failure sends the team back to game 1. Bird Call has its own unlimited retries. See [Christmas rehearsal](docs/2026-REHEARSAL.md) for physical checks.
+Follow [the active roadmap](docs/2026-ROADMAP.md). Keep both surprise rounds off the lobby. The four skill games each open a lock. Every round allows unlimited retries. Losing restarts only the current round and preserves all earned locks and letters. See [Christmas rehearsal](docs/2026-REHEARSAL.md) for physical checks.
 
 All Blender rendering, including previews, must run on a verified Google Colab L4 using Cycles with OptiX. See [art-source](art-source/README.md). The site uses the illustrated lock with browser animation.
 
@@ -53,7 +53,7 @@ All Blender rendering, including previews, must run on a verified Google Colab L
 | 6 | `birds` | OPERATION BIRD CALL (`host/screens/BirdRound.tsx`) | "Agent" in `CONFIG.birds.agent` | pick 1 of 4 | 3 by sound, 3 by sight / 3 strikes restart only the birds |
 | Finale | `reveal` | `host/screens/VaultReveal.tsx` | Both | hold both keys, one shared key, Space or the TV dial | hold 1.5 s, then type or tap the seven letters and check the answer |
 
-- **`config.ts`** sets difficulty, forgiveness and bird pools. **`state/clues.ts`** owns the seven letters, their drop order and the final scramble. Each of the first five wins awards one letter. Bird Call awards two. Team wipeouts keep the same schedule. Only a fresh mission starts a new one.
+- **`config.ts`** sets difficulty, forgiveness and bird pools. **`state/clues.ts`** owns the seven letters, their drop order and the final scramble. Each of the first five wins awards one letter. Bird Call awards two. Retries keep the same schedule. Only a fresh mission starts a new one.
 - **`minigames/`** — pure TypeScript, no React. `MiniGame.ts` is the base class (lives, input, sounds, particles, retry pacing). `registry.ts` holds the order, the how-to card text and the phone pad for each game. `roles.ts` says which phone holds the controller. Tested by `minigames.test.ts` (every game can be lost by doing nothing and won by a simple scripted player).
 - **The TV is the only authority.** The whole game runs in the TV tab. Phones send intent (`move`, `action`, `cheer`, `assist`, `quizAnswer`, `quizText`, `advance`, `vaultKey`, `vaultGuess`, `vaultShuffle`). The TV sends a small `stateSync` snapshot (`PublicState` in `types.ts`) that phones draw their pad from. The TV and player phones share one scramble and keep separate drafts.
 - **`host/`** — `HostApp.tsx` (screen flow, progress, cheers, hype), `useHostSession.ts` (room code, roster, presence), `screens/` (Intro, Lobby, MiniGameScreen, HomeworkRound, BirdRound, VaultReveal), `DevToolbar.tsx`. `MiniGameScreen` runs any mini-game: how-to card, 3-2-1, play, win card or try-again card.

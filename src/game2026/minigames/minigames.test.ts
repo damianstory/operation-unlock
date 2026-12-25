@@ -228,9 +228,7 @@ describe('fails are real, retries get kinder', () => {
     expect(retrySpeed(9)).toBeCloseTo(1 - CONFIG.forgiveness.maxSlow);
   });
 
-  it('the final try keeps the same targets and starting lives', () => {
-    const attempt = CONFIG.team.maxTriesPerRound;
-    expect(attempt).toBe(2);
+  it.each([2, 3, 25])('try %i keeps the same targets and starting lives', (attempt) => {
     expect(new Boba(attempt, 1).lives).toBe(CONFIG.boba.lives);
     expect(new Protein(attempt, 1).lives).toBe(CONFIG.protein.lives);
     expect(new Hoops(attempt, 1).target).toBe(CONFIG.hoops.targetPoints);

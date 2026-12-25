@@ -31,8 +31,8 @@ the court open during play and use the existing victory window for the first loc
 - [x] Connect cheers to the audience and lights. Keep the ball clear and show the +5s reward.
 - [x] Make the slider comfortable on phones and distinguish the current player from the device.
 - [x] Celebrate with a basketball lock, mechanical sound and a clear handoff to Madi.
-- [x] Test phone, laptop, spectator, no-input loss, retry, wipeout, win, save and next round.
-      Keep the 20 point target, 35s clock, 8s defence, 22s clutch and two-try rules.
+- [x] Test phone, laptop, spectator, no-input loss, repeated losses, win, save and next round.
+      Keep the 20 point target, 35s clock, 8s defence, 22s clutch and unlimited retries.
 
 ### Verification on December 12
 
@@ -103,8 +103,8 @@ Lint, build and 48 tests passed. Real device checks remain in §7.
 Madi controls Gerald on the left. Cody serves from the right. The ring marks
 where Gerald needs to stand. Slide or use the arrow keys, then tap **BUMP!**
 or press Space when the cue appears. Get 12 balls back over the net.
-A miss costs a heart. Earlier returns still count. The second try starts a
-fresh rally at a slower pace.
+A miss costs a heart. Earlier returns still count. Each retry starts a fresh rally.
+The pace slows by 8% per retry, up to 20%.
 
 - [x] Keep the winter arena, family signs and audience. Cheers can add two
       hearts per attempt, at least 15 seconds apart, up to four hearts.
@@ -124,8 +124,8 @@ fresh rally at a slower pace.
       Buzzer Beater now limits time rewards to two per attempt. Continuous cheers kept an
       idle game running past 240 seconds before this change. It now ends at 45 seconds.
       Later cheers still move the stands. No bonus can restart an expired clock.
-- [x] Preserve real risk. Decide how extra help should work given the current third-attempt
-      assistance and two-try reset. Playtest before changing tuning.
+- [x] Restart only the current round after each loss. Keep completed locks and letters
+      through repeated retries and reloads.
 
 Gemini Neon Extra High flagged the false pass-phone prompt with two controllers,
 the stuck role after Change, silent control transfers and pre-game hype. The
@@ -135,8 +135,8 @@ page's origin. A loopback address is only for tabs on that computer.
 
 Both phones can play their own rounds. The other sibling can add 12 hype every
 four seconds using the same capped rewards as the audience. Active play pauses
-for 1.8 seconds when control changes. The two-try rule stays, with the existing
-8% retry slowdown where applicable. Removed unreachable third-try bonuses.
+for 1.8 seconds when control changes. Retries are unlimited, with the existing
+8% retry slowdown where applicable.
 The room check in `npm run verify:visual` exercises late join, sibling boost,
 shared control, leaving, a closed phone, refresh, resume and confirmed reset in
 Chrome tabs with reduced motion. With one phone the TV also prompts Madi
@@ -168,7 +168,7 @@ expires after 650 ms. Letting go before the latch cancels progress. After it
 latches the vault continues even if both phones leave.
 
 The first five wins each award a letter. Bird Call awards the last two.
-The TV keeps the same drops on retries and team resets. A fresh mission gets a new
+The TV keeps the same drops on retries and reloads. A fresh mission gets a new
 order. After the gift close-up, players can type on the laptop or tap the tiles
 on either phone. Shuffle keeps each draft intact. There are unlimited guesses
 and no hints. The puzzle and solved screens each have a saved checkpoint.
@@ -177,7 +177,7 @@ and no hints. The puzzle and solved screens each have a saved checkpoint.
 
 - [x] Prioritize initial assets, load upcoming scenes progressively, check memory and smoothness
       during the vault opening. Check cold and slow starts.
-- [x] Extend repeatable captures to all briefings, victories, wipeouts, phone pads, quizzes,
+- [x] Extend repeatable captures to all briefings, victories, retries, phone pads, quizzes,
       revealed bird and vault. Check saved progress, controls, audio and reduced motion.
 - [ ] Rehearse on the actual TV with two physical phones and a spectator on home Wi-Fi.
       Test reconnect, shared phone, laptop-only, refresh, sound and casting latency.

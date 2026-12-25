@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROGRESS_KEY, earnedClues, freshProgress, loadProgress, restartRounds, saveProgress, type StorageLike } from './progress';
+import { PROGRESS_KEY, earnedClues, freshProgress, loadProgress, saveProgress, type StorageLike } from './progress';
 import { isTileWord, restoreClues } from './clues';
 
 function memoryStorage(initial: Record<string, string> = {}): StorageLike & { data: Record<string, string> } {
@@ -60,7 +60,7 @@ describe('2026 progress', () => {
     expectFresh(memoryStorage({ [PROGRESS_KEY]: JSON.stringify({ v: 1, unlocked: [true, false, false, false], screen: 'stage1' }) }));
   });
 
-  it('awards legacy wins once and keeps the same letters after a team reset', () => {
+  it('awards legacy wins once and keeps the same letters after reloading each round', () => {
     for (let n = 0; n <= 6; n++) {
       const legacy = { v: 1, unlocked: [1,2,3,4].map(i => i <= n), roomCode: 'BCDF',
         screen: ['game1','game2','game3','game4','homework','birds','reveal'][n], homeworkDone: n >= 5 };
@@ -70,10 +70,7 @@ describe('2026 progress', () => {
       expect(p.vault).toBe(n === 6 ? 'keys' : undefined);
       saveProgress(p, store);
       expect(loadProgress(store)).toEqual(p);
-      const reset = restartRounds(p);
-      expect(earnedClues(reset)).toBe('');
-      expect(reset.clues).toEqual(p.clues);
-      expect(reset.roomCode).toBe('BCDF');
+      expect(p.screen).toBe(n === 0 ? 'intro' : legacy.screen);
     }
   });
 

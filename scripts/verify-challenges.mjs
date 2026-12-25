@@ -229,7 +229,7 @@ export async function verifyChallenges(browser, base, out) {
 }
 
 /** Exercise the real silent clock and both losses without a phone. */
-export async function verifyWipeout(browser, base, out) {
+export async function verifyHomeworkRetries(browser, base, out) {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, reducedMotion: 'reduce' });
   ctx.setDefaultTimeout(7000);
   const tv = await ctx.newPage();
@@ -255,14 +255,15 @@ export async function verifyWipeout(browser, base, out) {
         await tv.waitForTimeout(1100);
       }
       await tv.waitForSelector('.ou26-clearcard.is-lost');
-      await tv.screenshot({ path: path.join(out, attempt === 1 ? 'quiz-lost.png' : 'quiz-wipeout.png') });
+      await tv.screenshot({ path: path.join(out, attempt === 1 ? 'quiz-lost.png' : 'quiz-lost-again.png') });
       await tv.keyboard.press('Space');
     }
-    await tv.waitForFunction(() => {
-      const state = JSON.parse(localStorage.getItem('operation-unlock-2026-state'));
-      return state.screen === 'game1' && !state.unlocked.some(Boolean);
-    });
+    await tv.waitForSelector('.ou26-hw-hearts[aria-label="3 hearts remaining"]');
+    assert.equal(await tv.locator('.ou26-try-inline').innerText(), 'TRY 3');
+    const saved = await tv.evaluate(() => JSON.parse(localStorage.getItem('operation-unlock-2026-state')));
+    assert.equal(saved.screen, 'homework');
+    assert.deepEqual(saved.unlocked, [true, true, true, true]);
     assert.deepEqual(await schedule(), original);
-    console.log('  [ok] timeout, final try and team reset with the same letter order');
+    console.log('  [ok] timeout and two losses restore hearts and keep all four locks and letters');
   } finally { await ctx.close(); }
 }

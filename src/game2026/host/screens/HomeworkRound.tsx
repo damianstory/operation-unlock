@@ -21,14 +21,11 @@ interface Props {
   onWin(): void;
   /** Victory card finished: move to Round 6 (Bird Call). */
   onDone(): void;
-  /** Both tries failed: reset Austin & Madi back to Round 1 as a team! */
-  onTeamWipeout(): void;
 }
 
-type Phase = 'brief' | 'battle' | 'lost' | 'wipeout' | 'done';
+type Phase = 'brief' | 'battle' | 'lost' | 'done';
 
 const H = CONFIG.homework;
-const MAX_TRIES = CONFIG.team.maxTriesPerRound;
 const LETTERS = ['A', 'B', 'C', 'D'];
 /** Remembers math prompts already shown this session so every retry gets brand-new math! */
 const seenMathPrompts = new Set<string>();
@@ -47,9 +44,8 @@ function nextFreshDeck(): HomeworkQuestion[] {
  * Surprise Shared Boss Round — HOMEWORK HAVOC vs. PROFESSOR CRUNCH.
  * Austin & Madi team up against the Homework Monster: 12×12 math (fresh every try!),
  * spelling Meredith & Damian's daughter ("Aubrey"), and hilarious family True/False.
- * Uses the same 2-try team wipeout rule as Rounds 1–4.
  */
-export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
+export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debugOpen, onWin, onDone }: Props) {
   const [phase, setPhase] = useState<Phase>('brief');
   const [attempt, setAttempt] = useState(1);
   const [questions, setQuestions] = useState<HomeworkQuestion[]>(() => nextFreshDeck());
@@ -71,12 +67,11 @@ export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debug
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
   const doneCalled = useRef(false);
-  const wipeoutCalled = useRef(false);
 
   const state = useRef({ phase, attempt, questions, index, eliminated, locked, strikes });
   state.current = { phase, attempt, questions, index, eliminated, locked, strikes };
-  const live = useRef({ onWin, onDone, onTeamWipeout, debugOpen });
-  live.current = { onWin, onDone, onTeamWipeout, debugOpen };
+  const live = useRef({ onWin, onDone, debugOpen });
+  live.current = { onWin, onDone, debugOpen };
 
   const question = questions[index];
   const seconds = question.mode === 'text' ? H.spellingSeconds : H.questionSeconds;
@@ -105,13 +100,6 @@ export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debug
     doneCalled.current = true;
     clearTimer();
     live.current.onDone();
-  }, []);
-
-  const triggerWipeout = useCallback(() => {
-    if (wipeoutCalled.current) return;
-    wipeoutCalled.current = true;
-    clearTimer();
-    live.current.onTeamWipeout();
   }, []);
 
   const winRound = useCallback(() => {
@@ -158,10 +146,6 @@ export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debug
       startRetry();
       return;
     }
-    if (s.phase === 'wipeout') {
-      triggerWipeout();
-      return;
-    }
     if (s.phase === 'done') {
       finish();
       return;
@@ -180,7 +164,7 @@ export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debug
     } else {
       winRound();
     }
-  }, [finish, startRetry, triggerWipeout, winRound]);
+  }, [finish, startRetry, winRound]);
 
   const takeStrike = useCallback((wrongMessage: string, by: string, choice?: number) => {
     const s = state.current;
@@ -204,15 +188,8 @@ export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debug
       clearTimer();
       advanceAfter.current = now + 650;
       sfx.fail();
-      if (s.attempt >= MAX_TRIES) {
-        soundtrack.say('wipeout');
-        setPhase('wipeout');
-        state.current = { ...s, phase: 'wipeout', strikes: total };
-      } else {
-        soundtrack.say('try-again');
-        setPhase('lost');
-        state.current = { ...s, phase: 'lost', strikes: total };
-      }
+      setPhase('lost');
+      state.current = { ...s, phase: 'lost', strikes: total };
     }
   }, []);
 
@@ -387,9 +364,7 @@ export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debug
         <h1 className="ou26-title is-small">HOMEWORK HAVOC</h1>
         <div className="ou26-sub">
           Austin &amp; Madi vs. {H.bossName} ·{' '}
-          <span className={`ou26-try-inline${attempt >= MAX_TRIES ? ' is-final' : ''}`}>
-            {attempt >= MAX_TRIES ? 'FINAL TRY (2 OF 2)' : `TRY ${attempt} OF ${MAX_TRIES}`}
-          </span>
+          <span className="ou26-try-inline">TRY {attempt}</span>
         </div>
       </header>
 
@@ -408,7 +383,7 @@ export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debug
             <br />
             Beat {questions.length} challenges together. You get 10 seconds each and 25 for spelling.
             <br />
-            <b>{H.lives} hearts per try · 2 tries max before a team reset!</b>
+            <b>{H.lives} hearts per try · Unlimited retries</b>
           </p>
           <div className="ou26-skip">Austin &amp; Madi: press Space, click, or tap CONTINUE on your phone</div>
         </button>
@@ -518,26 +493,13 @@ export function HomeworkRound({ session, unlocked, clue, inputRef, apiRef, debug
       {phase === 'lost' && (
         <button className="ou26-clearcard is-inline is-lost is-call" onClick={next}>
           <div className="ou26-kicker">
-            TRY {attempt} OF {MAX_TRIES} FAILED · FINAL CHANCE NEXT
+            TRY {attempt} · ROUND OVER
           </div>
           <h2>PROFESSOR CRUNCH GOT YOU!</h2>
           <p>
-            One retry left! Lose again and Austin &amp; Madi start back at Round 1 as a team.
+            Your locks and letters are safe. Try this round again!
           </p>
-          <div className="ou26-skip">Press Space, click, or tap CONTINUE on your phone for your FINAL TRY</div>
-        </button>
-      )}
-
-      {phase === 'wipeout' && (
-        <button className="ou26-clearcard is-inline is-lost is-wipeout is-call" onClick={next}>
-          <div className="ou26-kicker">BOTH TRIES USED · TEAM WIPEOUT</div>
-          <h2>BACK TO ROUND 1!</h2>
-          <p>
-            Professor Crunch sent the whole squad back to the start!
-            <br />
-            Shake it off — Austin &amp; Madi restart from Round 1 as a team!
-          </p>
-          <div className="ou26-skip">Press Space, click, or tap CONTINUE to restart from Round 1</div>
+          <div className="ou26-skip">Press Space, click, or tap CONTINUE on your phone to try again</div>
         </button>
       )}
 

@@ -7,7 +7,7 @@
  * console errors and zero failed asset requests, saves individual screenshots, and stitches
  * an inspection contact sheet at `.cache/visual-check/contact-sheet.png`.
  */
-import { birdAnswer, trackBirdAudio, verifyChallenges, verifyWipeout } from './verify-challenges.mjs';
+import { birdAnswer, trackBirdAudio, verifyChallenges, verifyHomeworkRetries } from './verify-challenges.mjs';
 import { verifyStartup } from './verify-startup.mjs';
 import { verifyVault, maskClues } from './verify-vault.mjs';
 import { verifyPeer } from './verify-peer.mjs';
@@ -330,7 +330,7 @@ async function main() {
     await verifyRoom(browser, BASE, OUT);
     await verifyOpening(browser, BASE, OUT);
     await verifyChallenges(browser, BASE, OUT);
-    await verifyWipeout(browser, BASE, OUT);
+    await verifyHomeworkRetries(browser, BASE, OUT);
     await verifyVault(browser, BASE, OUT);
     await verifyStartup(browser, BASE, OUT);
     await verifyRetries(browser, BASE, OUT);

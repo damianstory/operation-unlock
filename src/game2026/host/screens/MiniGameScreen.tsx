@@ -38,11 +38,9 @@ interface Props {
   onWin(): void;
   /** Called when the win card is done. */
   onDone(): void;
-  /** Called when both tries on this round fail: reset Austin & Madi back to Round 1! */
-  onTeamWipeout(): void;
 }
 
-type Phase = 'brief' | 'ready' | 'playing' | 'won' | 'lost' | 'wipeout';
+type Phase = 'brief' | 'ready' | 'playing' | 'won' | 'lost';
 
 interface View {
   phase: Phase;
@@ -59,16 +57,14 @@ interface View {
   rewardLabel?: string;
 }
 
-const MAX_TRIES = CONFIG.team.maxTriesPerRound;
-
-/** One mini-game on the TV: how-to card, countdown, play, then a win, 1 retry, or team wipeout. */
-export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone, onTeamWipeout }: Props) {
+/** One mini-game on the TV: how-to card, countdown, play, then a win or a retry. */
+export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype, inputRef, apiRef, debugOpen, onWin, onDone }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View | null>(null);
 
   // Props that change often are read through refs, so the game loop is created once per game.
-  const live = useRef({ session, onWin, onDone, onTeamWipeout, debugOpen, hype });
-  live.current = { session, onWin, onDone, onTeamWipeout, debugOpen, hype };
+  const live = useRef({ session, onWin, onDone, debugOpen, hype });
+  live.current = { session, onWin, onDone, debugOpen, hype };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -91,7 +87,6 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
     let raf = 0;
     let last = performance.now();
     let doneCalled = false;
-    let wipeoutCalled = false;
 
     const keys = { left: false, right: false };
     const input: MiniInput = { pointer: null, axis: 0, down: false, pressed: false, released: false, pressed2: false };
@@ -134,12 +129,6 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       live.current.onDone();
     };
 
-    const wipeout = () => {
-      if (wipeoutCalled) return;
-      wipeoutCalled = true;
-      live.current.onTeamWipeout();
-    };
-
     /** Space, click, phone button or phone "advance" while a card shows. Returns true if it was used. */
     const advance = (): boolean => {
       const age = performance.now() - phaseStart;
@@ -149,10 +138,6 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       }
       if (phase === 'lost' && age > 900) {
         retry();
-        return true;
-      }
-      if (phase === 'wipeout' && age > 1200) {
-        wipeout();
         return true;
       }
       if (phase === 'won' && age > (info.id === 'hoops' ? 1200 : 1550)) {
@@ -313,13 +298,7 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
           setPhase('won', now);
         } else if (game.status === 'lost') {
           sfx.fail();
-          if (attempt >= MAX_TRIES) {
-            soundtrack.say('wipeout');
-            setPhase('wipeout', now);
-          } else {
-            soundtrack.say('try-again');
-            setPhase('lost', now);
-          }
+          setPhase('lost', now);
         }
       }
       for (const snd of game.drainSounds()) {
@@ -372,7 +351,7 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
         setView(next);
       }
       s.setPublic({
-        phase: handoff ? 'ready' : phase === 'won' || phase === 'lost' || phase === 'wipeout' ? 'card' : phase,
+        phase: handoff ? 'ready' : phase === 'won' || phase === 'lost' ? 'card' : phase,
         support,
         assistWait: Math.max(0, Math.ceil(assistReady - game.time)),
         controller,
@@ -446,22 +425,12 @@ export function MiniGameScreen({ info, clue, session, unlocked, hype, spendHype,
       {phase === 'lost' && view && (
         <div className="ou26-clearcard is-lost">
           <div className="ou26-kicker">
-            TRY {view.attempt} OF {MAX_TRIES} FAILED · FINAL CHANCE NEXT
+            TRY {view.attempt} · ROUND OVER
           </div>
           <h2>SO CLOSE!</h2>
           <p className="ou26-objective">{info.objective}</p>
-          <p>One retry left! Lose again and Austin &amp; Madi start back at Round 1 as a team.</p>
-          <div className="ou26-skip">Press your button, click, or press Space for your FINAL TRY</div>
-        </div>
-      )}
-
-      {phase === 'wipeout' && (
-        <div className="ou26-clearcard is-lost is-wipeout">
-          <div className="ou26-kicker">BOTH TRIES USED · TEAM WIPEOUT</div>
-          <h2>BACK TO ROUND 1!</h2>
-          <p className="ou26-objective">Each round allows 1 retry before a full team reset.</p>
-          <p>Shake it off — Austin &amp; Madi start over from Round 1 together!</p>
-          <div className="ou26-skip">Press your button, click, or press Space to restart from Round 1</div>
+          <p>Your locks and letters are safe. Try this round again!</p>
+          <div className="ou26-skip">Press your button, click, or press Space to try again</div>
         </div>
       )}
     </div>

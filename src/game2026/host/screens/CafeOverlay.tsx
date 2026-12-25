@@ -41,12 +41,12 @@ export function CafeOverlay({ phase, attempt, controller, room, lives, rewardLab
       </div>
     );
   }
-  if (phase === 'lost' || phase === 'wipeout') return null;
+  if (phase === 'lost') return null;
   return (
     <div className="cafe-hud">
       <div className="cafe-name">
         <strong>Madi’s Boba</strong>
-        <span>Try {attempt}/{CONFIG.team.maxTriesPerRound} · {phone ?? 'Laptop'}</span>
+        <span>Try {attempt} · {phone ?? 'Laptop'}</span>
       </div>
       <div className="cafe-stars" aria-label={lives + ' shop stars left'}>
         <span>Shop stars</span>

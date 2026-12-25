@@ -256,10 +256,10 @@ describe('Soundtrack', () => {
     expect(boba.volume).toBeCloseTo(0.34, 4);
 
     // Active voice's own rejection restores volume smoothly via un-duck.
-    s.warm(undefined, 'try-again');
+    s.warm(undefined, 'round3');
     const v4 = MockAudio.instances[5];
     v4.deferredPlay = true;
-    s.say('try-again');
+    s.say('round3');
     expect(boba.volume).toBeCloseTo(0.13, 4);
     v4.rejectPlayFn?.(new Error('NotAllowedError'));
     await Promise.resolve();
